@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { currentAccountId } from "@/lib/session";
 import { listTasks } from "@/lib/tasks";
 import { TodoTable } from "@/components/TodoTable";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import pkg from "../../package.json";
 
 export const dynamic = "force-dynamic";
@@ -23,11 +24,10 @@ export default async function Todo() {
     <>
       <header className="mast">
         <div className="mast-in">
-          <span className="seal">
-            <img src="/logo.png" alt="" />
-          </span>
+          <span className="seal" role="img" aria-label="Questline" />
           <span className="name">Questline</span>
           <span className="who">{account.displayName}</span>
+          <ThemeToggle />
           <form action="/api/auth/logout" method="post">
             <button className="quiet">Sign out</button>
           </form>

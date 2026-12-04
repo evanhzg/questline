@@ -120,17 +120,29 @@ function Waypoint({
     >
       <svg viewBox="0 0 20 20" aria-hidden="true" fill="none">
         {status === "TODO" && (
-          <circle cx="10" cy="10" r="7" fill="#fff" stroke="#14212e" strokeWidth="1.6" />
+          <circle
+            cx="10"
+            cy="10"
+            r="7"
+            style={{ fill: "var(--surface)", stroke: "var(--ink)" }}
+            strokeWidth="1.6"
+          />
         )}
         {status === "DOING" && (
           <>
-            <circle cx="10" cy="10" r="7" fill="#fff" stroke="#1d7a82" strokeWidth="1.6" />
-            <path d="M10 3.8 A6.2 6.2 0 0 1 10 16.2 Z" fill="#1d7a82" />
+            <circle
+              cx="10"
+              cy="10"
+              r="7"
+              style={{ fill: "var(--surface)", stroke: "var(--teal)" }}
+              strokeWidth="1.6"
+            />
+            <path d="M10 3.8 A6.2 6.2 0 0 1 10 16.2 Z" style={{ fill: "var(--teal)" }} />
           </>
         )}
         {status === "DONE" && (
           <>
-            <circle cx="10" cy="10" r="8" fill="#d9a21b" />
+            <circle cx="10" cy="10" r="8" style={{ fill: "var(--gold)" }} />
             <path
               d="M6.2 10.3 L8.8 12.9 L13.8 7.4"
               stroke="#14212e"
@@ -145,17 +157,23 @@ function Waypoint({
             cx="10"
             cy="10"
             r="7"
-            stroke="#8493a2"
+            style={{ stroke: "var(--faint)" }}
             strokeWidth="1.6"
             strokeDasharray="2.6 2.6"
           />
         )}
         {status === "BLOCKED" && (
           <>
-            <circle cx="10" cy="10" r="7" fill="#fff" stroke="#b7372a" strokeWidth="1.6" />
+            <circle
+              cx="10"
+              cy="10"
+              r="7"
+              style={{ fill: "var(--surface)", stroke: "var(--red)" }}
+              strokeWidth="1.6"
+            />
             <path
               d="M6.5 13.5 L13.5 6.5"
-              stroke="#b7372a"
+              style={{ stroke: "var(--red)" }}
               strokeWidth="1.8"
               strokeLinecap="round"
             />

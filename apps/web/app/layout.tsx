@@ -15,9 +15,15 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#0f1b27" };
 
+const THEME_SCRIPT = `try{var t=localStorage.getItem("ql-theme");if(t!=="light"&&t!=="navy")t=matchMedia("(prefers-color-scheme: dark)").matches?"navy":"light";document.documentElement.dataset.theme=t}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Sets the theme before the first paint, so there is no flash: your choice, else the system's. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );
