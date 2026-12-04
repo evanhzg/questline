@@ -24,14 +24,14 @@ The full design is in [`docs/PLAN.md`](docs/PLAN.md).
 
 Early. Phase 0 is in progress; see [`PROGRESS.md`](PROGRESS.md) for the task list.
 
-| Done                                                            | Next                                         |
-| --------------------------------------------------------------- | -------------------------------------------- |
-| Monorepo, core schema, live-update gateway, Steam sign-in logic | Usage feed, TODO table (web app), MCP server |
+| Done                                                                | Next                              |
+| ------------------------------------------------------------------- | --------------------------------- |
+| Monorepo, schema, live updates, Steam sign-in, TODO table (web app) | Usage feed, MCP server, AI runner |
 
 ## Repository layout
 
 ```text
-apps/        web, worker, mcp, ai-runner      (planned)
+apps/        web (exists), worker, mcp, ai-runner
 packages/    db (Prisma), realtime, auth, core, adapters  (db, realtime, auth exist)
 brand/       logo and web icons
 docs/        the master plan
@@ -44,9 +44,13 @@ Requires Node 22 and pnpm 10.
 
 ```bash
 pnpm install
-pnpm typecheck
-pnpm build          # generates the Prisma client
+cp .env.example .env            # then fill it in
+pnpm --filter @questline/db migrate:dev
+pnpm build
+pnpm --filter @questline/web dev   # http://localhost:3000
 ```
+
+Tests that touch the database run when `DATABASE_URL` points at a migrated Postgres.
 
 The database package expects a PostgreSQL URL in `DATABASE_URL`. A local default is set in `packages/db/prisma.config.ts`.
 
