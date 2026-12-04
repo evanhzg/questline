@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="brand/questline-logo.svg" alt="Questline logo" width="120" />
+  <img src="brand/questline-logo.png" alt="Questline logo" width="120" />
 </p>
 
 <h1 align="center">Questline</h1>
@@ -33,7 +33,7 @@ Early. Phase 0 is in progress; see [`PROGRESS.md`](PROGRESS.md) for the task lis
 ```text
 apps/        web, worker, mcp, ai-runner      (planned)
 packages/    db (Prisma), realtime, core, adapters  (db, realtime exist)
-brand/       logo and web icons
+brand/       logo (original JPEG, transparent PNG) and web icons
 docs/        the master plan
 ci/          CI workflow template
 ```

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Questline logo</title><rect width="256" height="256" rx="57.6" fill="#FFF6D6"/><g transform="translate(26.37 26.37) scale(0.794)">
-<path fill="#5B3FD9" stroke="#5B3FD9" stroke-width="8" stroke-linejoin="round" d="M128 12L158 98L244 128L158 158L128 244L98 158L12 128L98 98Z"/>
-<g transform="rotate(35 128 128)" stroke-linejoin="round">
-<path fill="#FFB400" stroke="#FFB400" stroke-width="8" d="M128 70L150 128L128 186L106 128Z"/>
-</g>
-</g></svg>
