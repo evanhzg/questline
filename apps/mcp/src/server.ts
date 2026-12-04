@@ -58,7 +58,7 @@ export function createMcpListener(db: Db): RequestListener {
         return json(res, 400, { error: "invalid JSON body" });
       }
 
-      const server = new McpServer({ name: "questline", version: "0.0.0" });
+      const server = new McpServer({ name: "questline", version: "0.6.0" });
       registerTools(server, db, auth.caller);
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
