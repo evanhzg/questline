@@ -1,0 +1,27 @@
+[Unit]
+Description=Questline web app
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=questline
+Group=questline
+WorkingDirectory=/opt/questline/apps/web
+EnvironmentFile=/etc/questline/questline.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --import tsx server.ts
+Restart=on-failure
+RestartSec=3
+
+# The app only needs to write its own build cache.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/questline/apps/web/.next
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+[Unit]
+Description=Questline MCP server
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=questline
+Group=questline
+WorkingDirectory=/opt/questline/apps/mcp
+EnvironmentFile=/etc/questline/questline.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --import tsx src/main.ts
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

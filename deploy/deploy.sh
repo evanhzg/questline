@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Update the running install to the latest main. Run as root from anywhere: bash /opt/questline/deploy/deploy.sh
+# Order matters: install, migrate the database, build, then restart. If a step fails nothing is restarted.
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "Run as root." >&2; exit 1; }
+APP=/opt/questline
+run() { sudo -u questline --preserve-env=DATABASE_URL bash -c "cd $APP && $*"; }
+
+[ -d "$APP/.git" ] || { echo "$APP is not a checkout. See deploy/README.md." >&2; exit 1; }
+set -a
+# shellcheck source=/dev/null
+. /etc/questline/questline.env
+set +a
+
+run git fetch origin main
+run git merge --ff-only origin/main
+run pnpm install --frozen-lockfile
+run pnpm --filter @questline/db exec prisma migrate deploy
+run pnpm build
+
+install -m 0644 "$APP/deploy/systemd/questline-web.service" /etc/systemd/system/
+install -m 0644 "$APP/deploy/systemd/questline-mcp.service" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable questline-web questline-mcp
+systemctl restart questline-web questline-mcp
+sleep 3
+systemctl is-active questline-web questline-mcp
+curl -fsS http://127.0.0.1:3200/healthz && echo

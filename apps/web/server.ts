@@ -16,4 +16,6 @@ const http = createServer((req, res) => void handle(req, res));
 const realtime = createRealtime({ httpServer: http, authenticate: tokenAuthenticator(secret) });
 (globalThis as unknown as { __qlPublish: typeof realtime.publish }).__qlPublish = realtime.publish;
 
-http.listen(port, () => console.log(`Questline on http://localhost:${port}`));
+// Local only by default: nginx fronts the app in production. Set HOST=0.0.0.0 to expose it directly.
+const host = process.env.HOST ?? "127.0.0.1";
+http.listen(port, host, () => console.log(`Questline on http://${host}:${port}`));
