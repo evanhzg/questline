@@ -3,6 +3,8 @@
 Versions follow the plan in `PROGRESS.md`. Finishing task 0.N gives version 0.N.0.
 A small change or a design update inside a finished task is a patch release, 0.N.x. It never changes the plan or adds a plan task.
 
+Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
+
 ## 0.7.0
 
 Usage feed: the status-line script posts the 5-hour and weekly Pro usage to Questline, one reading a minute, and keeps a local log. New `/api/usage` endpoint and a device-token command.
@@ -10,6 +12,10 @@ Usage feed: the status-line script posts the 5-hour and weekly Pro usage to Ques
 ## 0.6.0
 
 MCP server for an AI client: read tools, task proposals that wait for review, and comments tagged as the AI's. Access by device token.
+
+## 0.5.0
+
+Live updates over Socket.IO, one room per account.
 
 ## 0.4.3
 
@@ -34,10 +40,6 @@ Professional redesign of the web app.
 ## 0.4.1
 
 Playful redesign of the web app (replaced by 0.4.2).
-
-## 0.5.0
-
-Live updates over Socket.IO, one room per account.
 
 ## 0.4.0
 

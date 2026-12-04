@@ -25,7 +25,7 @@ The overview of all phases is `docs/roadmap.json`. After a task or a milestone c
 
 ## Versioning
 
-Finishing task 0.N gives version 0.N.0 (see `CHANGELOG.md`). A small change or design update inside a finished task is 0.N.x, for example 0.4.2 for the second web design pass. The plan table does not change for these.
+Finishing task 0.N gives version 0.N.0 (see `CHANGELOG.md`). A small change or design update inside a finished task is 0.N.x, for example 0.4.2 for the second web design pass. The plan table does not change for these. `CHANGELOG.md` lists versions newest first. Package versions follow the newest task that touched them, so a 0.4.x patch does not lower a package version.
 
 ## This week (before Wednesday 5pm)
 
