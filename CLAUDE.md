@@ -4,6 +4,7 @@ Game progression tracker with an AI walkthrough. Full plan: `docs/PLAN.md` (read
 Task list and status: `PROGRESS.md`.
 
 ## Rules
+
 - One task from `PROGRESS.md` per session; use the model and effort listed there.
 - Stop and ask the owner at decision points (names, scope, a choice between two designs). The owner is available.
 - Never read game memory or inject into games (anti-cheat). Inputs: screens, files, official APIs only.
