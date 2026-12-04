@@ -50,6 +50,10 @@ pnpm build
 pnpm --filter @questline/web dev   # http://localhost:3000
 ```
 
+### Usage feed
+
+`tools/statusline` is a Claude Code status line that shows your 5-hour and weekly usage and posts them to Questline. Setup is in [`tools/statusline/README.md`](tools/statusline/README.md). Mint its token with `pnpm --filter @questline/web device-token <accountId> "my PC"`.
+
 ### MCP server
 
 `apps/mcp` serves tools to an AI client over Streamable HTTP at `/mcp` (default `127.0.0.1:3200`; set `MCP_PORT` and `MCP_HOST`). Each client uses its own token, which belongs to one account.

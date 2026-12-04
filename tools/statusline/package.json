@@ -1,0 +1,14 @@
+{
+  "name": "@questline/statusline",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "node --check questline-statusline.mjs",
+    "lint": "node --check questline-statusline.mjs"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.0"
+  }
+}
