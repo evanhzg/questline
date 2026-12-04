@@ -24,15 +24,15 @@ The full design is in [`docs/PLAN.md`](docs/PLAN.md).
 
 Early. Phase 0 is in progress; see [`PROGRESS.md`](PROGRESS.md) for the task list.
 
-| Done                                       | Next                                        |
-| ------------------------------------------ | ------------------------------------------- |
-| Monorepo, core schema, live-update gateway | Usage feed, sign-in, TODO table, MCP server |
+| Done                                                            | Next                                         |
+| --------------------------------------------------------------- | -------------------------------------------- |
+| Monorepo, core schema, live-update gateway, Steam sign-in logic | Usage feed, TODO table (web app), MCP server |
 
 ## Repository layout
 
 ```text
 apps/        web, worker, mcp, ai-runner      (planned)
-packages/    db (Prisma), realtime, core, adapters  (db, realtime exist)
+packages/    db (Prisma), realtime, auth, core, adapters  (db, realtime, auth exist)
 brand/       logo and web icons
 docs/        the master plan
 ci/          CI workflow template
