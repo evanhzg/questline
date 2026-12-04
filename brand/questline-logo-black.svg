@@ -1,5 +1,10 @@
 <svg fill="#000000" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>Questline logo</title>
-<path fill="#000000" fill-rule="evenodd" d="M128 16Q140 16 148 24L232 108Q240 116 232 124L148 208Q140 216 128 216Q116 216 108 208L24 124Q16 116 24 108L108 24Q116 16 128 16ZM128 70a46 46 0 1 0 0 92a46 46 0 1 0 0-92Z"/>
-<path fill="#000000" d="M128 90Q128 116 154 116Q128 116 128 142Q128 116 102 116Q128 116 128 90Z"/>
-<rect fill="#000000" x="115" y="203" width="26" height="50" rx="13"/>
+<circle cx="128" cy="128" r="118" fill="none" stroke="#000000" stroke-width="7"/>
+<circle cx="128" cy="128" r="82" fill="none" stroke="#000000" stroke-width="4"/>
+<path fill="#000000" stroke="#000000" stroke-width="6" stroke-linejoin="round" d="M128 22L153 103L234 128L153 153L128 234L103 153L22 128L103 103Z"/>
+<path fill="none" stroke="#000000" stroke-width="5" stroke-linejoin="round" d="M128 51.7L146 110L204.3 128L146 146L128 204.3L110 146L51.7 128L110 110Z"/>
+<g transform="rotate(35 128 128)" stroke-linejoin="round">
+<path fill="#000000" stroke="#000000" stroke-width="5" d="M128 80L143 128L128 176L113 128Z"/>
+<path fill="#000000" d="M128 100L135 128L128 156L121 128Z"/>
+</g>
 </svg>
