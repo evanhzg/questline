@@ -2,6 +2,7 @@
 // Knowledge packs, nodes and edges are shared game data and carry no accountId.
 
 generator client {
+  importFileExtension = ""
   provider = "prisma-client"
   output   = "../generated"
 }

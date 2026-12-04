@@ -1,0 +1,202 @@
+:root {
+  --bg: #1b1530;
+  --panel: #251d42;
+  --line: #3a2f63;
+  --gold: #f2c940;
+  --text: #f5efe0;
+  --muted: #a99fc9;
+  --danger: #ff7a7a;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+a {
+  color: var(--gold);
+}
+.shell {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.top img {
+  width: 40px;
+  height: 40px;
+}
+.top h1 {
+  font-size: 20px;
+  margin: 0;
+  flex: 1;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+button {
+  cursor: pointer;
+}
+button.primary {
+  background: var(--gold);
+  color: #1b1530;
+  border-color: var(--gold);
+  font-weight: 600;
+}
+button.link {
+  background: none;
+  border: none;
+  color: var(--muted);
+  padding: 2px 6px;
+}
+button.danger {
+  color: var(--danger);
+}
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 16px;
+}
+.login img {
+  width: 160px;
+  height: 160px;
+  margin: 0 auto;
+}
+.error {
+  color: var(--danger);
+}
+.bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.bar input[type="text"] {
+  flex: 1;
+  min-width: 220px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border-radius: 12px;
+  overflow: hidden;
+}
+th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+td input,
+td select {
+  width: 100%;
+  background: transparent;
+  border-color: transparent;
+  padding: 4px 6px;
+}
+td input:hover,
+td input:focus,
+td select:hover {
+  border-color: var(--line);
+  background: var(--bg);
+}
+tr.done .title input {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+td.num input {
+  width: 80px;
+}
+.detail {
+  background: var(--bg);
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.detail h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.detail ul {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.detail li {
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14px;
+}
+.detail .meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+.empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+}
+table {
+  table-layout: fixed;
+}
+th:nth-child(1) {
+  width: 120px;
+}
+th:nth-child(3),
+th:nth-child(4) {
+  width: 110px;
+}
+th:nth-child(5) {
+  width: 90px;
+}
+th:nth-child(6) {
+  width: 70px;
+}
+th:nth-child(7) {
+  width: 150px;
+}
+th:nth-child(8) {
+  width: 130px;
+}
+td.num input {
+  width: 100%;
+}
+td input[type="text"] {
+  text-overflow: ellipsis;
+}
