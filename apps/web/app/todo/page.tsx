@@ -20,12 +20,14 @@ export default async function Todo() {
   const socketToken = signSession(accountId, env("SESSION_SECRET"), 3600);
   return (
     <main className="shell">
-      <header className="top">
-        <img src="/logo.png" alt="" />
-        <h1>Questline</h1>
+      <header className="mast">
+        <span className="seal">
+          <img src="/logo.png" alt="" />
+        </span>
+        <span className="name">Questline</span>
         <span>{account.displayName}</span>
         <form action="/api/auth/logout" method="post">
-          <button className="link">Sign out</button>
+          <button className="quiet">Sign out</button>
         </form>
       </header>
       <TodoTable initial={JSON.parse(JSON.stringify(tasks))} socketToken={socketToken} />

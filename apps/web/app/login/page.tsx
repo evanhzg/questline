@@ -1,8 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 const messages: Record<string, string> = {
-  state: "The sign-in expired. Try again.",
-  steam: "Steam could not confirm the sign-in.",
-  invite: "Questline is invite-only. Ask for an invite link.",
+  state: "The sign-in took too long. Select Sign in with Steam to try again.",
+  steam: "Steam could not confirm the sign-in. Try again in a moment.",
+  invite: "This account has no invite yet. Ask the owner for an invite link, then open it.",
 };
 
 export default async function Login({
@@ -13,15 +13,23 @@ export default async function Login({
   const { error, invite } = await searchParams;
   const href = invite ? `/api/auth/steam?invite=${encodeURIComponent(invite)}` : "/api/auth/steam";
   return (
-    <main className="login">
-      <img src="/logo.png" alt="Questline" />
-      <h1>Questline</h1>
-      {error && <p className="error">{messages[error] ?? "Sign-in failed."}</p>}
-      <p>
-        <a href={href}>
-          <button className="primary">Sign in with Steam</button>
+    <main className="gate">
+      <div className="gate-seal">
+        <img src="/logo.png" alt="" />
+      </div>
+      <div>
+        <h1>Questline</h1>
+        <p>Your quest log for games and projects. Pick up where you left off.</p>
+        {error && (
+          <p className="error" role="alert">
+            {messages[error] ?? "Sign-in failed. Try again."}
+          </p>
+        )}
+        <a className="btn" href={href}>
+          Sign in with Steam
         </a>
-      </p>
+        <p className="help">Questline is invite-only.</p>
+      </div>
     </main>
   );
 }
