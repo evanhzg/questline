@@ -1,0 +1,438 @@
+{
+  "updated": "2026-12-04",
+  "phases": [
+    {
+      "id": "p0",
+      "name": "P0 Foundations",
+      "weeks": "Weeks 1 to 2",
+      "blurb": "The base: sign-in, tasks, live sync, the AI's door, deployment.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "0.1",
+          "title": "Monorepo, lint, CI template, secret scan",
+          "status": "done",
+          "note": "CI stays off until its template is copied into .github/workflows"
+        },
+        {
+          "kind": "step",
+          "id": "0.2",
+          "title": "Database schema and first migration",
+          "status": "done",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "0.3",
+          "title": "Steam sign-in, session tokens, invite-only rules",
+          "status": "done",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "0.4",
+          "title": "Task list: inline edit, comments, history",
+          "status": "done",
+          "note": "Redesigned twice: 0.4.1 playful, 0.4.2 professional"
+        },
+        {
+          "kind": "step",
+          "id": "0.5",
+          "title": "Live updates over Socket.IO",
+          "status": "done",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "minor",
+          "label": "Live task list works on a dev machine",
+          "state": "reached"
+        },
+        {
+          "kind": "step",
+          "id": "0.6",
+          "title": "MCP server for an AI client",
+          "status": "done",
+          "note": "Reads and proposals; tokens only, no Claude-app sign-in yet"
+        },
+        {
+          "kind": "step",
+          "id": "0.7",
+          "title": "Usage feed and status-line script",
+          "status": "done",
+          "note": "Not tried against a real Claude Code session yet"
+        },
+        {
+          "kind": "step",
+          "id": "0.8",
+          "title": "Sign-in test for claude and agy on the VPS",
+          "status": "waiting",
+          "note": "You run it; needs the VPS to be reachable"
+        },
+        {
+          "kind": "step",
+          "id": "0.9",
+          "title": "AI runner with ledger and quota governor",
+          "status": "waiting",
+          "note": "Opus, after your Wednesday reset"
+        },
+        {
+          "kind": "step",
+          "id": "0.10",
+          "title": "Deployment on the VPS: systemd, nginx",
+          "status": "doing",
+          "note": "Files are merged; the first real run needs the VPS and a domain"
+        },
+        {
+          "kind": "line",
+          "level": "minor",
+          "label": "Online: open it from your phone and PC",
+          "state": "pending"
+        },
+        {
+          "kind": "step",
+          "id": "0.11",
+          "title": "Phase 0 review",
+          "status": "waiting",
+          "note": "Opus, after your Wednesday reset"
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "a task edited on your phone shows live on the PC, and a test AI run lands in the ledger",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "name": "P1 COD tracker",
+      "weeks": "Weeks 3 to 4",
+      "blurb": "Camo grind for MW4 and Warzone, with the AI camo strategist.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "1.1",
+          "title": "MW4 knowledge pack: 33 weapons, the ladder, the gates",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "1.2",
+          "title": "Camo grid",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "1.3",
+          "title": "Manual input",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "1.4",
+          "title": "OCR through the desktop agent",
+          "status": "planned",
+          "note": "Screens only; never game memory"
+        },
+        {
+          "kind": "step",
+          "id": "1.5",
+          "title": "Camo strategist (weekly AI plan)",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "First usable version: your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "P2 Planner",
+      "weeks": "Weeks 5 to 6",
+      "blurb": "Your day and week, built around your work and events.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "2.1",
+          "title": "Availability and ICS import",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "2.2",
+          "title": "An ICS feed of your plan",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "2.3",
+          "title": "The slot packer",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "2.4",
+          "title": "Nightly AI goal pass",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "2.5",
+          "title": "Notifications",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "2.6",
+          "title": "Check-ins",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "2.7",
+          "title": "The Now card",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "a full week is planned around your work and events, and check-ins re-pack the day",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "name": "P3 CS2",
+      "weeks": "Weeks 7 to 8",
+      "blurb": "Stats, demos and a weekly coach for CS2.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "3.1",
+          "title": "FACEIT, Leetify and Valve ingest",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "3.2",
+          "title": "Demo pipeline",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "3.3",
+          "title": "Metrics dashboard",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "3.4",
+          "title": "Weekly coaching loop",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "matches arrive on their own after each game, and the first weekly report names two focus areas",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "name": "P4 Minecraft",
+      "weeks": "Weeks 9 to 11",
+      "blurb": "All the Mons and other quest-book packs, with a HUD.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "4.1",
+          "title": "Quest-book import",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "4.2",
+          "title": "Save watcher",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "4.3",
+          "title": "Questline Link mod",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "4.4",
+          "title": "ATMons pathfinder",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "the quest book is imported, the mod is connected, and the HUD shows the next 5 steps",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "name": "P5 Autonomy and evolution",
+      "weeks": "Weeks 12 to 13",
+      "blurb": "The AI earns more freedom, and friends bring their own AI.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "5.1",
+          "title": "Autonomy levels L2 and L3",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.2",
+          "title": "Evolution signals",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.3",
+          "title": "Weekly estimate recalibration",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.4",
+          "title": "Ledger dashboard",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.5",
+          "title": "Friends' own AI (their plan on their PC, or their API key)",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p6",
+      "name": "P6 Adapter SDK and projects",
+      "weeks": "Week 14 on",
+      "blurb": "New games and projects added without new code. Stays open.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "6.1",
+          "title": "The manifest format",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "6.2",
+          "title": "Steam achievements adapter",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "6.3",
+          "title": "Wiki-checklist packs",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "6.4",
+          "title": "Projects with GitHub and collector evidence",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "6.5",
+          "title": "Playing together with friends",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "a new game is added from a manifest alone, and a project is tracked from GitHub evidence",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p7",
+      "name": "P7 Stretch",
+      "weeks": "Later",
+      "blurb": "Picked from what you use most. No gate.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "7.1",
+          "title": "The !coach module",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "7.2",
+          "title": "More game mods",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "7.3",
+          "title": "Voice check-ins",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "7.4",
+          "title": "A mobile app",
+          "status": "planned",
+          "note": ""
+        }
+      ]
+    }
+  ]
+}

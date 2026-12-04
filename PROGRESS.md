@@ -19,6 +19,10 @@ Rule: heavy work early in a fresh week; no heavy task above 70% of the 5-hour wi
 | 0.10 | Deployment on the VPS: systemd, nginx                                                                                            | Sonnet 5.5 | medium | files ready (PR); not run on a server yet. Needs the VPS and the domain                                                                     |                       |
 | 0.11 | Phase 0 review                                                                                                                   | Opus 5.5   | medium | todo, after the reset                                                                                                                       |                       |
 
+## Roadmap upkeep
+
+The overview of all phases is `docs/roadmap.json`. After a task or a milestone changes, edit that file, then run `pnpm roadmap`: it rewrites `docs/ROADMAP.md` and the roadmap block in the README. `pnpm roadmap:check` fails if they are out of date. Phase 0 statuses must match the table above.
+
 ## Versioning
 
 Finishing task 0.N gives version 0.N.0 (see `CHANGELOG.md`). A small change or design update inside a finished task is 0.N.x, for example 0.4.2 for the second web design pass. The plan table does not change for these.
