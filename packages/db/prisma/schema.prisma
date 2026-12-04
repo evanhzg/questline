@@ -3,8 +3,8 @@
 
 generator client {
   importFileExtension = ""
-  provider = "prisma-client"
-  output   = "../generated"
+  provider            = "prisma-client"
+  output              = "../generated"
 }
 
 datasource db {
@@ -23,6 +23,7 @@ enum DeviceKind {
   MINECRAFT_MOD
   MINECRAFT_SERVER
   CS2_PLUGIN
+  AI_CLIENT
 }
 
 enum TaskStatus {
