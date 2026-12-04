@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Questline logo</title><g transform="translate(-7.55 -7.55) scale(1.059)">
-<path fill="#5B3FD9" stroke="#5B3FD9" stroke-width="8" stroke-linejoin="round" d="M128 12L158 98L244 128L158 158L128 244L98 158L12 128L98 98Z"/>
-<g transform="rotate(35 128 128)" stroke-linejoin="round">
-<path fill="#FFB400" stroke="#FFB400" stroke-width="8" d="M128 70L150 128L128 186L106 128Z"/>
-</g>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><title>Questline</title><rect width="1024" height="1024" rx="205" fill="#0f1b27"/><g transform="translate(41.0 41.0) scale(0.92)"><circle cx="512" cy="512" r="425" fill="none" stroke="#f4c845" stroke-width="92"/><polygon points="512.0,137.0 563.7,387.3 713.5,310.5 636.7,460.3 887.0,512.0 636.7,563.7 713.5,713.5 563.7,636.7 512.0,887.0 460.3,636.7 310.5,713.5 387.3,563.7 137.0,512.0 387.3,460.3 310.5,310.5 460.3,387.3" fill="#f4c845" stroke="#f4c845" stroke-width="20" stroke-linejoin="round"/></g></svg>

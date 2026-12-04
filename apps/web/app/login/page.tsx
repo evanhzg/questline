@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { ThemeToggle } from "@/components/ThemeToggle";
 import pkg from "../../package.json";
 
 const messages: Record<string, string> = {
@@ -16,8 +17,9 @@ export default async function Login({
   const href = invite ? `/api/auth/steam?invite=${encodeURIComponent(invite)}` : "/api/auth/steam";
   return (
     <main className="gate">
+      <ThemeToggle className="gate-theme" />
       <div className="gate-art">
-        <img src="/logo.png" alt="Questline" />
+        <img src="/logo.svg" alt="Questline" />
       </div>
       <div className="gate-form">
         <h1>Sign in to Questline</h1>

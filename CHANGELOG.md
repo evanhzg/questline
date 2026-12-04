@@ -11,6 +11,16 @@ Usage feed: the status-line script posts the 5-hour and weekly Pro usage to Ques
 
 MCP server for an AI client: read tools, task proposals that wait for review, and comments tagged as the AI's. Access by device token.
 
+## 0.4.3
+
+Navy theme and a cleaner logo.
+
+- Light or navy theme, from a button in the header and on the sign-in page. It follows your system until you choose, remembers your choice in this browser, and has no flash on load.
+- The logo is now a vector traced from the owner's compass rose, with a transparent background and clean edges. Gold, black and white versions, an app icon, and a simpler mark for small favicons.
+- Web icons and the manifest colour use the navy tile. Old purple logo files were removed.
+- The due date column is wide enough for the year.
+- New fonts: Source Sans 3 for text and Marcellus for the name beside the logo and for page titles. Atkinson Hyperlegible Next was removed.
+
 ## 0.4.2
 
 Professional redesign of the web app.
