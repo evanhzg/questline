@@ -1,0 +1,264 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { Db } from "@questline/db";
+import type { Caller } from "./auth.js";
+
+/** The most proposals that can wait for review at once, and the most changes in one proposal. */
+export const MAX_PENDING_PROPOSALS = 5;
+export const MAX_TASKS_PER_PROPOSAL = 20;
+
+const text = (value: unknown) => ({
+  content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
+});
+const fail = (message: string) => ({
+  isError: true,
+  content: [{ type: "text" as const, text: message }],
+});
+
+const status = z.enum(["TODO", "DOING", "DONE", "SKIPPED", "BLOCKED"]);
+
+export const proposedTask = z
+  .object({
+    title: z.string().trim().min(1).max(300),
+    detail: z.string().max(5000).optional(),
+    gameKey: z.string().trim().max(50).optional(),
+    project: z.string().trim().max(100).optional(),
+    estimateMin: z.number().int().min(0).max(100000).optional(),
+    priority: z.number().int().min(-100).max(100).optional(),
+    dueAt: z.iso.datetime().optional(),
+  })
+  .strict();
+
+/**
+ * Tools for one caller. Reads are scoped to the caller's account. The AI changes nothing directly:
+ * `propose_tasks` creates a proposal that waits for review, and `comment` adds a visible comment tagged as the AI's.
+ */
+export function registerTools(server: McpServer, db: Db, caller: Caller) {
+  const { accountId, runId } = caller;
+  const readOnly = { readOnlyHint: true, openWorldHint: false };
+
+  server.registerTool(
+    "get_profile",
+    {
+      title: "Get profile",
+      description:
+        "The signed-in player: display name, how their AI is set up, and how many tasks they have in each status.",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () => {
+      const [account, counts] = await Promise.all([
+        db.account.findUniqueOrThrow({
+          where: { id: accountId },
+          select: { displayName: true, aiMode: true, createdAt: true },
+        }),
+        db.task.groupBy({ by: ["status"], where: { accountId }, _count: true }),
+      ]);
+      return text({
+        ...account,
+        tasksByStatus: Object.fromEntries(counts.map((c) => [c.status, c._count])),
+      });
+    },
+  );
+
+  server.registerTool(
+    "list_tasks",
+    {
+      title: "List tasks",
+      description: "The player's tasks, open work first. Filter by status, game or project.",
+      inputSchema: {
+        status: status.optional(),
+        gameKey: z.string().max(50).optional(),
+        project: z.string().max(100).optional(),
+        limit: z.number().int().min(1).max(200).default(50),
+      },
+      annotations: readOnly,
+    },
+    async ({ status: s, gameKey, project, limit }) => {
+      const tasks = await db.task.findMany({
+        where: {
+          accountId,
+          ...(s && { status: s }),
+          ...(gameKey && { gameKey }),
+          ...(project && { project }),
+        },
+        orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+        take: limit,
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          gameKey: true,
+          project: true,
+          estimateMin: true,
+          priority: true,
+          dueAt: true,
+          detail: true,
+          createdBy: true,
+        },
+      });
+      return text(
+        tasks.map((t) => ({
+          ...t,
+          detail: t.detail && t.detail.length > 500 ? `${t.detail.slice(0, 500)}...` : t.detail,
+        })),
+      );
+    },
+  );
+
+  server.registerTool(
+    "get_history",
+    {
+      title: "Get task history",
+      description:
+        "Every change to one task, newest first: who changed what, from which value to which.",
+      inputSchema: {
+        taskId: z.string().min(1).max(64),
+        limit: z.number().int().min(1).max(100).default(20),
+      },
+      annotations: readOnly,
+    },
+    async ({ taskId, limit }) =>
+      text(
+        await db.revision.findMany({
+          where: { accountId, entity: `task:${taskId}` },
+          orderBy: { createdAt: "desc" },
+          take: limit,
+          select: { actor: true, reason: true, before: true, after: true, createdAt: true },
+        }),
+      ),
+  );
+
+  server.registerTool(
+    "get_progress",
+    {
+      title: "Get game progress",
+      description:
+        "The player's progress on objectives from the game knowledge packs, optionally for one game.",
+      inputSchema: {
+        gameKey: z.string().max(50).optional(),
+        limit: z.number().int().min(1).max(500).default(100),
+      },
+      annotations: readOnly,
+    },
+    async ({ gameKey, limit }) => {
+      const rows = await db.progress.findMany({
+        where: { accountId, ...(gameKey && { node: { pack: { gameKey } } }) },
+        take: limit,
+        orderBy: { updatedAt: "desc" },
+        select: {
+          state: true,
+          counter: true,
+          target: true,
+          source: true,
+          updatedAt: true,
+          node: {
+            select: {
+              packRef: true,
+              title: true,
+              pack: { select: { gameKey: true, version: true } },
+            },
+          },
+        },
+      });
+      return text(
+        rows.map((r) => ({
+          objective: r.node.packRef,
+          title: r.node.title,
+          game: r.node.pack.gameKey,
+          packVersion: r.node.pack.version,
+          state: r.state,
+          counter: r.counter,
+          target: r.target,
+          source: r.source,
+          updatedAt: r.updatedAt,
+        })),
+      );
+    },
+  );
+
+  server.registerTool(
+    "propose_tasks",
+    {
+      title: "Propose tasks",
+      description:
+        `Suggest new tasks for the player to review. Nothing is added until they accept. Give a short reason the player will read. ` +
+        `At most ${MAX_TASKS_PER_PROPOSAL} tasks per call, and at most ${MAX_PENDING_PROPOSALS} proposals can wait at once. Tasks that duplicate an open task are skipped.`,
+      inputSchema: {
+        reason: z.string().trim().min(1).max(500),
+        tasks: z.array(proposedTask).min(1).max(MAX_TASKS_PER_PROPOSAL),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async ({ reason, tasks }) => {
+      const pending = await db.proposal.count({ where: { accountId, status: "PENDING" } });
+      if (pending >= MAX_PENDING_PROPOSALS) {
+        return fail(
+          `${pending} proposals are already waiting for review. Do not propose more until the player has reviewed them.`,
+        );
+      }
+      const open = await db.task.findMany({
+        where: { accountId, status: { in: ["TODO", "DOING", "BLOCKED"] } },
+        select: { title: true },
+      });
+      const have = new Set(open.map((t) => t.title.trim().toLowerCase()));
+      const fresh = tasks.filter((t) => !have.has(t.title.trim().toLowerCase()));
+      const skipped = tasks.length - fresh.length;
+      if (fresh.length === 0)
+        return text({
+          created: false,
+          skipped,
+          message: "Every task already exists as an open task.",
+        });
+
+      const proposal = await db.proposal.create({
+        data: {
+          accountId,
+          aiRunId: runId,
+          autonomy: 0,
+          ops: { reason, changes: fresh.map((task) => ({ op: "create_task", task })) },
+        },
+        select: { id: true },
+      });
+      return text({
+        created: true,
+        proposalId: proposal.id,
+        tasks: fresh.length,
+        skipped,
+        status: "PENDING",
+      });
+    },
+  );
+
+  server.registerTool(
+    "comment",
+    {
+      title: "Comment on a task",
+      description: "Add a comment to one task. It shows to the player as written by the AI.",
+      inputSchema: { taskId: z.string().min(1).max(64), body: z.string().trim().min(1).max(5000) },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async ({ taskId, body }) => {
+      const task = await db.task.findFirst({
+        where: { id: taskId, accountId },
+        select: { id: true },
+      });
+      if (!task) return fail("No task with that id.");
+      const c = await db.comment.create({
+        data: { accountId, taskId, author: "AI", aiRunId: runId, body },
+        select: { id: true },
+      });
+      return text({ commentId: c.id });
+    },
+  );
+}
