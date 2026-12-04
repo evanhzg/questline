@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { currentAccountId } from "@/lib/session";
 import { listTasks } from "@/lib/tasks";
 import { TodoTable } from "@/components/TodoTable";
+import pkg from "../../package.json";
 
 export const dynamic = "force-dynamic";
 
@@ -19,18 +20,23 @@ export default async function Todo() {
   // A short-lived token for the live-update socket; the session cookie itself stays httpOnly.
   const socketToken = signSession(accountId, env("SESSION_SECRET"), 3600);
   return (
-    <main className="shell">
+    <>
       <header className="mast">
-        <span className="seal">
-          <img src="/logo.png" alt="" />
-        </span>
-        <span className="name">Questline</span>
-        <span>{account.displayName}</span>
-        <form action="/api/auth/logout" method="post">
-          <button className="quiet">Sign out</button>
-        </form>
+        <div className="mast-in">
+          <span className="seal">
+            <img src="/logo.png" alt="" />
+          </span>
+          <span className="name">Questline</span>
+          <span className="who">{account.displayName}</span>
+          <form action="/api/auth/logout" method="post">
+            <button className="quiet">Sign out</button>
+          </form>
+        </div>
       </header>
-      <TodoTable initial={JSON.parse(JSON.stringify(tasks))} socketToken={socketToken} />
-    </main>
+      <main className="page wide">
+        <TodoTable initial={JSON.parse(JSON.stringify(tasks))} socketToken={socketToken} />
+        <p className="foot">Questline {pkg.version}</p>
+      </main>
+    </>
   );
 }
