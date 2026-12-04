@@ -1,12 +1,13 @@
 {
   "name": "@questline/web",
-  "version": "0.4.2",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "next build",
     "start": "NODE_ENV=production tsx server.ts",
+    "device-token": "tsx scripts/device-token.ts",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "test": "vitest run"

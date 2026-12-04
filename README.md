@@ -50,6 +50,10 @@ pnpm build
 pnpm --filter @questline/web dev   # http://localhost:3000
 ```
 
+### Usage feed
+
+`tools/statusline` is a Claude Code status line that shows your 5-hour and weekly usage and posts them to Questline. Setup is in [`tools/statusline/README.md`](tools/statusline/README.md). Mint its token with `pnpm --filter @questline/web device-token <accountId> "my PC"`.
+
 Tests that touch the database run when `DATABASE_URL` points at a migrated Postgres.
 
 The database package expects a PostgreSQL URL in `DATABASE_URL`. A local default is set in `packages/db/prisma.config.ts`.
