@@ -66,8 +66,8 @@
           "kind": "step",
           "id": "0.8",
           "title": "Sign-in test for claude and agy on the VPS",
-          "status": "waiting",
-          "note": "You run it; needs the VPS to be reachable"
+          "status": "done",
+          "note": "Both sign in and work on the VPS"
         },
         {
           "kind": "step",

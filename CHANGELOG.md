@@ -5,6 +5,10 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.8.0
+
+Sign-in test on the VPS: `claude` and `agy` both install, sign in and answer on the VPS, so the AI runner can use them there. No code changes.
+
 ## 0.7.0
 
 Usage feed: the status-line script posts the 5-hour and weekly Pro usage to Questline, one reading a minute, and keeps a local log. New `/api/usage` endpoint and a device-token command.
