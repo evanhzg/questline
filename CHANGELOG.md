@@ -5,6 +5,10 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.8.1
+
+Deploy: `deploy.sh` health check follows `MCP_PORT`, so the app can run on other ports on a shared server.
+
 ## 0.8.0
 
 Sign-in test on the VPS: `claude` and `agy` both install, sign in and answer on the VPS, so the AI runner can use them there. No code changes.

@@ -46,7 +46,7 @@ Only nginx is reachable from outside. Sign-in and `/mcp` have request limits in 
 ## Check it works
 
 - `systemctl status questline-web questline-mcp`
-- `curl -fsS http://127.0.0.1:3200/healthz` prints `{"ok":true}`
+- `curl -fsS http://127.0.0.1:3200/healthz` (use your `MCP_PORT` if you changed it) prints `{"ok":true}`
 - `https://your.domain/login` opens the sign-in page.
 - Logs: `journalctl -u questline-web -f` and `journalctl -u questline-mcp -f`
 
