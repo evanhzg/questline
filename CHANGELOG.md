@@ -1,0 +1,38 @@
+# Changelog
+
+Versions follow the plan in `PROGRESS.md`. Finishing task 0.N gives version 0.N.0.
+A small change or a design update inside a finished task is a patch release, 0.N.x. It never changes the plan or adds a plan task.
+
+## 0.4.2
+
+Professional redesign of the web app.
+
+- Calmer look: one typeface, thin lines, quiet colour. Gold is kept for finished work and the logo.
+- Task details open in a side panel instead of expanding the row.
+- Status filter shows a count per status.
+- Keyboard: `n` for a new task, arrow keys between titles, `Esc` closes details.
+- New sign-in page with the compass logo.
+
+## 0.4.1
+
+Playful redesign of the web app (replaced by 0.4.2).
+
+## 0.5.0
+
+Live updates over Socket.IO, one room per account.
+
+## 0.4.0
+
+Task table with inline editing, comments and history, and the Steam sign-in callback.
+
+## 0.3.0
+
+Steam sign-in check, session tokens and the invite-only rules.
+
+## 0.2.0
+
+Database schema and first migration.
+
+## 0.1.0
+
+Monorepo, lint, CI template and secret scan.

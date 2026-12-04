@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { connectRealtime } from "@questline/realtime/client";
 
 type Status = "TODO" | "DOING" | "DONE" | "SKIPPED" | "BLOCKED";
@@ -118,47 +118,47 @@ function Waypoint({
       aria-label={`${title}: ${STATUS_LABEL[status].toLowerCase()}. Mark as ${next}`}
       title={`${STATUS_LABEL[status]}. Click to mark as ${next}`}
     >
-      <svg viewBox="0 0 30 30" aria-hidden="true">
+      <svg viewBox="0 0 20 20" aria-hidden="true" fill="none">
         {status === "TODO" && (
-          <circle cx="15" cy="15" r="9" fill="#f8fbfb" stroke="#12263a" strokeWidth="2.5" />
+          <circle cx="10" cy="10" r="7" fill="#fff" stroke="#14212e" strokeWidth="1.6" />
         )}
         {status === "DOING" && (
           <>
-            <circle cx="15" cy="15" r="11" fill="#f8fbfb" stroke="#1f7f86" strokeWidth="2.5" />
-            <path
-              d="M15 6 L19 15 L15 24 L11 15 Z"
-              fill="#1f7f86"
-              transform="rotate(35 15 15)"
-              strokeLinejoin="round"
-              stroke="#1f7f86"
-              strokeWidth="1.5"
-            />
+            <circle cx="10" cy="10" r="7" fill="#fff" stroke="#1d7a82" strokeWidth="1.6" />
+            <path d="M10 3.8 A6.2 6.2 0 0 1 10 16.2 Z" fill="#1d7a82" />
           </>
         )}
         {status === "DONE" && (
-          <path
-            d="M15 1.5 Q15 15 28.5 15 Q15 15 15 28.5 Q15 15 1.5 15 Q15 15 15 1.5Z"
-            fill="#f0be2e"
-            stroke="#12263a"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
+          <>
+            <circle cx="10" cy="10" r="8" fill="#d9a21b" />
+            <path
+              d="M6.2 10.3 L8.8 12.9 L13.8 7.4"
+              stroke="#14212e"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </>
         )}
         {status === "SKIPPED" && (
           <circle
-            cx="15"
-            cy="15"
-            r="9"
-            fill="none"
-            stroke="#4b6075"
-            strokeWidth="2.5"
-            strokeDasharray="3.5 3.5"
+            cx="10"
+            cy="10"
+            r="7"
+            stroke="#8493a2"
+            strokeWidth="1.6"
+            strokeDasharray="2.6 2.6"
           />
         )}
         {status === "BLOCKED" && (
           <>
-            <circle cx="15" cy="15" r="10" fill="#f8fbfb" stroke="#c73a28" strokeWidth="2.5" />
-            <path d="M9.5 15 H20.5" stroke="#c73a28" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="10" cy="10" r="7" fill="#fff" stroke="#b7372a" strokeWidth="1.6" />
+            <path
+              d="M6.5 13.5 L13.5 6.5"
+              stroke="#b7372a"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
           </>
         )}
       </svg>
@@ -212,11 +212,13 @@ function Detail({
   tick,
   onPatch,
   onDelete,
+  onClose,
 }: {
   task: Task;
   tick: number;
   onPatch: (fields: Record<string, unknown>) => void;
   onDelete: () => void;
+  onClose: () => void;
 }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [history, setHistory] = useState<Revision[]>([]);
@@ -236,8 +238,14 @@ function Detail({
   };
 
   return (
-    <div className="detail">
-      <div>
+    <aside className="drawer" aria-label="Task details">
+      <div className="drawer-head">
+        <h2>{task.title}</h2>
+        <button className="quiet" onClick={onClose} aria-label="Close details">
+          Close
+        </button>
+      </div>
+      <div className="drawer-body">
         <label>
           Status
           <select value={task.status} onChange={(e) => onPatch({ status: e.target.value })}>
@@ -258,6 +266,44 @@ function Detail({
             }
           />
         </label>
+        <section>
+          <h3>Comments</h3>
+          <ul>
+            {comments.map((c) => (
+              <li key={c.id}>
+                {c.body}
+                <span className="meta">
+                  From {WHO[c.author] ?? c.author}, {when(c.createdAt)}
+                </span>
+              </li>
+            ))}
+            {comments.length === 0 && <li className="meta">No comments yet.</li>}
+          </ul>
+          <div className="bar">
+            <input
+              type="text"
+              aria-label="New comment"
+              value={text}
+              placeholder="Write a comment"
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void send()}
+            />
+            <button onClick={() => void send()}>Post comment</button>
+          </div>
+        </section>
+        <section>
+          <h3>History</h3>
+          <ul>
+            {history.map((h) => (
+              <li key={h.id}>
+                {describe(h)}
+                <span className="meta">
+                  By {WHO[h.actor] ?? h.actor}, {when(h.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
         <p>
           <button
             className="quiet danger"
@@ -268,44 +314,8 @@ function Detail({
             Delete task
           </button>
         </p>
-        <h3>Comments</h3>
-        <ul>
-          {comments.map((c) => (
-            <li key={c.id}>
-              {c.body}
-              <span className="meta">
-                From {WHO[c.author] ?? c.author}, {when(c.createdAt)}
-              </span>
-            </li>
-          ))}
-          {comments.length === 0 && <li className="meta">No comments yet.</li>}
-        </ul>
-        <div className="bar">
-          <input
-            type="text"
-            aria-label="New comment"
-            value={text}
-            placeholder="Write a comment"
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void send()}
-          />
-          <button onClick={() => void send()}>Post comment</button>
-        </div>
       </div>
-      <div>
-        <h3>History</h3>
-        <ul>
-          {history.map((h) => (
-            <li key={h.id}>
-              {describe(h)}
-              <span className="meta">
-                By {WHO[h.actor] ?? h.actor}, {when(h.createdAt)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+    </aside>
   );
 }
 
@@ -366,9 +376,44 @@ export function TodoTable({ initial, socketToken }: { initial: Task[]; socketTok
     .filter((t) => t.status === "TODO" || t.status === "DOING" || t.status === "BLOCKED")
     .reduce((sum, t) => sum + (t.estimateMin ?? 0), 0);
 
+  const newRef = useRef<HTMLInputElement>(null);
+  const openTask = tasks.find((t) => t.id === open) ?? null;
+
+  // n focuses the new-task field, Esc closes the details, arrows move between task titles.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
+      if (e.key === "n" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        newRef.current?.focus();
+      }
+      if (e.key === "Escape" && !typing) setOpen(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const moveFocus = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const el = e.target as HTMLInputElement;
+    if (el.getAttribute("aria-label") !== "Task") return;
+    const all = Array.from(document.querySelectorAll<HTMLInputElement>("td.title input"));
+    const next = all[all.indexOf(el) + (e.key === "ArrowDown" ? 1 : -1)];
+    if (next) {
+      e.preventDefault();
+      next.focus();
+    }
+  };
+
+  const chips: { key: Status | ""; label: string; n: number }[] = [
+    { key: "", label: "All", n: tasks.length },
+    ...STATUSES.map((s) => ({ key: s as Status | "", label: STATUS_LABEL[s], n: count(s) })),
+  ];
+
   return (
     <>
-      <h1>Your route</h1>
+      <h1>Tasks</h1>
       <p className="summary">
         {tasks.length === 0
           ? "Nothing planned yet."
@@ -376,6 +421,7 @@ export function TodoTable({ initial, socketToken }: { initial: Task[]; socketTok
       </p>
       <div className="bar">
         <input
+          ref={newRef}
           type="text"
           aria-label="New task"
           value={title}
@@ -386,54 +432,53 @@ export function TodoTable({ initial, socketToken }: { initial: Task[]; socketTok
         <button className="btn" onClick={() => void add()}>
           Add task
         </button>
-        <select
-          value={filter}
-          onChange={(e) => setFilter(e.target.value as Status | "")}
-          aria-label="Show"
-        >
-          <option value="">All tasks</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABEL[s]}
-            </option>
-          ))}
-        </select>
+      </div>
+      <div className="filters" role="group" aria-label="Filter by status">
+        {chips.map((c) => (
+          <button
+            key={c.label}
+            className="chip"
+            aria-pressed={filter === c.key}
+            onClick={() => setFilter(c.key)}
+          >
+            {c.label} <span className="n">{c.n}</span>
+          </button>
+        ))}
       </div>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <div className="sheet">
-        <table>
-          <thead>
-            <tr>
-              <th className="c-stop">
-                <span className="sr-only" style={{ position: "absolute", left: -9999 }}>
-                  Status
-                </span>
-              </th>
-              <th>Task</th>
-              <th className="c-game">Game</th>
-              <th className="c-project">Project</th>
-              <th className="c-est">Estimate</th>
-              <th className="c-prio">Priority</th>
-              <th className="c-due">Due</th>
-              <th className="c-act" />
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((t, i) => {
-              const classes = [
-                "row",
-                t.status.toLowerCase(),
-                i === 0 ? "first" : "",
-                i === shown.length - 1 ? "last" : "",
-                shown[i - 1]?.status === "DONE" ? "from-done" : "",
-              ].join(" ");
-              return (
-                <Fragment key={t.id}>
-                  <tr className={classes}>
+      <div className={`workspace${openTask ? " with-drawer" : ""}`}>
+        <div className="list">
+          <table onKeyDown={moveFocus}>
+            <thead>
+              <tr>
+                <th className="c-stop">
+                  <span style={{ position: "absolute", left: -9999 }}>Status</span>
+                </th>
+                <th>Task</th>
+                <th className="c-game">Game</th>
+                <th className="c-project">Project</th>
+                <th className="c-est">Estimate</th>
+                <th className="c-prio">Priority</th>
+                <th className="c-due">Due</th>
+                <th className="c-act" />
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((t, i) => {
+                const classes = [
+                  "row",
+                  t.status.toLowerCase(),
+                  open === t.id ? "open" : "",
+                  i === 0 ? "first" : "",
+                  i === shown.length - 1 ? "last" : "",
+                  shown[i - 1]?.status === "DONE" ? "from-done" : "",
+                ].join(" ");
+                return (
+                  <tr key={t.id} className={classes}>
                     <td className="stop">
                       <Waypoint
                         status={t.status}
@@ -464,7 +509,7 @@ export function TodoTable({ initial, socketToken }: { initial: Task[]; socketTok
                         onSave={(v) => void patch(t.id, { project: v.trim() || null })}
                       />
                     </td>
-                    <td className="est" data-label="Estimate (min)">
+                    <td className="est num" data-label="Estimate (min)">
                       <Cell
                         label="Estimate in minutes"
                         type="number"
@@ -475,7 +520,7 @@ export function TodoTable({ initial, socketToken }: { initial: Task[]; socketTok
                         }
                       />
                     </td>
-                    <td className="prio" data-label="Priority">
+                    <td className="prio num" data-label="Priority">
                       <Cell
                         label="Priority"
                         type="number"
@@ -498,35 +543,39 @@ export function TodoTable({ initial, socketToken }: { initial: Task[]; socketTok
                         aria-expanded={open === t.id}
                         onClick={() => setOpen(open === t.id ? null : t.id)}
                       >
-                        {open === t.id ? "Hide details" : "Details"}
+                        Details
                       </button>
                     </td>
                   </tr>
-                  {open === t.id && (
-                    <tr className="more">
-                      <td colSpan={8}>
-                        <Detail
-                          task={t}
-                          tick={tick}
-                          onPatch={(f) => void patch(t.id, f)}
-                          onDelete={() => void remove(t.id)}
-                        />
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-        {shown.length === 0 && (
-          <p className="empty">
-            {filter
-              ? "No tasks with this status."
-              : "Add your first task above. It becomes the first stop on your route."}
-          </p>
+                );
+              })}
+            </tbody>
+          </table>
+          {shown.length === 0 && (
+            <p className="empty">
+              {filter
+                ? "No tasks with this status."
+                : "Add your first task above. Finished tasks light up the route in gold."}
+            </p>
+          )}
+        </div>
+        {openTask && (
+          <>
+            <div className="scrim" onClick={() => setOpen(null)} />
+            <Detail
+              task={openTask}
+              tick={tick}
+              onPatch={(f) => void patch(openTask.id, f)}
+              onDelete={() => void remove(openTask.id)}
+              onClose={() => setOpen(null)}
+            />
+          </>
         )}
       </div>
+      <p className="hint">
+        <kbd>n</kbd> new task, <kbd>↑</kbd> <kbd>↓</kbd> move between titles, <kbd>Esc</kbd> close
+        details.
+      </p>
     </>
   );
 }

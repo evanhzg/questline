@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/lilita-one/400.css";
 import "@fontsource/atkinson-hyperlegible-next/400.css";
 import "@fontsource/atkinson-hyperlegible-next/600.css";
+import "@fontsource/atkinson-hyperlegible-next/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   },
   manifest: "/icons/site.webmanifest",
 };
-export const viewport: Viewport = { themeColor: "#12263A" };
+export const viewport: Viewport = { themeColor: "#0f1b27" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

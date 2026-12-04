@@ -23,9 +23,6 @@ importers:
       '@fontsource/atkinson-hyperlegible-next':
         specifier: ^5.3.0
         version: 5.3.0
-      '@fontsource/lilita-one':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@questline/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -285,9 +282,6 @@ packages:
 
   '@fontsource/atkinson-hyperlegible-next@5.3.0':
     resolution: {integrity: sha512-8p1tHVoPDo6oYwSO3sMw5snGwFwSf3TmeSF9Gcj792GXdsg6oqvhoItbj6Hj/XZIk0Xs+Cwu6pkLBAl3Q5HrwA==}
-
-  '@fontsource/lilita-one@5.3.0':
-    resolution: {integrity: sha512-bNW3tD+m5pOsAQpW/NvtRbFthFe+B73hDJK2DLLCFCtF+1p+UMBgo7ibxdcb9Sftr06LKAVbt080wiMdSqGbOg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1871,8 +1865,6 @@ snapshots:
     optional: true
 
   '@fontsource/atkinson-hyperlegible-next@5.3.0': {}
-
-  '@fontsource/lilita-one@5.3.0': {}
 
   '@img/colour@1.1.0':
     optional: true

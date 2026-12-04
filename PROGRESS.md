@@ -19,6 +19,10 @@ Rule: heavy work early in a fresh week; no heavy task above 70% of the 5-hour wi
 | 0.10 | Deployment on the VPS: systemd, nginx                                                                                            | Sonnet 5.5 | medium | todo                                                                                                                    |                       |
 | 0.11 | Phase 0 review                                                                                                                   | Opus 5.5   | medium | todo, after the reset                                                                                                   |                       |
 
+## Versioning
+
+Finishing task 0.N gives version 0.N.0 (see `CHANGELOG.md`). A small change or design update inside a finished task is 0.N.x, for example 0.4.2 for the second web design pass. The plan table does not change for these.
+
 ## This week (before Wednesday 5pm)
 
 Only 0.1 and 0.2, on Sonnet 5.5 or Haiku 5.5. Everything on Opus waits for the reset.
