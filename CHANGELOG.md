@@ -7,6 +7,10 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Usage feed: the status-line script posts the 5-hour and weekly Pro usage to Questline, one reading a minute, and keeps a local log. New `/api/usage` endpoint and a device-token command.
 
+## 0.6.0
+
+MCP server for an AI client: read tools, task proposals that wait for review, and comments tagged as the AI's. Access by device token.
+
 ## 0.4.2
 
 Professional redesign of the web app.

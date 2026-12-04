@@ -24,14 +24,14 @@ The full design is in [`docs/PLAN.md`](docs/PLAN.md).
 
 Early. Phase 0 is in progress; see [`PROGRESS.md`](PROGRESS.md) for the task list.
 
-| Done                                                                | Next                              |
-| ------------------------------------------------------------------- | --------------------------------- |
-| Monorepo, schema, live updates, Steam sign-in, TODO table (web app) | Usage feed, MCP server, AI runner |
+| Done                                                                  | Next                  |
+| --------------------------------------------------------------------- | --------------------- |
+| Monorepo, schema, live updates, Steam sign-in, TODO table, MCP server | Usage feed, AI runner |
 
 ## Repository layout
 
 ```text
-apps/        web (exists), worker, mcp, ai-runner
+apps/        web, mcp (exist), worker, ai-runner
 packages/    db (Prisma), realtime, auth, core, adapters  (db, realtime, auth exist)
 brand/       logo and web icons
 docs/        the master plan
@@ -53,6 +53,17 @@ pnpm --filter @questline/web dev   # http://localhost:3000
 ### Usage feed
 
 `tools/statusline` is a Claude Code status line that shows your 5-hour and weekly usage and posts them to Questline. Setup is in [`tools/statusline/README.md`](tools/statusline/README.md). Mint its token with `pnpm --filter @questline/web device-token <accountId> "my PC"`.
+
+### MCP server
+
+`apps/mcp` serves tools to an AI client over Streamable HTTP at `/mcp` (default `127.0.0.1:3200`; set `MCP_PORT` and `MCP_HOST`). Each client uses its own token, which belongs to one account.
+
+```bash
+pnpm --filter @questline/mcp token <accountId> "My AI client"   # prints a token once
+pnpm --filter @questline/mcp dev
+```
+
+Send it as `Authorization: Bearer <token>`. Tools: `get_profile`, `list_tasks`, `get_history`, `get_progress`, `propose_tasks`, `comment`. The AI cannot change tasks directly: `propose_tasks` creates a proposal that waits for review. `comment` is the one direct write, and it is shown as written by the AI.
 
 Tests that touch the database run when `DATABASE_URL` points at a migrated Postgres.
 
