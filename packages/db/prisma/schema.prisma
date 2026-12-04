@@ -1,0 +1,407 @@
+// Questline core schema. Every user-owned table carries accountId (row-level security backstop in a later migration).
+// Knowledge packs, nodes and edges are shared game data and carry no accountId.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AiMode {
+  OWN_PLAN_DESKTOP
+  OWN_API_KEY
+  OWN_CLAUDE_APP
+  RULES_ONLY
+}
+
+enum DeviceKind {
+  DESKTOP_AGENT
+  MINECRAFT_MOD
+  MINECRAFT_SERVER
+  CS2_PLUGIN
+}
+
+enum TaskStatus {
+  TODO
+  DOING
+  DONE
+  SKIPPED
+  BLOCKED
+}
+
+enum Actor {
+  USER
+  AI
+  RULE
+  SYSTEM
+}
+
+enum ProposalStatus {
+  PENDING
+  APPLIED
+  REJECTED
+  EXPIRED
+}
+
+enum AiOutcome {
+  OK
+  FAILED
+  WAITING_FOR_USER
+  SKIPPED_BY_GOVERNOR
+}
+
+enum BlockStatus {
+  PLANNED
+  ACTIVE
+  DONE
+  SKIPPED
+}
+
+model Account {
+  id             String   @id @default(cuid())
+  steamId        String   @unique
+  displayName    String
+  faceitId       String?
+  leetifyId      String?
+  activisionName String?
+  mcUuid         String?
+  aiMode         AiMode   @default(RULES_ONLY)
+  aiKeyEncrypted String?
+  icsUrls        String[] @default([])
+  isOwner        Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  devices       Device[]
+  tasks         Task[]
+  progress      Progress[]
+  events        Event[]
+  comments      Comment[]
+  revisions     Revision[]
+  proposals     Proposal[]
+  aiRuns        AiRun[]
+  playSessions  PlaySession[]
+  metrics       MetricSnapshot[]
+  availability  AvailabilityRule[]
+  fixedEvents   FixedEvent[]
+  dayPlans      DayPlan[]
+  usageReadings UsageReading[]
+  invitesMade   Invite[]           @relation("InviteIssuer")
+  sharesOut     Share[]            @relation("ShareOwner")
+  sharesIn      Share[]            @relation("ShareFriend")
+}
+
+model Invite {
+  id        String    @id @default(cuid())
+  issuerId  String
+  issuer    Account   @relation("InviteIssuer", fields: [issuerId], references: [id])
+  codeHash  String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Share {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     Account  @relation("ShareOwner", fields: [ownerId], references: [id])
+  friendId  String
+  friend    Account  @relation("ShareFriend", fields: [friendId], references: [id])
+  scope     String // "availability" | "goal:<id>" | "game:<gameKey>"
+  createdAt DateTime @default(now())
+
+  @@unique([ownerId, friendId, scope])
+}
+
+model Device {
+  id        String     @id @default(cuid())
+  accountId String
+  account   Account    @relation(fields: [accountId], references: [id])
+  tokenHash String     @unique
+  kind      DeviceKind
+  label     String?
+  lastSeen  DateTime?
+  createdAt DateTime   @default(now())
+
+  events Event[]
+}
+
+model Game {
+  key   String          @id // "mw4", "minecraft", "cs2"
+  name  String
+  packs KnowledgePack[]
+}
+
+model KnowledgePack {
+  id         String   @id @default(cuid())
+  gameKey    String
+  game       Game     @relation(fields: [gameKey], references: [key])
+  version    String // for example a season
+  content    Json
+  sources    Json     @default("[]")
+  confidence Float    @default(0.5)
+  createdAt  DateTime @default(now())
+
+  nodes Node[]
+
+  @@unique([gameKey, version])
+}
+
+model Node {
+  id              String        @id @default(cuid())
+  packId          String
+  pack            KnowledgePack @relation(fields: [packId], references: [id])
+  packRef         String // for example "mw4:han86:gold"
+  title           String
+  criteria        Json          @default("{}")
+  estimateMinutes Int?
+
+  outgoing Edge[]     @relation("EdgeFrom")
+  incoming Edge[]     @relation("EdgeTo")
+  progress Progress[]
+
+  @@unique([packId, packRef])
+}
+
+enum EdgeKind {
+  REQUIRES
+  UNLOCKS
+  N_OF_M
+}
+
+model Edge {
+  id     String   @id @default(cuid())
+  fromId String
+  from   Node     @relation("EdgeFrom", fields: [fromId], references: [id])
+  toId   String
+  to     Node     @relation("EdgeTo", fields: [toId], references: [id])
+  kind   EdgeKind
+  n      Int? // for N_OF_M gates
+  m      Int?
+
+  @@index([fromId])
+  @@index([toId])
+}
+
+model Progress {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id])
+  nodeId    String
+  node      Node     @relation(fields: [nodeId], references: [id])
+  state     String   @default("locked") // locked | open | doing | done
+  counter   Int      @default(0)
+  target    Int?
+  source    String? // event type or "manual"
+  updatedAt DateTime @updatedAt
+
+  @@unique([accountId, nodeId])
+}
+
+model Event {
+  id             String   @id @default(cuid())
+  accountId      String
+  account        Account  @relation(fields: [accountId], references: [id])
+  deviceId       String?
+  device         Device?  @relation(fields: [deviceId], references: [id])
+  type           String // "mc.quest.completed", "mw4.camo.progress", ...
+  payload        Json
+  occurredAt     DateTime
+  idempotencyKey String
+  receivedAt     DateTime @default(now())
+
+  @@unique([accountId, idempotencyKey])
+  @@index([accountId, type, occurredAt])
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  accountId   String
+  account     Account    @relation(fields: [accountId], references: [id])
+  gameKey     String?
+  project     String?
+  nodeId      String?
+  title       String
+  detail      String?
+  status      TaskStatus @default(TODO)
+  estimateMin Int?
+  priority    Int        @default(0)
+  dueAt       DateTime?
+  createdBy   Actor      @default(USER)
+  evidence    Json? // event that completed it
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  rules    TaskRule[]
+  comments Comment[]
+  blocks   Block[]
+
+  @@index([accountId, status])
+}
+
+model TaskRule {
+  id     String @id @default(cuid())
+  taskId String
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  rule   Json // auto-complete condition on events or progress
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id])
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author    Actor
+  aiRunId   String?
+  aiRun     AiRun?   @relation(fields: [aiRunId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([taskId])
+}
+
+model Revision {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id])
+  entity    String // "task:<id>"
+  before    Json?
+  after     Json?
+  actor     Actor
+  aiRunId   String?
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([accountId, entity])
+}
+
+model Proposal {
+  id        String         @id @default(cuid())
+  accountId String
+  account   Account        @relation(fields: [accountId], references: [id])
+  aiRunId   String?
+  aiRun     AiRun?         @relation(fields: [aiRunId], references: [id])
+  ops       Json
+  status    ProposalStatus @default(PENDING)
+  autonomy  Int            @default(0) // L0 to L3 level applied
+  createdAt DateTime       @default(now())
+  decidedAt DateTime?
+}
+
+model AiRun {
+  id              String    @id @default(cuid())
+  accountId       String
+  account         Account   @relation(fields: [accountId], references: [id])
+  job             String // "nightly_plan", "quick_add", ...
+  trigger         String // "schedule" | "user" | "event"
+  provider        String // "claude" | "gemini" | "none"
+  model           String
+  effort          String
+  inputTokens     Int?
+  outputTokens    Int?
+  costUsdEstimate Float?
+  weekPctBefore   Float?
+  weekPctAfter    Float?
+  durationMs      Int?
+  outcome         AiOutcome
+  sessionRef      String? // for --resume
+  startedAt       DateTime  @default(now())
+
+  comments  Comment[]
+  proposals Proposal[]
+
+  @@index([accountId, startedAt])
+}
+
+model UsageReading {
+  id               String   @id @default(cuid())
+  accountId        String
+  account          Account  @relation(fields: [accountId], references: [id])
+  fiveHourPct      Float
+  fiveHourResetsAt DateTime
+  weekPct          Float
+  weekResetsAt     DateTime
+  source           String // "statusline" | "runner" | "manual"
+  readAt           DateTime @default(now())
+
+  @@index([accountId, readAt])
+}
+
+model PlaySession {
+  id         String    @id @default(cuid())
+  accountId  String
+  account    Account   @relation(fields: [accountId], references: [id])
+  gameKey    String?
+  project    String?
+  startedAt  DateTime
+  endedAt    DateTime?
+  detectedBy String // "agent" | "manual" | "git"
+  debrief    Json?
+
+  @@index([accountId, startedAt])
+}
+
+model MetricSnapshot {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id])
+  series    String
+  value     Float
+  at        DateTime
+
+  @@index([accountId, series, at])
+}
+
+model AvailabilityRule {
+  id        String  @id @default(cuid())
+  accountId String
+  account   Account @relation(fields: [accountId], references: [id])
+  weekday   Int // 0 to 6
+  startMin  Int // minutes from midnight
+  endMin    Int
+  kind      String // "play" | "work" | "free"
+}
+
+model FixedEvent {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id])
+  title     String
+  startsAt  DateTime
+  endsAt    DateTime
+  hard      Boolean  @default(true)
+  icsUid    String?
+
+  @@unique([accountId, icsUid])
+}
+
+model DayPlan {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id])
+  day       DateTime @db.Date
+  aiRunId   String?
+  createdAt DateTime @default(now())
+
+  blocks Block[]
+
+  @@unique([accountId, day])
+}
+
+model Block {
+  id               String      @id @default(cuid())
+  dayPlanId        String
+  dayPlan          DayPlan     @relation(fields: [dayPlanId], references: [id], onDelete: Cascade)
+  taskId           String?
+  task             Task?       @relation(fields: [taskId], references: [id])
+  startsAt         DateTime
+  endsAt           DateTime
+  kind             String
+  goal             String?
+  successCriterion String?
+  checkIn          String?
+  status           BlockStatus @default(PLANNED)
+}

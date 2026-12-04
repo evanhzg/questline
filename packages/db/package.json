@@ -1,0 +1,19 @@
+{
+  "name": "@questline/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "prisma generate",
+    "typecheck": "prisma validate",
+    "lint": "prisma validate",
+    "test": "prisma validate",
+    "migrate:dev": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.0.0"
+  },
+  "devDependencies": {
+    "prisma": "^7.0.0"
+  }
+}
