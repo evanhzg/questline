@@ -19,6 +19,7 @@ Navy theme and a cleaner logo.
 - The logo is now a vector traced from the owner's compass rose, with a transparent background and clean edges. Gold, black and white versions, an app icon, and a simpler mark for small favicons.
 - Web icons and the manifest colour use the navy tile. Old purple logo files were removed.
 - The due date column is wide enough for the year.
+- New fonts: Source Sans 3 for text and Marcellus for the name beside the logo and for page titles. Atkinson Hyperlegible Next was removed.
 
 ## 0.4.2
 

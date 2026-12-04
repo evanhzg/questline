@@ -20,7 +20,8 @@
   --scrim: rgba(15, 27, 39, 0.3);
   --shadow: rgba(15, 27, 39, 0.14);
   --focus-ring: rgba(29, 122, 130, 0.2);
-  --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font: "Source Sans 3", system-ui, sans-serif;
+  --display: "Marcellus", Georgia, serif;
 }
 
 :root[data-theme="navy"] {
@@ -200,10 +201,11 @@ kbd {
   margin: 0 auto;
 }
 .gate h1 {
-  font-size: 30px;
+  font-family: var(--display);
+  font-size: 32px;
   line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  letter-spacing: 0;
   margin: 0 0 10px;
 }
 .gate p {
@@ -242,9 +244,10 @@ kbd {
   mask: url("/logo.svg") center / contain no-repeat;
 }
 .mast .name {
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.005em;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 21px;
+  letter-spacing: 0.01em;
   flex: 1;
 }
 .mast .who {
@@ -257,10 +260,11 @@ kbd {
   padding: 28px 20px 72px;
 }
 .page h1 {
-  font-size: 26px;
+  font-family: var(--display);
+  font-size: 28px;
   line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  letter-spacing: 0;
   margin: 0 0 4px;
 }
 .summary {

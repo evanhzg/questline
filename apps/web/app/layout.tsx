@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/atkinson-hyperlegible-next/400.css";
-import "@fontsource/atkinson-hyperlegible-next/600.css";
-import "@fontsource/atkinson-hyperlegible-next/700.css";
+import "@fontsource/source-sans-3/400.css";
+import "@fontsource/source-sans-3/600.css";
+import "@fontsource/source-sans-3/700.css";
+import "@fontsource/marcellus/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
