@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { connectRealtime } from "@questline/realtime/client";
+import { openSocket } from "@/lib/socket";
 
 type Status = "TODO" | "DOING" | "DONE" | "SKIPPED" | "BLOCKED";
 interface Task {
@@ -355,12 +355,16 @@ export function TodoTable({ initial, socketToken }: { initial: Task[]; socketTok
 
   // Any change from any screen, a device or the AI arrives as a signal; refetch through the API.
   useEffect(() => {
-    const socket = connectRealtime(window.location.origin, socketToken);
-    socket.on("task.changed", () => {
+    const { socket, release } = openSocket(socketToken);
+    const onChange = () => {
       void reload();
       setTick((t) => t + 1);
-    });
-    return () => void socket.close();
+    };
+    socket.on("task.changed", onChange);
+    return () => {
+      socket.off("task.changed", onChange);
+      release();
+    };
   }, [socketToken, reload]);
 
   const patch = async (id: string, fields: Record<string, unknown>) => {

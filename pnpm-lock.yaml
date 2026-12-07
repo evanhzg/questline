@@ -40,6 +40,25 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)
 
+  apps/runner:
+    dependencies:
+      '@questline/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
+      '@questline/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.15
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)
+
   apps/web:
     dependencies:
       '@fontsource/marcellus':
@@ -48,6 +67,9 @@ importers:
       '@fontsource/source-sans-3':
         specifier: ^5.3.1
         version: 5.3.1
+      '@questline/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@questline/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -82,6 +104,15 @@ importers:
       tsx:
         specifier: ^4.20.0
         version: 4.23.15
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)
+
+  packages/ai:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
       vitest:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)

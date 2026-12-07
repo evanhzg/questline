@@ -30,7 +30,7 @@ Updated 2026-12-07. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMA
 
 | Phase | When | Steps done | Usable milestone |
 | --- | --- | --- | --- |
-| **P0 Foundations** | Weeks 1 to 2 | 9 of 11 | ⚪ Not yet: a task edited on your phone shows live on the PC, and a test AI run lands in the ledger |
+| **P0 Foundations** | Weeks 1 to 2 | 10 of 11 | ⚪ Not yet: a task edited on your phone shows live on the PC, and a test AI run lands in the ledger |
 | P1 COD tracker | Weeks 3 to 4 | 0 of 5 | ⚪ Not yet: First usable version: your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals |
 | P2 Planner | Weeks 5 to 6 | 0 of 7 | ⚪ Not yet: a full week is planned around your work and events, and check-ins re-pack the day |
 | P3 CS2 | Weeks 7 to 8 | 0 of 4 | ⚪ Not yet: matches arrive on their own after each game, and the first weekly report names two focus areas |
@@ -77,6 +77,19 @@ pnpm --filter @questline/mcp dev
 ```
 
 Send it as `Authorization: Bearer <token>`. Tools: `get_profile`, `list_tasks`, `get_history`, `get_progress`, `propose_tasks`, `comment`. The AI cannot change tasks directly: `propose_tasks` creates a proposal that waits for review. `comment` is the one direct write, and it is shown as written by the AI.
+
+### AI runner
+
+`apps/runner` runs queued AI jobs with `claude -p` on your own plan and records each one in the ledger (`AiRun`). Before every job, the quota governor in `packages/ai` checks your usage and picks the route. The runner works for the owner's account only (`OWNER_STEAM_ID`) and needs `claude` signed in on the machine it runs on.
+
+```bash
+export RUNNER_MCP_TOKEN=<token from the MCP token command>   # MCP_PORT tells it where the MCP server is
+pnpm --filter @questline/runner runner enqueue ping   # queue the test job
+pnpm --filter @questline/runner runner once           # run what is due, once
+pnpm --filter @questline/runner runner status         # mode, usage, queue, last runs
+```
+
+`approve <runId>` lets a job that waits for your OK go ahead, and `cancel <runId>` drops it. On the VPS, use `deploy/runner.sh` (see `deploy/README.md`).
 
 Tests that touch the database run when `DATABASE_URL` points at a migrated Postgres.
 

@@ -5,6 +5,26 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.9.0
+
+AI runner with the ledger and the quota governor.
+
+- New `apps/runner`. It runs queued AI jobs with `claude -p` on the Pro plan, never `--bare`, with the model and effort pinned per job. The AI sees only the MCP tools its job allows, reaches Questline through a private per-run token file, and gets no secrets or API key in its environment.
+- The queue and the ledger are one table. Each `AiRun` row goes from queued to running to its outcome, with tokens, turns, tool calls, cost estimate, duration, the result, and the 5-hour and weekly usage before and after. The runner works only for the owner's account.
+- Every `claude -p` run reports both usage windows. The runner stores them as usage readings, so the numbers stay fresh without the status line.
+- The quota governor (new `packages/ai`) follows the plan:
+  - modes: Normal, Lean (5 to 15 points ahead of pace) and Claude paused (more than 15 ahead, or 85% of the week used);
+  - caps on Questline's share of the week: 5% for answers on demand, 15% for scheduled jobs;
+  - nothing starts above 80% of the 5-hour window, except answers on demand, which switch to their lean model;
+  - heavy jobs run at night only;
+  - Opus jobs, and any job estimated above 3% of the week, wait for your OK.
+- A run stopped by a plan limit is queued again for the reset.
+- One job for now: `ping`, the phase 0 gate test. It reads your profile and tasks through MCP. The full routing table is in place for the jobs that come with later phases.
+- Commands: `deploy/runner.sh status | enqueue <job> | approve <runId> | cancel <runId>`.
+- AI budget in the web header: the mode, week and 5-hour usage, and queued or waiting jobs, with the details in its tooltip. It updates when the status line posts and once a minute.
+- Deploy: `questline-runner.service` runs as the `questline` user. It starts once `RUNNER_MCP_TOKEN` is set; `deploy/README.md` has the one-time sign-in steps.
+- Gemini through `agy` is wired with a pseudo-terminal but not yet used by any job, and its output format is still unchecked.
+
 ## 0.10.0
 
 Deployed on the VPS behind nginx with HTTPS. Sign-in, task creation and editing work on the live site. A nightly database backup keeps about two weeks of dumps on the server.

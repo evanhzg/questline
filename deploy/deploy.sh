@@ -22,10 +22,14 @@ run pnpm build
 install -m 0644 "$APP/deploy/systemd/questline-web.service" /etc/systemd/system/
 install -m 0644 "$APP/deploy/systemd/questline-mcp.service" /etc/systemd/system/
 install -m 0644 "$APP/deploy/systemd/questline-backup.service" "$APP/deploy/systemd/questline-backup.timer" /etc/systemd/system/
+install -m 0644 "$APP/deploy/systemd/questline-runner.service" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now questline-backup.timer
-systemctl enable questline-web questline-mcp
-systemctl restart questline-web questline-mcp
+SERVICES="questline-web questline-mcp"
+# The AI runner starts once its MCP token is set (deploy/README.md, "AI runner").
+[ -n "${RUNNER_MCP_TOKEN:-}" ] && SERVICES="$SERVICES questline-runner"
+systemctl enable $SERVICES
+systemctl restart $SERVICES
 sleep 3
-systemctl is-active questline-web questline-mcp
+systemctl is-active $SERVICES
 curl -fsS "http://127.0.0.1:${MCP_PORT:-3801}/healthz" && echo
