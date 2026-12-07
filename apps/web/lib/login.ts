@@ -28,7 +28,12 @@ export async function signInAccount(
     if (existing) return existing.id;
 
     if (decision === "create-from-invite" && invite) {
-      await tx.invite.update({ where: { id: invite.id }, data: { usedAt: new Date() } });
+      // Claim it only while still unused: of several sign-ins at once, Postgres lets one match.
+      const claimed = await tx.invite.updateMany({
+        where: { id: invite.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (claimed.count === 0) return null;
     }
     const created = await tx.account.create({
       data: {

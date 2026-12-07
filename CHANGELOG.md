@@ -65,6 +65,10 @@ Playful redesign of the web app (replaced by 0.4.2).
 
 Task table with inline editing, comments and history, and the Steam sign-in callback.
 
+## 0.3.1
+
+An invite can no longer be used twice by sign-ins that arrive at the same moment: only one of them creates an account.
+
 ## 0.3.0
 
 Steam sign-in check, session tokens and the invite-only rules.
