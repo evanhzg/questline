@@ -154,6 +154,7 @@ To put Claude first again: `bash /opt/questline/deploy/set-env.sh RUNNER_PREFER 
 On Gemini, jobs still follow two rules: the master walkthrough asks for your OK first, and heavy jobs run at night. Opus jobs do not ask on Gemini, since they do not use your Claude plan.
 
 During each Gemini run, the runner edits three of `agy`'s files in `/var/lib/questline/.gemini`, and undoes the edits when the run ends, keeping anything else in them:
+
 - `config/mcp_config.json`: the Questline server;
 - `antigravity-cli/settings.json`: a grant for each tool the job uses;
 - `config/hooks.json`: a gate that denies any other tool, including the shell and files.
