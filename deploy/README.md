@@ -193,15 +193,17 @@ Leave the `questline-gate` hook and the `mcp(questline/...)` grants to the execu
 
 The server dumps the database every night at 03:30 to `/var/lib/questline-backup` and keeps two weeks. Your PC keeps a second copy, so the data survives losing the server. Your PC fetches the dumps; the server never sends anything out.
 
-Run this on your PC, in your Questline checkout, with the SSH name you use for the server (an alias from `~/.ssh/config`, or `root@<address>`):
+This runs **on your PC**, not on the server, from your own copy of the Questline repository (the folder where you use `git`, for example `~/projects/questline` in WSL). It logs in to the server **as root**, the same way you do to run the steps above: the dumps can only be read by root, and the `questline` user cannot log in. Give it your SSH alias from `~/.ssh/config`, or `root@<address>`.
 
 ```bash
+cd ~/projects/questline              # ← your copy of the repository
+git pull                             # so deploy/pull-backups.sh is there
 bash deploy/pull-backups.sh <ssh-host>
 ```
 
-It copies new dumps to `~/questline-backups`, or to a folder given as a second argument. It skips dumps it already has, deletes local ones older than 60 days, and prints the newest. Run it now once to check.
+It copies new dumps to `~/questline-backups`, or to a folder given as a second argument. It skips dumps it already has, deletes local ones older than 60 days, and prints the newest: `Copied 1 new dump(s) to /home/<you>/questline-backups. Newest: questline-<date>.dump`. Run it once now to check.
 
-**Every day, on Windows:** open Task Scheduler and choose _Create Basic Task_. Name it `Questline backups`, set it to _Daily_ at a time your PC is usually on, and choose _Start a program_. Program: `wsl.exe`. Arguments: `-e bash -lc "bash <checkout>/deploy/pull-backups.sh <ssh-host>"`, where `<checkout>` is the checkout's path inside WSL. Your SSH key must work without typing a passphrase, or the task fails. A missed day is fine: the next run copies everything it lacks.
+**Every day, on Windows:** open Task Scheduler and choose _Create Basic Task_. Name it `Questline backups`, set it to _Daily_ at a time your PC is usually on, and choose _Start a program_. Program: `wsl.exe`. Arguments, with your folder and alias: `-e bash -lc "bash ~/projects/questline/deploy/pull-backups.sh <ssh-host>"`. Your SSH key must work without typing a passphrase, or the task fails. A missed day is fine: the next run copies everything it lacks.
 
 To restore a dump from your PC: copy it to the server (`scp questline-<date>.dump <ssh-host>:/tmp/`), then follow "Restoring a dump" under Things to know.
 
