@@ -6,6 +6,20 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # A throwaway database, so the row-level security, MCP and runner tests run instead of skipping.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: questline
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: questline
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U questline" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://questline:ci-only@127.0.0.1:5432/questline
+      APP_DATABASE_URL: postgresql://questline_app:ci-only@127.0.0.1:5432/questline
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -15,8 +29,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prettier --check .
+      - run: pnpm roadmap:check
       - run: pnpm typecheck
       - run: pnpm lint
+      - name: Migrate the test database and add the restricted app role
+        run: |
+          pnpm --filter @questline/db exec prisma migrate deploy
+          psql "$DATABASE_URL" -q -f packages/db/sql/app-role.sql
+          psql "$DATABASE_URL" -qc "alter role questline_app password 'ci-only'"
       - run: pnpm test
   secret-scan:
     runs-on: ubuntu-latest

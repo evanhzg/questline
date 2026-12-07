@@ -5,6 +5,17 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.11.0
+
+Phase 0 review, in `docs/reviews/phase-0.md`. Done before the reset, on the owner's call.
+
+- Gate: a test AI run lands in the ledger, on Claude and on Gemini. The phone half waits for the owner.
+- Row-level security covers every account table, and the services cannot bypass it. The safety rules hold.
+- Open decisions for the owner: the proposals screen (needed by 1.5), a separate user for the AI CLIs, off-site backups, and the Claude-app connector.
+- MCP `comment`: at most 10 AI comments per account per hour. It was the only AI write without a cap.
+- The CI template starts a throwaway Postgres, so the row-level security, MCP and runner-store tests run there instead of skipping. It also checks the roadmap.
+- Stale notes in the task list and roadmap corrected (0.1, 0.7, 0.9).
+
 ## 0.9.3
 
 Fix: Gemini runs could not use Questline's tools. Without anyone to approve them, `agy` refused every MCP call, then reported SUCCESS with no result. Found and checked with a probe on the VPS, with the owner's OK; the probe was removed afterwards.

@@ -12,7 +12,7 @@
           "id": "0.1",
           "title": "Monorepo, lint, CI template, secret scan",
           "status": "done",
-          "note": "CI stays off until its template is copied into .github/workflows"
+          "note": "CI template runs the database tests; it stays off until copied into .github/workflows"
         },
         {
           "kind": "step",
@@ -60,7 +60,7 @@
           "id": "0.7",
           "title": "Usage feed and status-line script",
           "status": "done",
-          "note": "Not tried against a real Claude Code session yet"
+          "note": "Checked against a real Claude Code session (0.7.1)"
         },
         {
           "kind": "step",
@@ -74,7 +74,7 @@
           "id": "0.9",
           "title": "AI runner with ledger and quota governor",
           "status": "done",
-          "note": "Runs on the VPS once claude is signed in for the questline user; the AI budget shows in the header"
+          "note": "Live on the VPS with Gemini first to keep Claude usage; the AI budget shows in the header"
         },
         {
           "kind": "step",
@@ -93,8 +93,8 @@
           "kind": "step",
           "id": "0.11",
           "title": "Phase 0 review",
-          "status": "waiting",
-          "note": "Opus, after your Wednesday reset"
+          "status": "done",
+          "note": "docs/reviews/phase-0.md; done before the reset on your call"
         },
         {
           "kind": "line",
