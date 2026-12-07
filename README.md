@@ -22,7 +22,7 @@ The full design is in [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Status
 
-Early. Phase 0 is in progress; see [`PROGRESS.md`](PROGRESS.md) for the task list. Each phase ends on a usable milestone, shown below.
+Early. Phase 0 is complete and Phase 1 is next; see [`PROGRESS.md`](PROGRESS.md) for the task list. Each phase ends on a usable milestone, shown below. Signed-in users see the same roadmap, step by step, on the site's Progress page (`/progress`), built from `docs/roadmap.json`.
 
 <!-- prettier-ignore-start -->
 <!-- roadmap:start -->

@@ -9,6 +9,7 @@ import { listTasks } from "@/lib/tasks";
 import { TodoTable } from "@/components/TodoTable";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AiBudget } from "@/components/AiBudget";
+import { MastNav } from "@/components/MastNav";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function Todo() {
         <div className="mast-in">
           <span className="seal" role="img" aria-label="Questline" />
           <span className="name">Questline</span>
+          <MastNav current="tasks" />
           <AiBudget socketToken={socketToken} />
           <span className="who">{account.displayName}</span>
           <ThemeToggle />

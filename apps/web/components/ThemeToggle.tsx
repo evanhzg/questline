@@ -51,7 +51,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
         <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.6" />
         <path d="M10 3 A7 7 0 0 1 10 17 Z" fill="currentColor" />
       </svg>
-      {navy ? "Navy" : "Light"}
+      <span className="theme-label">{navy ? "Navy" : "Light"}</span>
     </button>
   );
 }
