@@ -245,6 +245,20 @@ describe("tick with Gemini first", () => {
     expect(run).toMatchObject({ outcome: "OK", provider: "gemini", model: "agy-default" });
   });
 
+  it("accepts the empty MCP config agy creates on its first start", async () => {
+    let servers: unknown = null;
+    const { deps, add, agyMcpConfig } = geminiSetup(async () => {
+      servers = JSON.parse(await readFile(agyMcpConfig, "utf8")).mcpServers;
+      return okResult();
+    });
+    await mkdir(join(agyMcpConfig, ".."), { recursive: true });
+    await writeFile(agyMcpConfig, "");
+    const run = add("ping");
+    await tick(deps);
+    expect(Object.keys(servers as object)).toEqual(["questline"]);
+    expect(run).toMatchObject({ outcome: "OK", provider: "gemini" });
+  });
+
   it("sets Gemini aside after a failure and sends the run to Claude", async () => {
     let claudeCalls = 0;
     const { deps, add } = geminiSetup(

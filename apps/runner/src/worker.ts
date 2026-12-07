@@ -36,7 +36,9 @@ export interface WorkerDeps {
 async function setAgyMcp(path: string, entry: Record<string, unknown> | null) {
   let config: { mcpServers?: Record<string, unknown> } = {};
   try {
-    config = JSON.parse(await readFile(path, "utf8"));
+    // agy creates this file empty on its first start.
+    const text = await readFile(path, "utf8");
+    if (text.trim()) config = JSON.parse(text);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
       if (!entry) return; // removing: leave a file we cannot read alone
@@ -227,7 +229,11 @@ async function execute(
       quota: "out of Gemini quota",
       other: "Gemini failed",
     }[kind];
-    deps.log?.(`${run.id} ${run.job}: ${why}; Gemini set aside until ${until.toISOString()}`);
+    // The Claude retry overwrites the run's error, so the log keeps Gemini's.
+    deps.log?.(
+      `${run.id} ${run.job}: ${why}; Gemini set aside until ${until.toISOString()}. ` +
+        `Error: ${(result.error ?? "none given").slice(0, 500)}`,
+    );
     if (run.attempts + 1 < MAX_ATTEMPTS) {
       await deps.store.update(run.id, {
         ...patch,
