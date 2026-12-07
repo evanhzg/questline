@@ -1,0 +1,233 @@
+{
+  "width": 1600,
+  "height": 900,
+  "language": "en-GB",
+  "lines": [
+    {
+      "text": "CHALLENGES /",
+      "x": 121,
+      "y": 24,
+      "w": 89,
+      "h": 15
+    },
+    {
+      "text": "CALLING CARDS",
+      "x": 122,
+      "y": 45,
+      "w": 192,
+      "h": 29
+    },
+    {
+      "text": "LVL",
+      "x": 26,
+      "y": 109,
+      "w": 15,
+      "h": 9
+    },
+    {
+      "text": "MULTIPLAYER MASTERY",
+      "x": 133,
+      "y": 172,
+      "w": 217,
+      "h": 18
+    },
+    {
+      "text": "DMZ MASTERY",
+      "x": 133,
+      "y": 292,
+      "w": 133,
+      "h": 18
+    },
+    {
+      "text": "SHARED MODE MASTERY",
+      "x": 133,
+      "y": 412,
+      "w": 230,
+      "h": 18
+    },
+    {
+      "text": "WZ MOOE MASTERY",
+      "x": 132,
+      "y": 532,
+      "w": 183,
+      "h": 18
+    },
+    {
+      "text": "GAME MASTERY",
+      "x": 133,
+      "y": 750,
+      "w": 146,
+      "h": 17
+    },
+    {
+      "text": "Complete all Calling Card Mastery Challenges",
+      "x": 131,
+      "y": 777,
+      "w": 269,
+      "h": 15
+    },
+    {
+      "text": "REGULAR",
+      "x": 681,
+      "y": 53,
+      "w": 51,
+      "h": 11
+    },
+    {
+      "text": "ELITE",
+      "x": 777,
+      "y": 53,
+      "w": 38,
+      "h": 12
+    },
+    {
+      "text": "PRESTIGE",
+      "x": 859,
+      "y": 53,
+      "w": 62,
+      "h": 12
+    },
+    {
+      "text": "GAME MASTERY",
+      "x": 1059,
+      "y": 135,
+      "w": 261,
+      "h": 24
+    },
+    {
+      "text": "MULTIPLAYER MASTERY",
+      "x": 1060,
+      "y": 221,
+      "w": 176,
+      "h": 13
+    },
+    {
+      "text": "DMZ MASTERY",
+      "x": 1061,
+      "y": 251,
+      "w": 100,
+      "h": 13
+    },
+    {
+      "text": "SHARED MODE MASTERY",
+      "x": 1061,
+      "y": 281,
+      "w": 175,
+      "h": 13
+    },
+    {
+      "text": "WZ MODE MASTERY",
+      "x": 1060,
+      "y": 311,
+      "w": 139,
+      "h": 13
+    },
+    {
+      "text": "GAME MASTERY",
+      "x": 1061,
+      "y": 549,
+      "w": 121,
+      "h": 13
+    },
+    {
+      "text": "timesaver-gg",
+      "x": 1066,
+      "y": 805,
+      "w": 489,
+      "h": 75
+    }
+  ],
+  "counters": [
+    {
+      "text": "0/6",
+      "x": 531,
+      "y": 201,
+      "w": 23,
+      "h": 16,
+      "conf": 77,
+      "sure": true
+    },
+    {
+      "text": "0/4",
+      "x": 1449,
+      "y": 190,
+      "w": 28,
+      "h": 18,
+      "conf": 79,
+      "sure": true
+    },
+    {
+      "text": "0/6",
+      "x": 1451,
+      "y": 220,
+      "w": 26,
+      "h": 16,
+      "conf": 94,
+      "sure": true
+    },
+    {
+      "text": "0/6",
+      "x": 1451,
+      "y": 250,
+      "w": 26,
+      "h": 16,
+      "conf": 89,
+      "sure": true
+    },
+    {
+      "text": "0/4",
+      "x": 1451,
+      "y": 280,
+      "w": 26,
+      "h": 16,
+      "conf": 88,
+      "sure": true
+    },
+    {
+      "text": "0/6",
+      "x": 1451,
+      "y": 310,
+      "w": 26,
+      "h": 16,
+      "conf": 90,
+      "sure": true
+    },
+    {
+      "text": "0/6",
+      "x": 531,
+      "y": 321,
+      "w": 23,
+      "h": 16,
+      "conf": 78,
+      "sure": true
+    },
+    {
+      "text": "0/4",
+      "x": 531,
+      "y": 441,
+      "w": 23,
+      "h": 16,
+      "conf": 79,
+      "sure": true
+    },
+    {
+      "text": "0/6",
+      "x": 531,
+      "y": 561,
+      "w": 23,
+      "h": 16,
+      "conf": 85,
+      "sure": true
+    },
+    {
+      "text": "0/4",
+      "x": 531,
+      "y": 794,
+      "w": 23,
+      "h": 16,
+      "conf": 59,
+      "sure": false
+    }
+  ],
+  "tesseract": true
+}

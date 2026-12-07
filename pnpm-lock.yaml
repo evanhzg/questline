@@ -111,6 +111,22 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)
 
+  desktop:
+    dependencies:
+      '@questline/mw4':
+        specifier: workspace:*
+        version: link:../packages/adapters/mw4
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.15
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)
+
   packages/adapters/mw4:
     dependencies:
       '@questline/db':

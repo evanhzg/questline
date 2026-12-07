@@ -18,8 +18,8 @@ export type UsageInput = z.infer<typeof usageInput>;
 /** A status line refreshes often. Keep one reading a minute per account, and the newest one wins. */
 export const MIN_GAP_MS = 60_000;
 
-/** The account behind a desktop-agent device token, or null. Only that kind of token may post usage. */
-export async function accountForDevice(db: Db, authorization: string | null) {
+/** The desktop agent behind a device token, or null. Other kinds of token are refused. */
+export async function desktopDevice(db: Db, authorization: string | null) {
   const match = /^Bearer\s+(\S+)$/i.exec(authorization ?? "");
   if (!match) return null;
   const device = await findDevice(db, hashToken(match[1]!));
@@ -27,8 +27,12 @@ export async function accountForDevice(db: Db, authorization: string | null) {
   await asAccount(db, device.accountId, (tx) =>
     tx.device.update({ where: { id: device.id }, data: { lastSeen: new Date() } }),
   );
-  return device.accountId;
+  return { id: device.id, accountId: device.accountId };
 }
+
+/** The account behind a desktop-agent device token, or null. Only that kind of token may post usage. */
+export const accountForDevice = async (db: Db, authorization: string | null) =>
+  (await desktopDevice(db, authorization))?.accountId ?? null;
 
 export async function recordUsage(
   db: Db,

@@ -56,10 +56,18 @@ export const camoState = (db: Db, accountId: string) =>
 /** Whether the pack has been loaded into this database (`pack:load`). */
 export const packLoaded = async (db: Db) => (await db.node.count({ where: inPack })) > 0;
 
-type Tx = Parameters<Parameters<typeof asAccount>[2]>[0];
+export type Tx = Parameters<Parameters<typeof asAccount>[2]>[0];
+/** Who changed a camo: the player by hand, or a screen reading they applied. */
+export type CamoSource = "manual" | "ocr";
 
 /** Writes a mark and what the ladder implies. Null if it cannot be marked or the pack is not loaded. */
-async function mark(tx: Tx, accountId: string, ref: string, done: boolean) {
+export async function mark(
+  tx: Tx,
+  accountId: string,
+  ref: string,
+  done: boolean,
+  source: CamoSource = "manual",
+) {
   const refs = affected(graph(), ref, done);
   if (!refs.length) return null;
   const nodes = await tx.node.findMany({
@@ -71,14 +79,14 @@ async function mark(tx: Tx, accountId: string, ref: string, done: boolean) {
   const state = done ? "done" : "open";
   if (done) {
     await tx.progress.createMany({
-      data: ids.map((nodeId) => ({ accountId, nodeId, state, source: "manual" })),
+      data: ids.map((nodeId) => ({ accountId, nodeId, state, source })),
       skipDuplicates: true,
     });
   }
   // Undoing keeps the row, and with it any counter.
   await tx.progress.updateMany({
     where: { accountId, nodeId: { in: ids }, state: { not: state } },
-    data: { state, source: "manual" },
+    data: { state, source },
   });
   return ids;
 }
@@ -124,4 +132,42 @@ export async function addCount(
     if (delta > 0 && row!.count >= target) return mark(tx, accountId, ref, true);
     return [node.id];
   });
+}
+
+/**
+ * Sets a challenge's counter in one mode to a value read from the game, within zero and the target.
+ * Reaching the target marks the camo done, with its ladder; a lower value never unmarks it.
+ * Returns the node ids that changed, or null if that camo has no counter in that mode.
+ */
+export async function setCount(
+  tx: Tx,
+  accountId: string,
+  ref: string,
+  mode: Mode,
+  count: number,
+  source: CamoSource,
+): Promise<string[] | null> {
+  const target = countTarget(
+    graph().nodes.find((n) => n.ref === ref),
+    mode,
+  );
+  if (!target) return null;
+  const node = await tx.node.findFirst({
+    where: { ...inPack, packRef: ref },
+    select: { id: true },
+  });
+  if (!node) return null;
+  const value = Math.min(target, Math.max(0, Math.trunc(count)));
+  await tx.progress.createMany({
+    data: [{ accountId, nodeId: node.id, state: "open", source }],
+    skipDuplicates: true,
+  });
+  await tx.$executeRaw`
+    UPDATE "Progress" SET
+      "counts" = jsonb_set("counts", ARRAY[${mode}::text], to_jsonb(${value}::int)),
+      "source" = ${source},
+      "updatedAt" = (now() AT TIME ZONE 'UTC')
+    WHERE "accountId" = ${accountId} AND "nodeId" = ${node.id}`;
+  if (value >= target) return mark(tx, accountId, ref, true, source);
+  return [node.id];
 }

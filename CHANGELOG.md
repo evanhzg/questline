@@ -7,6 +7,18 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 1.4.0
+
+Screen reading through the desktop agent, task 1.4. MW4 camo screens are read on the gaming PC and wait on the Camos page until you apply them. Screens only: the agent never opens, reads or injects into the game.
+
+- **Desktop agent** (`desktop/`, `@questline/desktop`), the questline module the plan gives Retakes Tools, runs on its own for now (`pnpm --filter @questline/desktop start`). It reads each new screenshot in Steam's folders (F12) and the game window on its own hotkey, Ctrl+F12 by default (owner's choice of both). `check` shows its setup and `read <image>` reads one file. Setup is in `desktop/README.md`.
+- **OCR**: Windows' built-in OCR reads the labels. It misses the counters in MW4's font, so Tesseract reads those (owner's choice; one `winget` install). MW4's slashed zero reads as a 6 in Tesseract, so the agent checks each 6's shape. Tested on a real MW4 Career screen: all 10 counters read right.
+- **Parser** (`readScreen` in `@questline/mw4`): finds the weapon, then pairs each camo name or challenge text with its nearest counter. It tells the mode from the counter's target, takes "Complete" under a camo as done and the weapon level as Military camos, and notes a target the pack does not know instead of guessing. No real Gunsmith camo screen was available, so it was written against a drawn one. The agent logs every screen it reads to `~/.questline/ocr.jsonl` so it can be tuned on real ones.
+- **Review on /camos** (owner's choice): a "From your screen" panel lists each reading with its fields, what each would change, and the text it came from. Sure fields come ticked. Unsure ones, and counts lower than yours, wait for your tick. Apply or dismiss; applied changes are marked `ocr` and can be undone like any tap. A read count never unmarks a camo.
+- **Server**: `POST /api/readings` takes the OCR text with a desktop-agent device token and parses it again itself, so a device sends text, never camo references. Each screenshot is stored once (by its SHA-256). `GET /api/readings` and `POST /api/readings/:id` serve the review. New `reading.changed` live event.
+- Database migration `0006_readings` adds the `Reading` table, scoped by account with row-level security; the deploy applies it.
+- Not in this task: the vision-model fallback for unsure fields, after-match screens and phone screenshots (plan inputs for later).
+
 ## 1.3.0
 
 Manual input: counters and keyboard shortcuts on the Camos page.

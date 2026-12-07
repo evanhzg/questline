@@ -145,7 +145,7 @@ Corrected in task 1.1 (2026-12-07) from CODMunity's tracker and weapon pages; th
 | Input | How it works | Your effort |
 | --- | --- | --- |
 | Quick entry | Weapon grid; tap a camo; +1, +5, +10 counters; keyboard shortcuts; works on a phone as a second screen | Seconds per update |
-| Screenshot OCR | A desktop-agent hotkey captures the game window (Windows Graphics Capture), runs Windows' built-in OCR and a layout parser; unsure fields go to a vision model; you confirm in a toast | One key per screen |
+| Screenshot OCR | A desktop-agent hotkey captures the game window, runs Windows' built-in OCR for labels, Tesseract for counters, and a layout parser; you confirm on the camo page, after a toast. Built in task 1.4 with a screen copy instead of Windows Graphics Capture (borderless or windowed); the vision-model fallback for unsure fields is not built yet | One key per screen |
 | Steam screenshots | Press F12, Steam's own screenshot key; the agent watches Steam's screenshot folder for MW4 and parses new camo screens the same way | One key, no extra hotkey |
 | After-match capture | Same pipeline on the after-action screen, for XP and challenge ticks | Optional, one key |
 | COD app screenshots | Share from your phone to the PWA; same parser | When away from the PC |

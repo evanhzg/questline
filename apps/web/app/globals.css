@@ -1308,6 +1308,78 @@ tr.done td.stop::after {
   font-size: 13px;
   color: var(--muted);
 }
+/* Screen readings from the desktop agent, waiting for a tick. */
+.readings {
+  margin: 0 0 20px;
+}
+.readings h2 {
+  margin-top: 8px;
+}
+.reading {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.reading header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.reading header small,
+.reading .seen {
+  color: var(--faint);
+  font-size: 13px;
+}
+.reading ul {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.reading li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.reading li:last-child {
+  border-bottom: none;
+}
+.reading label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.reading input[type="checkbox"] {
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  flex: none;
+}
+.reading .seen {
+  display: block;
+  margin-left: 28px;
+  overflow-wrap: anywhere;
+}
+.reading .check {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red);
+}
+.reading .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.reading .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 /* The global table rules are written for the task list; the matrix stays a real table everywhere. */
 .matrix thead th:not(:first-child) {
   text-align: center;

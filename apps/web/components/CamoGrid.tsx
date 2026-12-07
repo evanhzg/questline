@@ -23,7 +23,9 @@ import {
   type Weapon,
 } from "@questline/mw4";
 import type { Counts } from "@/lib/camos";
+import type { PendingReading } from "@/lib/readings";
 import { openSocket } from "@/lib/socket";
+import { Readings } from "./Readings";
 
 const MODE_LABEL: Record<Mode, string> = { mp: "Multiplayer", dmz: "DMZ", wz: "Warzone" };
 const STATE_LABEL = { done: "done", open: "open", locked: "locked" } as const;
@@ -224,9 +226,11 @@ function Ladder({
 
 export function CamoGrid({
   initial,
+  readings,
   socketToken,
 }: {
   initial: { done: string[]; counts: Counts };
+  readings: PendingReading[];
   socketToken: string;
 }) {
   const graph = useMemo(() => buildGraph(), []);
@@ -358,6 +362,7 @@ export function CamoGrid({
 
   return (
     <>
+      <Readings initial={readings} socketToken={socketToken} done={done} counts={counts} />
       <p className="summary">
         Gold {golds}/{WEAPONS.length}. Platinum {plat?.have}/{GATES.harmonicBreak.count}. Harmonic
         Break {hb?.have}/{GATES.endgame.count}. Divergence{" "}

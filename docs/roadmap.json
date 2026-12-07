@@ -135,8 +135,8 @@
           "kind": "step",
           "id": "1.4",
           "title": "OCR through the desktop agent",
-          "status": "planned",
-          "note": "Screens only; never game memory"
+          "status": "done",
+          "note": "Steam F12 and a hotkey; Windows OCR and Tesseract; you apply readings on the camo page. Screens only; never game memory"
         },
         {
           "kind": "step",
