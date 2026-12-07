@@ -7,6 +7,13 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 0.11.4
+
+CI is on (the owner copied the template on 2026-12-07). Cleanup after it:
+
+- The secret scan failed on pull requests with "Resource not accessible by integration": it lists the pull request's commits, and the workflow's token could not read pull requests. The template now grants `contents: read` and `pull-requests: read`, and the scan no longer tries to comment. Pushes to main were not affected.
+- Removed two entries committed by mistake: a pointer to a Claude Code worktree (`.claude/worktrees/ai-runner`, a commit id only, no files) and a Windows download mark (`ci.yml.template:Zone.Identifier`). `.gitignore` now skips both kinds.
+
 ## 0.11.3
 
 Progress page, as in the first preview (the owner's call). Signed-in users open it from a new Progress link in the header, next to Tasks.

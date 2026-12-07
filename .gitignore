@@ -8,3 +8,7 @@ dist
 *.log
 packages/db/generated
 *.tsbuildinfo
+
+# Claude Code worktrees, and the download marks Windows adds to files copied from it
+.claude/worktrees/
+*:Zone.Identifier
