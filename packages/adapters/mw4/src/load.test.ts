@@ -30,5 +30,5 @@ describe.skipIf(!ready)("loading the pack", () => {
     });
     expect(gate.incoming).toHaveLength(37);
     expect(gate.incoming.every((e) => e.kind === "N_OF_M" && e.n === 33 && e.m === 37)).toBe(true);
-  });
+  }, 60_000);
 });

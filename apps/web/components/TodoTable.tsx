@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Proposals, type ProposalView } from "./Proposals";
 import { openSocket } from "@/lib/socket";
 
 type Status = "TODO" | "DOING" | "DONE" | "SKIPPED" | "BLOCKED";
@@ -337,7 +338,15 @@ function Detail({
   );
 }
 
-export function TodoTable({ initial, socketToken }: { initial: Task[]; socketToken: string }) {
+export function TodoTable({
+  initial,
+  proposals,
+  socketToken,
+}: {
+  initial: Task[];
+  proposals: ProposalView[];
+  socketToken: string;
+}) {
   const [tasks, setTasks] = useState<Task[]>(initial);
   const [filter, setFilter] = useState<Status | "">("");
   const [open, setOpen] = useState<string | null>(null);
@@ -441,6 +450,7 @@ export function TodoTable({ initial, socketToken }: { initial: Task[]; socketTok
           ? "Nothing planned yet."
           : `${count("TODO")} to do, ${count("DOING")} doing, ${count("DONE")} done.${minutesLeft ? ` About ${fmt(minutesLeft)} of work left.` : ""}`}
       </p>
+      <Proposals initial={proposals} socketToken={socketToken} onAdded={() => void reload()} />
       <div className="bar">
         <input
           ref={newRef}

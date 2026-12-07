@@ -22,6 +22,8 @@ export async function loadPack(db: Db) {
   const graph = buildGraph();
   return db.$transaction(
     async (tx) => {
+      // Two loads at once (two test files on a fresh database) would both insert the game, so they take turns.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('mw4-pack'))`;
       await tx.game.upsert({
         where: { key: "mw4" },
         create: { key: "mw4", name: "Modern Warfare 4" },

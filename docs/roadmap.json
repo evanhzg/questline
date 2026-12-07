@@ -142,8 +142,8 @@
           "kind": "step",
           "id": "1.5",
           "title": "Proposals screen: accept or reject what the AI suggests",
-          "status": "planned",
-          "note": "Phase 0 review: the strategist needs it"
+          "status": "done",
+          "note": "A panel above your tasks: tick, edit, add or reject what the AI suggests"
         },
         {
           "kind": "step",

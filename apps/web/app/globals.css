@@ -1419,3 +1419,119 @@ tr.done td.stop::after {
     display: table-row-group;
   }
 }
+
+/* ---------- proposals: the AI's suggestions, waiting for a decision ---------- */
+.proposals {
+  margin: 0 0 22px;
+}
+.proposals h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 22px;
+  margin: 0 0 8px;
+}
+.proposal {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 0 0 10px;
+}
+.proposal .why {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.proposal .when,
+.proposal small {
+  color: var(--faint);
+  font-size: 13px;
+}
+.proposal .when {
+  margin: 0;
+}
+.proposal ul {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.proposal li {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.proposal .line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.proposal .line label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.proposal .line label span {
+  min-width: 0;
+}
+.proposal input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 2px 0 0;
+}
+.proposal b {
+  font-weight: 600;
+}
+.proposal em {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red);
+}
+.proposal small {
+  display: block;
+}
+.proposal small.notes {
+  color: var(--muted);
+  white-space: pre-line;
+}
+.proposal .edit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0 4px 28px;
+}
+.proposal .edit label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.proposal .edit .wide {
+  grid-column: 1 / -1;
+}
+.proposal .edit input,
+.proposal .edit textarea {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+.proposal .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.proposal .actions input {
+  flex: 1;
+  min-width: 180px;
+}
+.proposal .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

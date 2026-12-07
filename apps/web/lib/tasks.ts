@@ -24,7 +24,7 @@ const toData = (input: UpdateTaskInput) => {
   return { ...rest, ...(dueAt !== undefined ? { dueAt: dueAt ? new Date(dueAt) : null } : {}) };
 };
 
-const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
+export const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 
 export const listTasks = (db: Db, accountId: string, status?: string) =>
   asAccount(db, accountId, (tx) =>

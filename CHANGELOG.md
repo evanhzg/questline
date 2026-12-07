@@ -7,6 +7,16 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 1.5.0
+
+Proposals screen, task 1.5. What the AI suggests now has a place to be accepted or rejected: a **Suggested by the AI** panel above the task list (the owner's choice), shown only when something is waiting.
+
+- Each proposal shows the AI's reason and its tasks, ticked. Untick what you don't want. **Edit** changes a task's title, estimate, priority and notes before you add it (the owner's choice). A task you already have open comes unticked.
+- **Add** creates the ticked tasks, marked as the AI's, and turns down the rest. A task's history shows the AI's version, then your changes. **Reject all** takes an optional reason.
+- What you took, changed or turned down is kept on the proposal. A proposal is decided once, even from two screens at once.
+- Accepting and rejecting show live on your other screens. A new proposal from the AI appears when you return to the tab, or within a minute: the AI's server cannot signal the page yet.
+- Fix: CI had failed on main since 1.3.0, because two test files loaded the MW4 pack into an empty database at once. Loads now take turns.
+
 ## 1.4.1
 
 COD on standby, the owner's call: MW4 is not on this PC.
