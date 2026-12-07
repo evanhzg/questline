@@ -121,8 +121,8 @@
           "kind": "step",
           "id": "1.2",
           "title": "Camo grid",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "A Camos page: one row per weapon; tap a camo to mark it"
         },
         {
           "kind": "step",

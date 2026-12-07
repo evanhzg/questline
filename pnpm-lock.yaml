@@ -76,6 +76,9 @@ importers:
       '@questline/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@questline/mw4':
+        specifier: workspace:*
+        version: link:../../packages/adapters/mw4
       '@questline/realtime':
         specifier: workspace:*
         version: link:../../packages/realtime
