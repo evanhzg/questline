@@ -1,13 +1,16 @@
 "use client";
 
 // The camo matrix: one row per weapon, grouped by class, and a weapon's full ladder under its row.
-// The state is the set of camos the player has; gates and what is open follow from the pack's rules.
+// The state is the camos the player has and their challenge counts; gates and what is open follow
+// from the pack's rules.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   affected,
   buildGraph,
+  bump,
   CLASSES,
   COMPLETIONIST,
+  countTarget,
   evaluate,
   GATES,
   MASTERY,
@@ -19,6 +22,7 @@ import {
   type NodeState,
   type Weapon,
 } from "@questline/mw4";
+import type { Counts } from "@/lib/camos";
 import { openSocket } from "@/lib/socket";
 
 const MODE_LABEL: Record<Mode, string> = { mp: "Multiplayer", dmz: "DMZ", wz: "Warzone" };
@@ -26,6 +30,12 @@ const STATE_LABEL = { done: "done", open: "open", locked: "locked" } as const;
 
 type States = Map<string, NodeState>;
 type Toggle = (r: string, done: boolean) => void;
+/** The counter of a camo in a mode, or undefined when there is nothing to count. */
+type CounterOf = (r: string, mode: Mode) => { count: number; target: number } | undefined;
+type Add = (r: string, mode: Mode, delta: number) => void;
+
+const STEPS = [-1, 1, 5, 10];
+const STEP_KEYS: Record<string, number> = { "1": 1, "5": 5, "0": 10, "-": -1 };
 
 function Mark({ state }: { state: NodeState["state"] }) {
   return (
@@ -88,21 +98,78 @@ function Camo({
   );
 }
 
+/**
+ * A challenge camo with its counter. With the focus anywhere on the card, 1, 5 and 0 add 1, 5 and
+ * 10, and - takes 1 back.
+ */
+function CountCard({
+  mode,
+  counterOf,
+  add,
+  ...camo
+}: Parameters<typeof Camo>[0] & { mode: Mode; counterOf: CounterOf; add: Add }) {
+  const counter = counterOf(camo.id, mode);
+  const done = camo.states.get(camo.id)?.state === "done";
+  if (!counter) return <Camo {...camo} />;
+  const { count, target } = counter;
+  const step = (card: Element, delta: number) => {
+    // The buttons go away once the target is reached; keep the focus on the camo.
+    if (count + delta >= target) card.querySelector<HTMLButtonElement>("button.camo")?.focus();
+    add(camo.id, mode, delta);
+  };
+  return (
+    <div
+      className="camo-card"
+      onKeyDown={(e) => {
+        const delta = STEP_KEYS[e.key];
+        if (!delta || done || e.ctrlKey || e.metaKey || e.altKey) return;
+        e.preventDefault();
+        step(e.currentTarget, delta);
+      }}
+    >
+      <Camo {...camo} />
+      {!done && (
+        <div className="counter">
+          <span aria-live="polite">
+            {count}/{target}
+          </span>
+          {STEPS.map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-label={`${camo.label}: ${d > 0 ? "add" : "take back"} ${Math.abs(d)}`}
+              disabled={d < 0 && count === 0}
+              onClick={(e) => step(e.currentTarget.closest(".camo-card")!, d)}
+            >
+              {d > 0 ? `+${d}` : "−1"}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Ladder({
   weapon,
   mode,
   states,
   toggle,
+  counterOf,
+  add,
 }: {
   weapon: Weapon;
   mode: Mode;
   states: States;
   toggle: Toggle;
+  counterOf: CounterOf;
+  add: Add;
 }) {
   const done = { ...COMPLETIONIST[weapon.class], ...weapon.overrides };
   const cls = states.get(ref.classGold(weapon.class));
   const plat = states.get(ref.platinumGate);
   const shared = { states, toggle };
+  const counting = { ...shared, mode, counterOf, add };
   return (
     <div className="ladder">
       <h3>Military, by weapon level</h3>
@@ -114,29 +181,29 @@ function Ladder({
       <h3>Special, {MODE_LABEL[mode]}</h3>
       <div className="steps">
         {weapon.special.map((s) => (
-          <Camo
+          <CountCard
             key={s.name}
             id={ref.special(weapon.id, s.name)}
             label={s.name}
             detail={s[mode]}
-            {...shared}
+            {...counting}
           />
         ))}
       </div>
       <h3>Completionist, {MODE_LABEL[mode]}</h3>
       <div className="steps">
-        <Camo id={ref.gold(weapon.id)} label="Gold" detail={done.gold[mode]} {...shared} />
-        <Camo
+        <CountCard id={ref.gold(weapon.id)} label="Gold" detail={done.gold[mode]} {...counting} />
+        <CountCard
           id={ref.platinum(weapon.id)}
           label="Platinum"
           detail={`${done.platinum[mode]}. Needs Gold on the class (${cls?.have}/${cls?.need}).`}
-          {...shared}
+          {...counting}
         />
-        <Camo
+        <CountCard
           id={ref.harmonicBreak(weapon.id)}
           label="Harmonic Break"
           detail={`${done.harmonicBreak[mode]}. Needs ${plat?.need} Platinums (${plat?.have}).`}
-          {...shared}
+          {...counting}
         />
       </div>
       <h3>Prestige</h3>
@@ -155,9 +222,16 @@ function Ladder({
   );
 }
 
-export function CamoGrid({ initial, socketToken }: { initial: string[]; socketToken: string }) {
+export function CamoGrid({
+  initial,
+  socketToken,
+}: {
+  initial: { done: string[]; counts: Counts };
+  socketToken: string;
+}) {
   const graph = useMemo(() => buildGraph(), []);
-  const [done, setDone] = useState(() => new Set(initial));
+  const [done, setDone] = useState(() => new Set(initial.done));
+  const [counts, setCounts] = useState(initial.counts);
   const [open, setOpen] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("mp");
   const [error, setError] = useState<string | null>(null);
@@ -178,9 +252,12 @@ export function CamoGrid({ initial, socketToken }: { initial: string[]; socketTo
     try {
       const res = await fetch("/api/camos");
       if (!res.ok) throw new Error(String(res.status));
-      const body = (await res.json()) as { done: string[] };
+      const body = (await res.json()) as { done: string[]; counts: Counts };
       // A tap still on its way would be lost; its own reload follows.
-      if (!pending.current) setDone(new Set(body.done));
+      if (!pending.current) {
+        setDone(new Set(body.done));
+        setCounts(body.counts);
+      }
     } catch {
       setError("Could not refresh your camos. Check your connection.");
     }
@@ -196,23 +273,14 @@ export function CamoGrid({ initial, socketToken }: { initial: string[]; socketTo
     };
   }, [socketToken, reload]);
 
-  const toggle: Toggle = (id, value) => {
-    setError(null);
-    setDone((now) => {
-      const next = new Set(now);
-      for (const r of affected(graph, id, value)) {
-        if (value) next.add(r);
-        else next.delete(r);
-      }
-      return next;
-    });
+  const send = (body: object) => {
     pending.current++;
     queue.current = queue.current.then(async () => {
       try {
         const res = await fetch("/api/camos", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ref: id, done: value }),
+          body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error(String(res.status));
       } catch {
@@ -221,6 +289,66 @@ export function CamoGrid({ initial, socketToken }: { initial: string[]; socketTo
       if (--pending.current === 0) await reload();
     });
   };
+
+  // What the screen shows before the server answers.
+  const show = (id: string, value: boolean) =>
+    setDone((now) => {
+      const next = new Set(now);
+      for (const r of affected(graph, id, value)) {
+        if (value) next.add(r);
+        else next.delete(r);
+      }
+      return next;
+    });
+
+  const toggle: Toggle = (id, value) => {
+    setError(null);
+    show(id, value);
+    send({ ref: id, done: value });
+  };
+
+  const nodes = useMemo(() => new Map(graph.nodes.map((n) => [n.ref, n])), [graph]);
+  const counterOf: CounterOf = (id, m) => {
+    const target = countTarget(nodes.get(id), m);
+    // A single-match feat counts to one: tapping the camo is enough.
+    return target && target > 1 ? { count: counts[id]?.[m] ?? 0, target } : undefined;
+  };
+
+  const add: Add = (id, m, delta) => {
+    const counter = counterOf(id, m);
+    if (!counter || (delta < 0 && counter.count === 0)) return;
+    setError(null);
+    setCounts((now) => ({
+      ...now,
+      [id]: { ...now[id], [m]: bump(now[id]?.[m] ?? 0, delta, counter.target) },
+    }));
+    if (delta > 0 && counter.count + delta >= counter.target) show(id, true);
+    send({ ref: id, mode: m, delta });
+  };
+
+  // Page-wide keys: j and k move between weapons, m, d and w pick the mode, Escape closes.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const names = [...document.querySelectorAll<HTMLButtonElement>(".weapon-name")];
+      const openAt = names.findIndex((n) => n.getAttribute("aria-expanded") === "true");
+      const focused = names.indexOf(document.activeElement as HTMLButtonElement);
+      const at = focused >= 0 ? focused : openAt;
+      const picked = ({ m: "mp", d: "dmz", w: "wz" } as const)[e.key as "m" | "d" | "w"];
+      if (e.key === "j" || e.key === "k") {
+        const next = e.key === "j" ? at + 1 : Math.max(0, at - 1);
+        names[Math.min(next, names.length - 1)]?.focus();
+      } else if (picked) {
+        pickMode(picked);
+      } else if (e.key === "Escape" && openAt >= 0) {
+        names[openAt]!.focus();
+        setOpen(null);
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const states = useMemo(() => evaluate(graph, done), [graph, done]);
   const count = (refs: string[]) => refs.filter((r) => done.has(r)).length;
@@ -263,7 +391,12 @@ export function CamoGrid({ initial, socketToken }: { initial: string[]; socketTo
       </div>
       <p className="help">
         Tap a camo to mark it done; what comes before it on that weapon is filled in too. Tap a
-        weapon for its challenges.
+        weapon for its challenges and counters.
+      </p>
+      <p className="help keys">
+        Keys: <kbd>j</kbd> <kbd>k</kbd> weapon, <kbd>Enter</kbd> open, <kbd>Tab</kbd> camo,{" "}
+        <kbd>1</kbd> <kbd>5</kbd> <kbd>0</kbd> add 1, 5, 10, <kbd>-</kbd> take 1 back, <kbd>m</kbd>{" "}
+        <kbd>d</kbd> <kbd>w</kbd> mode, <kbd>Esc</kbd> close.
       </p>
       {error && (
         <p className="error" role="alert">
@@ -340,7 +473,14 @@ export function CamoGrid({ initial, socketToken }: { initial: string[]; socketTo
                       {isOpen && (
                         <tr className="ladder-row">
                           <td colSpan={6}>
-                            <Ladder weapon={w} mode={mode} states={states} toggle={toggle} />
+                            <Ladder
+                              weapon={w}
+                              mode={mode}
+                              states={states}
+                              toggle={toggle}
+                              counterOf={counterOf}
+                              add={add}
+                            />
                           </td>
                         </tr>
                       )}
@@ -358,13 +498,16 @@ export function CamoGrid({ initial, socketToken }: { initial: string[]; socketTo
       </p>
       <div className="steps mastery">
         {MASTERY.map((m) => (
-          <Camo
+          <CountCard
             key={m.id}
             id={ref.mastery(m.id)}
             label={m.name}
             detail={`${MODE_LABEL[m.mode]}: ${m.challenge}`}
             states={states}
             toggle={toggle}
+            mode={m.mode}
+            counterOf={counterOf}
+            add={add}
           />
         ))}
       </div>

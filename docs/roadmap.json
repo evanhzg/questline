@@ -128,8 +128,8 @@
           "kind": "step",
           "id": "1.3",
           "title": "Manual input",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Counters per mode and keyboard shortcuts on the Camos page"
         },
         {
           "kind": "step",

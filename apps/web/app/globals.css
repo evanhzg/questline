@@ -1225,6 +1225,56 @@ tr.done td.stop::after {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 6px;
 }
+.camo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.camo-card .camo {
+  flex: 1;
+}
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.counter span {
+  flex: 1;
+  padding-left: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.counter button {
+  min-width: 42px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.counter button:hover:enabled {
+  border-color: var(--faint);
+}
+.counter button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+.keys kbd {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: inherit;
+}
+/* A phone has no keyboard. */
+@media (hover: none) {
+  .camos .keys {
+    display: none;
+  }
+}
 @media (max-width: 600px) {
   .page.camos {
     padding-left: 10px;
