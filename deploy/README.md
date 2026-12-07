@@ -12,19 +12,21 @@ Every command below runs **as root on the server**, exactly as written. The only
 | Questline is running and there is new code        | [Every update](#every-update)                 |
 | Questline is running; turn on the AI runner, once | [AI runner](#ai-runner)                       |
 | The AI runner works; add Gemini to spare Claude   | [Gemini](#gemini)                             |
+| Keep a copy of the database on your PC            | [Backups](#backups)                           |
 | The site shows something else, or a step failed   | [Something went wrong](#something-went-wrong) |
 
 If Questline already opens in your browser, the server is set up: **do not run the First time steps again**. Go to Every update.
 
 ## What runs where
 
-| Part                      | How                        | Listens on                                       |
-| ------------------------- | -------------------------- | ------------------------------------------------ |
-| Web app and live updates  | `questline-web.service`    | `127.0.0.1:3800`                                 |
-| MCP server for AI clients | `questline-mcp.service`    | `127.0.0.1:3801`                                 |
-| AI runner                 | `questline-runner.service` | nothing: it calls `claude -p` and the MCP server |
-| nginx                     | system package             | public 80 and 443, forwards to the two above     |
-| PostgreSQL                | system package             | local only                                       |
+| Part                          | How                        | Listens on                                     |
+| ----------------------------- | -------------------------- | ---------------------------------------------- |
+| Web app and live updates      | `questline-web.service`    | `127.0.0.1:3800`                               |
+| MCP server for AI clients     | `questline-mcp.service`    | `127.0.0.1:3801`                               |
+| AI runner                     | `questline-runner.service` | nothing: it sends jobs to the AI executor      |
+| AI executor (`claude`, `agy`) | `questline-ai.service`     | `/run/questline-ai/executor.sock`, runner only |
+| nginx                         | system package             | public 80 and 443, forwards to the two above   |
+| PostgreSQL                    | system package             | local only                                     |
 
 Only nginx is reachable from outside. Sign-in and `/mcp` have request limits in the nginx config.
 
@@ -77,43 +79,73 @@ It pulls the latest `main`, installs, migrates, builds, then restarts. If any st
 
 ## AI runner
 
-The runner runs queued AI jobs with `claude -p` on your Claude Pro plan. It records each one in the ledger (`AiRun`) and asks the quota governor first. It runs as the unprivileged `questline` user, so Claude Code is installed and signed in for that user once. The root sign-in is not used. The `questline` user has no password and cannot log in: as root, you act as it with `sudo -u questline`.
+The runner runs queued AI jobs on your plans and records each one in the ledger (`AiRun`), asking the quota governor first. It is two services:
 
-Before you start: Questline is running, you have signed in once in the browser, and [Every update](#every-update) has run with code that includes the runner (`deploy/runner.sh` exists).
+- `questline-runner`, user `questline`: picks the next job, the model and the provider, and records the result. It can reach the database, so it never runs the AI itself.
+- `questline-ai`, user `questline-ai`: the AI executor. It runs `claude` (and `agy`, see [Gemini](#gemini)) for one job at a time, sent over a local socket. That user holds the CLIs' sign-ins and nothing else: it cannot read `/etc/questline`, so the AI never sees a database password.
 
-1. **Install Claude Code for `questline`**, on the version that was tested:
+Neither user has a password or can log in. As root, you act as one with `sudo -u <user>`. The root sign-ins of `claude` and `agy` are not used.
+
+Already set up before the AI user existed (`ls /var/lib/questline-ai` fails)? Go to [Move to the AI user](#move-to-the-ai-user) instead.
+
+Before you start: Questline is running, you have signed in once in the browser, and [Every update](#every-update) has run with code that includes `deploy/ai-user.sh`.
+
+1. **Create the AI user** and its executor service:
    ```bash
-   sudo -u questline -H bash -c 'curl -fsSL https://claude.ai/install.sh | bash -s 2.1.337'
+   bash /opt/questline/deploy/ai-user.sh
    ```
-   It ends by saying where it installed `claude`: `/var/lib/questline/.local/bin/claude`.
-2. **Sign it in with your Claude Pro account.** It prints a link: open it in your PC's browser, sign in, and paste the code it shows back into the terminal.
+   It ends by saying Claude Code is not signed in yet. That is the next two steps.
+2. **Install Claude Code for `questline-ai`**, on the version that was tested:
    ```bash
-   sudo -u questline -H env DISABLE_AUTOUPDATER=1 /var/lib/questline/.local/bin/claude auth login --claudeai
+   sudo -u questline-ai -H bash -c 'curl -fsSL https://claude.ai/install.sh | bash -s 2.1.337'
+   ```
+   It ends by saying where it installed `claude`: `/var/lib/questline-ai/.local/bin/claude`.
+3. **Sign it in with your Claude Pro account.** It prints a link: open it in your PC's browser, sign in, and paste the code it shows back into the terminal.
+   ```bash
+   sudo -u questline-ai -H env DISABLE_AUTOUPDATER=1 /var/lib/questline-ai/.local/bin/claude auth login --claudeai
    ```
    Check it. It must say you are logged in with your Claude account, on the Pro subscription:
    ```bash
-   sudo -u questline -H /var/lib/questline/.local/bin/claude auth status --text
+   sudo -u questline-ai -H /var/lib/questline-ai/.local/bin/claude auth status --text
    ```
-3. **Give the runner its token.** The script checks step 2, finds your account, creates the token and writes it to the env file:
+4. **Give the runner its token.** The script checks step 3, finds your account, creates the token and writes it to the env file:
    ```bash
    bash /opt/questline/deploy/runner-token.sh
    ```
-4. **Your time zone**, so night jobs start at 03:00 your time. Skip this if the server already uses your time zone (`timedatectl` shows it).
+5. **Your time zone**, so night jobs start at 03:00 your time. Skip this if the server already uses your time zone (`timedatectl` shows it).
    ```bash
    bash /opt/questline/deploy/set-env.sh TZ Europe/London   # ← your time zone
    ```
-5. **Start it.** With the token set, `deploy.sh` also starts `questline-runner`:
+6. **Start it.** With the token set, `deploy.sh` also starts `questline-runner`:
    ```bash
    bash /opt/questline/deploy/deploy.sh
    ```
-6. **Test it.** Queue the test job, wait 20 seconds, then look:
+7. **Test it.** Queue the test job, wait 20 seconds, then look:
    ```bash
    bash /opt/questline/deploy/runner.sh enqueue ping
    bash /opt/questline/deploy/runner.sh status
    ```
-   Under "Last runs", `ping` shows `OK`, with the week % before and after. The AI budget in the web header shows the mode and your usage. That is the phase 0 gate: a test AI run lands in the ledger.
+   Under "Last runs", `ping` shows `OK`, with the week % before and after. The AI budget in the web header shows the mode and your usage.
 
 Jobs that use Opus, or that are estimated above 3% of your week, wait for your OK. `runner.sh status` lists them, `runner.sh approve <runId>` lets one go, and `runner.sh cancel <runId>` drops it.
+
+### Move to the AI user
+
+For a runner set up before 0.11.1, where `claude` and `agy` live in `/var/lib/questline`. Once, after the [Every update](#every-update) that brings `deploy/ai-user.sh`:
+
+1. **Move them.**
+   ```bash
+   bash /opt/questline/deploy/ai-user.sh
+   ```
+   It stops the runner and creates `questline-ai`. It moves `claude`, `agy`, their versions and their sign-ins to `/var/lib/questline-ai`, so you do not sign in again. Then it starts the executor and the runner again. It ends with `Claude Code: signed in for questline-ai.`, `Gemini (agy): installed for questline-ai.` (if you had Gemini), `AI executor listening on /run/questline-ai/executor.sock; Gemini on`, and `AI runs in the AI executor at /run/questline-ai/executor.sock`.
+2. **Test it.** Queue the test job, wait 30 seconds, then look:
+   ```bash
+   bash /opt/questline/deploy/runner.sh enqueue ping
+   bash /opt/questline/deploy/runner.sh status
+   ```
+   `ping` shows `OK`, on `gemini` if you set Gemini up, otherwise on `claude`.
+
+`RUNNER_AGY_BIN` in the env file is no longer used: the executor finds `agy` in its own home. To go back to one user: `bash /opt/questline/deploy/ai-user.sh --undo`.
 
 ## Gemini
 
@@ -121,45 +153,57 @@ With Gemini set up, **every job runs on Gemini first**, on your Google AI Pro pl
 
 Before you start: the [AI runner](#ai-runner) works (its test job ended `OK`), and `agy` is installed for root (`/root/.local/bin/agy --version` prints a version).
 
-1. **Install `agy` for `questline`.** It is a single program, so copy root's:
+1. **Install `agy` for `questline-ai`.** It is a single program, so copy root's:
    ```bash
-   install -o questline -g questline -m 0755 /root/.local/bin/agy /var/lib/questline/.local/bin/agy
-   sudo -u questline -H /var/lib/questline/.local/bin/agy --version
+   install -o questline-ai -g questline-ai -m 0755 /root/.local/bin/agy /var/lib/questline-ai/.local/bin/agy
+   sudo -u questline-ai -H /var/lib/questline-ai/.local/bin/agy --version
    ```
    The second command prints the version. `agy` updates itself from then on.
 2. **Sign it in with the Google account that has AI Pro.** It prints a Google link: open it in your PC's browser, sign in, copy the code the page shows, paste it into the terminal and press Enter. You have 60 seconds after the link appears; if it times out, run the command again.
    ```bash
-   sudo -u questline -H /var/lib/questline/.local/bin/agy usage
+   sudo -u questline-ai -H /var/lib/questline-ai/.local/bin/agy usage
    ```
    Run the same command once more. It must now list your Gemini quota, with no link.
-3. **Tell the runner where `agy` is:**
+3. **Restart the executor**, so it finds `agy`, and check it:
    ```bash
-   bash /opt/questline/deploy/set-env.sh RUNNER_AGY_BIN /var/lib/questline/.local/bin/agy
+   systemctl restart questline-ai
+   journalctl -u questline-ai -n 1 --no-pager -o cat
    ```
-4. **Restart the runner** and check that it picked Gemini:
-   ```bash
-   systemctl restart questline-runner
-   journalctl -u questline-runner -n 5 --no-pager
-   ```
-   The log says `Gemini first, Claude when Gemini is set aside`.
-5. **Test it.** Queue the test job, wait 30 seconds, then look:
+   The log says `Gemini on`. The runner notices within 10 seconds.
+4. **Test it.** Queue the test job, wait 30 seconds, then look:
    ```bash
    bash /opt/questline/deploy/runner.sh enqueue ping
    bash /opt/questline/deploy/runner.sh status
    ```
-   Under "Last runs", `ping` shows `OK gemini`. If it shows `claude` instead, its note under "Queue", or `journalctl -u questline-runner -n 20 --no-pager`, says why Gemini was set aside. The usual cause is step 2.
+   Under "Last runs", `ping` shows `OK gemini`. If it shows `claude` instead, `journalctl -u questline-runner -n 20 --no-pager` says why Gemini was set aside. The usual cause is step 2.
 
 To put Claude first again: `bash /opt/questline/deploy/set-env.sh RUNNER_PREFER claude`, then `systemctl restart questline-runner`. Set it back to `gemini` the same way.
 
 On Gemini, jobs still follow two rules: the master walkthrough asks for your OK first, and heavy jobs run at night. Opus jobs do not ask on Gemini, since they do not use your Claude plan.
 
-During each Gemini run, the runner edits three of `agy`'s files in `/var/lib/questline/.gemini`, and undoes the edits when the run ends, keeping anything else in them:
+During each Gemini run, the executor edits three of `agy`'s files in `/var/lib/questline-ai/.gemini`, and undoes the edits when the run ends, keeping anything else in them:
 
 - `config/mcp_config.json`: the Questline server;
 - `antigravity-cli/settings.json`: a grant for each tool the job uses;
 - `config/hooks.json`: a gate that denies any other tool, including the shell and files.
 
-Leave the `questline-gate` hook and the `mcp(questline/...)` grants to the runner.
+Leave the `questline-gate` hook and the `mcp(questline/...)` grants to the executor.
+
+## Backups
+
+The server dumps the database every night at 03:30 to `/var/lib/questline-backup` and keeps two weeks. Your PC keeps a second copy, so the data survives losing the server. Your PC fetches the dumps; the server never sends anything out.
+
+Run this on your PC, in your Questline checkout, with the SSH name you use for the server (an alias from `~/.ssh/config`, or `root@<address>`):
+
+```bash
+bash deploy/pull-backups.sh <ssh-host>
+```
+
+It copies new dumps to `~/questline-backups`, or to a folder given as a second argument. It skips dumps it already has, deletes local ones older than 60 days, and prints the newest. Run it now once to check.
+
+**Every day, on Windows:** open Task Scheduler and choose _Create Basic Task_. Name it `Questline backups`, set it to _Daily_ at a time your PC is usually on, and choose _Start a program_. Program: `wsl.exe`. Arguments: `-e bash -lc "bash <checkout>/deploy/pull-backups.sh <ssh-host>"`, where `<checkout>` is the checkout's path inside WSL. Your SSH key must work without typing a passphrase, or the task fails. A missed day is fine: the next run copies everything it lacks.
+
+To restore a dump from your PC: copy it to the server (`scp questline-<date>.dump <ssh-host>:/tmp/`), then follow "Restoring a dump" under Things to know.
 
 ## Check it works
 
@@ -192,5 +236,5 @@ Logs: `journalctl -u questline-web -f`, `journalctl -u questline-mcp -f`, `journ
 - Restoring a dump onto a new server needs the `questline_app` role first, or the grants in the dump fail: `sudo -u postgres createuser questline_app`, restore, then run `app-role.sh`.
 - The web app listens on `127.0.0.1` by default (`HOST`). Do not set `HOST=0.0.0.0` behind nginx.
 - Redis is not used yet, so live updates work within the single web process only. That is fine for one server.
-- `questline-backup.timer` dumps the database every night to `/var/lib/questline-backup` and keeps about two weeks. The dumps stay on the same server, so copy them elsewhere to survive a disk failure. Restore with `pg_restore --clean --if-exists -d questline <file>`, run as `postgres`.
+- `questline-backup.timer` dumps the database every night to `/var/lib/questline-backup` and keeps about two weeks; your PC keeps its own copy (see [Backups](#backups)). Restoring a dump: `sudo -u postgres pg_restore --clean --if-exists -d questline <file>`.
 - Secrets live only in `/etc/questline/questline.env`. Change values there with `deploy/set-env.sh`, not by hand. Nothing here belongs in the repo.

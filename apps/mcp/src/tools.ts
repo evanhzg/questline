@@ -6,6 +6,8 @@ import type { Caller } from "./auth.js";
 /** The most proposals that can wait for review at once, and the most changes in one proposal. */
 export const MAX_PENDING_PROPOSALS = 5;
 export const MAX_TASKS_PER_PROPOSAL = 20;
+/** AI comments go straight onto tasks, so they are capped per account (Phase 0 review). */
+export const MAX_AI_COMMENTS_PER_HOUR = 10;
 
 const text = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
@@ -264,6 +266,14 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
           select: { id: true },
         });
         if (!task) return fail("No task with that id.");
+        const recent = await tx.comment.count({
+          where: { accountId, author: "AI", createdAt: { gte: new Date(Date.now() - 3_600_000) } },
+        });
+        if (recent >= MAX_AI_COMMENTS_PER_HOUR) {
+          return fail(
+            `The AI already wrote ${recent} comments in the last hour. Do not comment again; put anything else in your result.`,
+          );
+        }
         const c = await tx.comment.create({
           data: { accountId, taskId, author: "AI", aiRunId: runId, body },
           select: { id: true },

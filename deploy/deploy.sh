@@ -23,9 +23,12 @@ install -m 0644 "$APP/deploy/systemd/questline-web.service" /etc/systemd/system/
 install -m 0644 "$APP/deploy/systemd/questline-mcp.service" /etc/systemd/system/
 install -m 0644 "$APP/deploy/systemd/questline-backup.service" "$APP/deploy/systemd/questline-backup.timer" /etc/systemd/system/
 install -m 0644 "$APP/deploy/systemd/questline-runner.service" /etc/systemd/system/
+install -m 0644 "$APP/deploy/systemd/questline-ai.service" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now questline-backup.timer
 SERVICES="questline-web questline-mcp"
+# The AI executor runs once deploy/ai-user.sh has created its user (deploy/README.md, "AI runner").
+id questline-ai > /dev/null 2>&1 && SERVICES="$SERVICES questline-ai"
 # The AI runner starts once its MCP token is set (deploy/README.md, "AI runner").
 [ -n "${RUNNER_MCP_TOKEN:-}" ] && SERVICES="$SERVICES questline-runner"
 systemctl enable $SERVICES

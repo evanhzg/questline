@@ -12,7 +12,7 @@
           "id": "0.1",
           "title": "Monorepo, lint, CI template, secret scan",
           "status": "done",
-          "note": "CI stays off until its template is copied into .github/workflows"
+          "note": "CI template runs the database tests; it stays off until copied into .github/workflows"
         },
         {
           "kind": "step",
@@ -53,14 +53,14 @@
           "id": "0.6",
           "title": "MCP server for an AI client",
           "status": "done",
-          "note": "Reads and proposals; tokens only, no Claude-app sign-in yet"
+          "note": "Reads and proposals with tokens; the Claude-app connector moved to P5 (review decision)"
         },
         {
           "kind": "step",
           "id": "0.7",
           "title": "Usage feed and status-line script",
           "status": "done",
-          "note": "Not tried against a real Claude Code session yet"
+          "note": "Checked against a real Claude Code session (0.7.1)"
         },
         {
           "kind": "step",
@@ -74,7 +74,7 @@
           "id": "0.9",
           "title": "AI runner with ledger and quota governor",
           "status": "done",
-          "note": "Runs on the VPS once claude is signed in for the questline user; the AI budget shows in the header"
+          "note": "Live on the VPS with Gemini first to keep Claude usage; the AI budget shows in the header"
         },
         {
           "kind": "step",
@@ -87,20 +87,20 @@
           "kind": "line",
           "level": "minor",
           "label": "Online: open it from your phone and PC",
-          "state": "pending"
+          "state": "reached"
         },
         {
           "kind": "step",
           "id": "0.11",
           "title": "Phase 0 review",
-          "status": "waiting",
-          "note": "Opus, after your Wednesday reset"
+          "status": "done",
+          "note": "docs/reviews/phase-0.md; done before the reset on your call"
         },
         {
           "kind": "line",
           "level": "major",
           "label": "a task edited on your phone shows live on the PC, and a test AI run lands in the ledger",
-          "state": "pending"
+          "state": "reached"
         }
       ]
     },
@@ -141,6 +141,13 @@
         {
           "kind": "step",
           "id": "1.5",
+          "title": "Proposals screen: accept or reject what the AI suggests",
+          "status": "planned",
+          "note": "Phase 0 review: the strategist needs it"
+        },
+        {
+          "kind": "step",
+          "id": "1.6",
           "title": "Camo strategist (weekly AI plan)",
           "status": "planned",
           "note": ""
@@ -340,6 +347,13 @@
           "title": "Friends' own AI (their plan on their PC, or their API key)",
           "status": "planned",
           "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.6",
+          "title": "Questline in the Claude app: MCP connector with OAuth sign-in",
+          "status": "planned",
+          "note": "Moved from P0 by the Phase 0 review"
         },
         {
           "kind": "line",

@@ -7,7 +7,10 @@ die() { echo "runner-token: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "run as root."
 APP=/opt/questline
 ENV_FILE=/etc/questline/questline.env
-CLAUDE=/var/lib/questline/.local/bin/claude
+# Claude runs as questline-ai once deploy/ai-user.sh has moved it there, as questline before that.
+AI_USER=questline
+id questline-ai > /dev/null 2>&1 && AI_USER=questline-ai
+CLAUDE=/var/lib/$AI_USER/.local/bin/claude
 set -a
 # shellcheck source=/dev/null
 . "$ENV_FILE"
@@ -18,13 +21,13 @@ if [ -n "${RUNNER_MCP_TOKEN:-}" ] && [ "${1:-}" != "--new" ]; then
   exit 0
 fi
 
-# Claude must be signed in for the questline user, with the subscription.
-[ -x "$CLAUDE" ] || die "Claude Code is not installed for questline. See deploy/README.md, AI runner, step 1."
-STATUS=$(sudo -u questline -H "$CLAUDE" auth status --json 2>/dev/null || true)
+# Claude must be signed in for the AI user, with the subscription.
+[ -x "$CLAUDE" ] || die "Claude Code is not installed for $AI_USER. See deploy/README.md, AI runner, step 2."
+STATUS=$(sudo -u "$AI_USER" -H "$CLAUDE" auth status --json 2>/dev/null || true)
 grep -q '"loggedIn": *true' <<< "$STATUS" ||
-  die "Claude Code is not signed in for questline. See deploy/README.md, AI runner, step 2."
+  die "Claude Code is not signed in for $AI_USER. See deploy/README.md, AI runner, step 3."
 grep -q '"authMethod": *"claude.ai"' <<< "$STATUS" ||
-  die "Claude Code for questline is signed in, but not with your Claude subscription. Sign in again with: sudo -u questline -H $CLAUDE auth login --claudeai"
+  die "Claude Code for $AI_USER is signed in, but not with your Claude subscription. Sign in again with: sudo -u $AI_USER -H $CLAUDE auth login --claudeai"
 
 [[ ${OWNER_STEAM_ID:-} =~ ^[0-9]{17}$ ]] || die "OWNER_STEAM_ID is not set. See deploy/README.md, First time, step 4."
 ACCOUNT_ID=$(sudo -u postgres psql -d questline -Atc \

@@ -7,7 +7,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { createDb, type Db } from "@questline/db";
 import { hashToken, newToken } from "./auth";
 import { createMcpListener } from "./server";
-import { MAX_PENDING_PROPOSALS, MAX_TASKS_PER_PROPOSAL } from "./tools";
+import { MAX_AI_COMMENTS_PER_HOUR, MAX_PENDING_PROPOSALS, MAX_TASKS_PER_PROPOSAL } from "./tools";
 
 // These need a migrated Postgres: DATABASE_URL=... pnpm --filter @questline/mcp test
 describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => {
@@ -148,6 +148,25 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     const saved = await admin.comment.findFirstOrThrow({ where: { taskId: ids.taskA } });
     expect(saved.author).toBe("AI");
     expect(saved.aiRunId).toBe(ids.runA);
+    await c.close();
+  });
+
+  it("caps AI comments per hour", async () => {
+    const c = await connect(tokens.a, ids.runA);
+    const already = await admin.comment.count({ where: { accountId: ids.a, author: "AI" } });
+    await admin.comment.createMany({
+      data: Array.from({ length: MAX_AI_COMMENTS_PER_HOUR - already }, () => ({
+        accountId: ids.a,
+        taskId: ids.taskA,
+        author: "AI" as const,
+        body: "filler",
+      })),
+    });
+    const r = await call(c, "comment", { taskId: ids.taskA, body: "One more." });
+    expect(r.error).toBe(true);
+    expect(await admin.comment.count({ where: { accountId: ids.a, author: "AI" } })).toBe(
+      MAX_AI_COMMENTS_PER_HOUR,
+    );
     await c.close();
   });
 

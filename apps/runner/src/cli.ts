@@ -14,40 +14,67 @@ import { ROUTES, pace, priorityOf } from "@questline/ai";
 import { asAccount, createDb, type Db } from "@questline/db";
 import { agyProvider } from "./agy";
 import { claudeProvider } from "./claude";
+import { localExecutor, prepareWorkdir } from "./exec";
 import { JOBS } from "./jobs";
+import { executorInfo, remoteExecutor } from "./remote";
 import { ownerAccountId, prismaStore } from "./store";
-import { prepareWorkdir, tick, type WorkerDeps } from "./worker";
+import { tick, type WorkerDeps } from "./worker";
 
 const env = process.env;
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 
-function deps(db: Db, accountId: string): WorkerDeps {
+/**
+ * The worker's dependencies. With RUNNER_EXECUTOR set (the VPS, see deploy/ai-user.sh), the AI runs in
+ * the AI executor as its own user; `refresh` asks it whether agy is set up, and returns why when it
+ * cannot be reached. Without it, the AI runs in this process (development).
+ */
+async function deps(db: Db, accountId: string) {
   const token = env.RUNNER_MCP_TOKEN;
-  return {
+  const base = {
     store: prismaStore(db, accountId),
-    providers: {
-      claude: claudeProvider(env.RUNNER_CLAUDE_BIN || "claude"),
-      gemini: env.RUNNER_AGY_BIN
-        ? agyProvider(env.RUNNER_AGY_BIN, env.RUNNER_AGY_MODEL || undefined)
-        : null,
-    },
-    // With agy set up, Gemini runs first to keep Claude usage; RUNNER_PREFER=claude restores the plan's table.
-    preferGemini: !!env.RUNNER_AGY_BIN && env.RUNNER_PREFER !== "claude",
+    // Gemini runs first whenever it is set up, to keep Claude usage; RUNNER_PREFER=claude restores the plan's table.
+    preferGemini: env.RUNNER_PREFER !== "claude",
     geminiModel: env.RUNNER_AGY_MODEL || undefined,
-    workdir: env.RUNNER_WORKDIR || join(homedir(), "runner-workspace"),
     mcp: token
       ? { url: env.RUNNER_MCP_URL || `http://127.0.0.1:${env.MCP_PORT || 3200}/mcp`, token }
       : null,
     log,
   };
+  const socket = env.RUNNER_EXECUTOR;
+  if (socket) {
+    const d: WorkerDeps = { ...base, executor: remoteExecutor(socket), geminiAvailable: false };
+    const refresh = async (): Promise<string | null> => {
+      try {
+        d.geminiAvailable = (await executorInfo(socket)).gemini;
+        return null;
+      } catch (err) {
+        return err instanceof Error ? err.message : String(err);
+      }
+    };
+    return { d, refresh, where: `the AI executor at ${socket}` };
+  }
+  const workdir = env.RUNNER_WORKDIR || join(homedir(), "runner-workspace");
+  await prepareWorkdir(workdir);
+  const gemini = env.RUNNER_AGY_BIN ? agyProvider(env.RUNNER_AGY_BIN) : null;
+  const d: WorkerDeps = {
+    ...base,
+    executor: localExecutor({
+      providers: { claude: claudeProvider(env.RUNNER_CLAUDE_BIN || "claude"), gemini },
+      workdir,
+    }),
+    geminiAvailable: gemini !== null,
+  };
+  return { d, refresh: async () => null, where: "this process (RUNNER_EXECUTOR is not set)" };
 }
 
 async function worker(db: Db, accountId: string, loop: boolean) {
-  const d = deps(db, accountId);
-  await prepareWorkdir(d.workdir);
+  const { d, refresh, where } = await deps(db, accountId);
+  log(`AI runs in ${where}`);
   if (!d.mcp) log("RUNNER_MCP_TOKEN is not set: jobs that read Questline will fail");
-  if (!d.providers.gemini)
-    log("RUNNER_AGY_BIN is not set: Claude only; Gemini routes fall back to rules");
+  let down = await refresh();
+  if (down) log(`${down}; jobs wait until it answers`);
+  else if (!d.geminiAvailable)
+    log("agy is not set up: Claude only; Gemini routes fall back to rules");
   else
     log(
       d.preferGemini
@@ -55,7 +82,10 @@ async function worker(db: Db, accountId: string, loop: boolean) {
         : "Claude first (RUNNER_PREFER=claude)",
     );
   // `once` can run beside the service, so only the service clears runs a stopped runner left behind.
-  if (!loop) return void (await tick(d));
+  if (!loop) {
+    if (down) throw new Error(down);
+    return void (await tick(d));
+  }
   const interrupted = await d.store.failInterrupted(new Date());
   if (interrupted) log(`${interrupted} run(s) left running by a previous runner marked failed`);
 
@@ -65,8 +95,11 @@ async function worker(db: Db, accountId: string, loop: boolean) {
   log(`runner started for account ${accountId}`);
   while (!stopping) {
     try {
+      const now = await refresh();
+      if (now !== down) log(now ? `${now}; jobs wait until it answers` : "AI executor is back");
+      down = now;
       // Right after a run, look again at once: more may be due.
-      if ((await tick(d)) === "ran") continue;
+      if (!down && (await tick(d)) === "ran") continue;
     } catch (err) {
       log(`tick failed: ${err instanceof Error ? err.stack : String(err)}`);
     }

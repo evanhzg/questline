@@ -7,9 +7,9 @@ How to read it: `[x]` done, `[~]` in progress, `[-]` waiting (for you or for the
 
 ## P0 Foundations
 
-Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 10 of 11 steps done.
+Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 11 of 11 steps done.
 
-- [x] **0.1** Monorepo, lint, CI template, secret scan (CI stays off until its template is copied into .github/workflows)
+- [x] **0.1** Monorepo, lint, CI template, secret scan (CI template runs the database tests; it stays off until copied into .github/workflows)
 - [x] **0.2** Database schema, row-level security, seed data (Row-level security is on for the live site (0.2.1))
 - [x] **0.3** Steam sign-in, session tokens, invite-only rules
 - [x] **0.4** Task list: inline edit, comments, history (Redesigned twice: 0.4.1 playful, 0.4.2 professional)
@@ -17,27 +17,28 @@ Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 10
 
 > **🟢 Reached:** Live task list works on a dev machine
 
-- [x] **0.6** MCP server for an AI client (Reads and proposals; tokens only, no Claude-app sign-in yet)
-- [x] **0.7** Usage feed and status-line script (Not tried against a real Claude Code session yet)
+- [x] **0.6** MCP server for an AI client (Reads and proposals with tokens; the Claude-app connector moved to P5 (review decision))
+- [x] **0.7** Usage feed and status-line script (Checked against a real Claude Code session (0.7.1))
 - [x] **0.8** Sign-in test for claude and agy on the VPS (Both sign in and work on the VPS)
-- [x] **0.9** AI runner with ledger and quota governor (Runs on the VPS once claude is signed in for the questline user; the AI budget shows in the header)
+- [x] **0.9** AI runner with ledger and quota governor (Live on the VPS with Gemini first to keep Claude usage; the AI budget shows in the header)
 - [x] **0.10** Deployment on the VPS: systemd, nginx (Live with HTTPS and a nightly backup)
 
-> **⚪ Not yet:** Online: open it from your phone and PC
+> **🟢 Reached:** Online: open it from your phone and PC
 
-- [-] **0.11** Phase 0 review (Opus, after your Wednesday reset)
+- [x] **0.11** Phase 0 review (docs/reviews/phase-0.md; done before the reset on your call)
 
-> **⚪ Not yet:** a task edited on your phone shows live on the PC, and a test AI run lands in the ledger
+> **🟢 Reached:** a task edited on your phone shows live on the PC, and a test AI run lands in the ledger
 
 ## P1 COD tracker
 
-Weeks 3 to 4. Camo grind for MW4 and Warzone, with the AI camo strategist. 0 of 5 steps done.
+Weeks 3 to 4. Camo grind for MW4 and Warzone, with the AI camo strategist. 0 of 6 steps done.
 
 - [ ] **1.1** MW4 knowledge pack: 33 weapons, the ladder, the gates
 - [ ] **1.2** Camo grid
 - [ ] **1.3** Manual input
 - [ ] **1.4** OCR through the desktop agent (Screens only; never game memory)
-- [ ] **1.5** Camo strategist (weekly AI plan)
+- [ ] **1.5** Proposals screen: accept or reject what the AI suggests (Phase 0 review: the strategist needs it)
+- [ ] **1.6** Camo strategist (weekly AI plan)
 
 > **⚪ Not yet:** First usable version: your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals
 
@@ -79,13 +80,14 @@ Weeks 9 to 11. All the Mons and other quest-book packs, with a HUD. 0 of 4 steps
 
 ## P5 Autonomy and evolution
 
-Weeks 12 to 13. The AI earns more freedom, and friends bring their own AI. 0 of 5 steps done.
+Weeks 12 to 13. The AI earns more freedom, and friends bring their own AI. 0 of 6 steps done.
 
 - [ ] **5.1** Autonomy levels L2 and L3
 - [ ] **5.2** Evolution signals
 - [ ] **5.3** Weekly estimate recalibration
 - [ ] **5.4** Ledger dashboard
 - [ ] **5.5** Friends' own AI (their plan on their PC, or their API key)
+- [ ] **5.6** Questline in the Claude app: MCP connector with OAuth sign-in (Moved from P0 by the Phase 0 review)
 
 > **⚪ Not yet:** one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan
 

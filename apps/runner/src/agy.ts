@@ -71,7 +71,12 @@ export function agyProvider(bin: string, model?: string): Provider {
     const run = await runProcess(
       "script",
       ["-q", "-e", "-c", SCRIPT, "/dev/null"],
-      { cwd: req.cwd, env: agyEnv(bin, req, model), timeoutMs: req.timeoutMs + 90_000 },
+      {
+        cwd: req.cwd,
+        env: agyEnv(bin, req, req.model ?? model),
+        timeoutMs: req.timeoutMs + 90_000,
+        signal: req.signal,
+      },
       (line) => {
         if (out.length < 1_000_000) out += line + "\n";
       },
