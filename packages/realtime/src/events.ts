@@ -8,7 +8,7 @@ export interface ServerToClientEvents {
   "progress.changed": (p: { nodeId: string }) => void;
   "reading.changed": (p: { readingId: string }) => void;
   "plan.changed": (p: { day: string }) => void;
-  "proposal.created": (p: { proposalId: string }) => void;
+  "proposal.changed": (p: { proposalId: string }) => void;
   "ai.budget": (p: { fiveHourPct: number; weekPct: number; mode: AiBudgetMode }) => void;
 }
 
