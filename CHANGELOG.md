@@ -7,6 +7,17 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 1.1.0
+
+MW4 knowledge pack, the first step of Phase 1, started before the reset on the owner's call.
+
+- New package `packages/adapters/mw4` (`@questline/mw4`). It holds the `mw4-camos@launch` pack: 37 weapons in 9 classes, each with 8 Military camos (by weapon level), 3 Special camos and Gold, Platinum and Harmonic Break. The challenges are written per mode (Multiplayer, DMZ, Warzone), each with the count it runs to. Also: 6 account-wide Mastery camos (Multiplayer and DMZ), Divergence, and the 4-camo Pyroclast Prestige track on every weapon. 684 objectives in all.
+- Read from CODMunity's MW4 tracker and weapon pages on 2026-12-07. Every weapon keeps its source page and a confidence. Two weapons (Axion, Cronen Squall) come from page summaries, and JOKR's class is inferred, so those score lower. The in-game screens are the authority.
+- The gates are data, with the tracker's rules (the owner's choice): Platinum needs Gold on every weapon of the class, Harmonic Break needs Platinum on 33 weapons, and Divergence and Mastery need Harmonic Break on 33 weapons. Gold needs the weapon's Military and Special camos. Each gate is its own objective, so the screens can show "6 of 9 Gold" or "Platinum 12 of 33".
+- Rules only, no AI: `evaluate()` tells which camos are done, open or locked, and how far each gate is. A camo you have counts as done even where the pack says it should still be locked.
+- `pnpm --filter @questline/mw4 pack:load` writes the pack into the database. It is safe to run again and keeps objectives that progress points at. `deploy.sh` runs it after the seed.
+- Plan and roadmap corrected: 37 weapons, not 33. Mastery is 6 camos for the account, not 9 per weapon, and there is no Flashpoint camo. `PROGRESS.md` gains the Phase 1 table.
+
 ## 0.11.4
 
 CI is on (the owner copied the template on 2026-12-07). Cleanup after it:

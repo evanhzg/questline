@@ -128,12 +128,15 @@ Camo progress becomes a dependency graph per weapon, fed by quick manual entry a
 
 &#91;embedded content: MW4 camo ladder for one weapon · 3 gates\]
 
-Each weapon climbs the left column first. The dashed steps are the gates that make the order of the grind matter: Platinum waits until the whole class has Gold, and the right column opens only once all 33 weapons have their Harmonic Break.
+Each weapon climbs Military, Special, Gold, Platinum, then Harmonic Break. The gates make the order of the grind matter: Platinum waits until the whole class has Gold, Harmonic Break waits for Platinum on 33 weapons, and Divergence and the Mastery camos wait for Harmonic Break on 33 weapons.
 
 ### Knowledge pack `mw4-camos` (one version per season)
 
-- 33 weapons in 9 classes at launch, per CODMunity's tracker. Each weapon carries its 8 Military unlock levels, 3 Special challenges, its Gold and Harmonic Break challenges, and 9 Mastery challenges (3 each in Multiplayer, DMZ and Warzone).
-- Gates are data: Platinum needs Gold on every weapon of the class, Divergence needs 33 Harmonic Breaks, Flashpoint needs all 9 Mastery camos. Pyroclast sits on the separate Weapon Prestige track.
+Corrected in task 1.1 (2026-12-07) from CODMunity's tracker and weapon pages; the first version of this section said 33 weapons, 9 Mastery camos per weapon and a Flashpoint camo.
+
+- 37 weapons in 9 classes at launch. Each weapon carries its 8 Military unlock levels, 3 Special challenges, and its Gold, Platinum and Harmonic Break challenges, each with a Multiplayer, DMZ and Warzone version. Completionist challenges are set per class, with a few weapon exceptions.
+- Account-wide: Divergence, once, and 6 Mastery camos, 3 in Multiplayer and 3 in DMZ. Pyroclast is a 4-camo Weapon Prestige track on every weapon, with no gate.
+- Gates are data: Platinum needs Gold on every weapon of the class, Harmonic Break needs Platinum on 33 weapons, Divergence and Mastery need Harmonic Break on 33 weapons. The tracker's FAQ disagrees on some of these, so each gate carries a confidence to check in game.
 - Each rule stores its source and a confidence. Third-party guides disagree on some names and counts, so the in-game Career and Gunsmith screens are the authority.
 - Season weapons arrive as a new pack version; whether they count toward the gates is a flag.
 
@@ -150,8 +153,8 @@ Each weapon climbs the left column first. The dashed steps are the gates that ma
 ### What it shows
 
 - Per-weapon ladder with live counters, for example "Longshots 23/50".
-- Platinum readiness per class ("Assault rifles: 6/8 Gold") and the Divergence counter (x/33).
-- Mastery per mode, Flashpoint status, and a forecast date per milestone from your measured pace.
+- Platinum readiness per class ("Assault rifles: 6/9 Gold"), the Platinum and Harmonic Break counters (x/33) and Divergence.
+- Mastery per mode, and a forecast date per milestone from your measured pace.
 
 ### AI camo strategist (weekly, and after each patch)
 
@@ -640,7 +643,7 @@ Each phase ships something you can use, and its gate is the test that proves it 
 | Phase | Weeks | What gets built | Gate |
 | --- | --- | --- | --- |
 | P0 Foundations | 1–2 | Monorepo, sign-in linked to the hub, a schema scoped per account with invites, TODO table, live sync, MCP server and connector, AI runner on the VPS with the ledger and the usage feed, deployment | A task edited on your phone shows live on the PC, and a test AI run lands in the ledger |
-| P1 COD tracker | 3–4 | The MW4 knowledge pack (33 weapons, ladder, gates), the camo grid, manual input and OCR through the desktop agent, the proposals screen, the camo strategist | Your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals |
+| P1 COD tracker | 3–4 | The MW4 knowledge pack (37 weapons, ladder, gates), the camo grid, manual input and OCR through the desktop agent, the proposals screen, the camo strategist | Your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals |
 | P2 Planner | 5–6 | Availability and ICS import, an ICS feed of your plan, the slot packer, the nightly AI goal pass, notifications, check-ins, the Now card | A full week is planned around your work and events, and check-ins re-pack the day |
 | P3 CS2 | 7–8 | FACEIT, Leetify and Valve ingest, the demo pipeline, the metrics dashboard, the weekly coaching loop | Matches arrive on their own after each game, and the first weekly report names two focus areas |
 | P4 Minecraft | 9–11 | Quest-book import, the save watcher, the Questline Link mod, the ATMons pathfinder | The quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
