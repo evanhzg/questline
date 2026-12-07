@@ -9,7 +9,6 @@ import { listTasks } from "@/lib/tasks";
 import { TodoTable } from "@/components/TodoTable";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AiBudget } from "@/components/AiBudget";
-import pkg from "../../package.json";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +39,7 @@ export default async function Todo() {
       </header>
       <main className="page wide">
         <TodoTable initial={JSON.parse(JSON.stringify(tasks))} socketToken={socketToken} />
-        <p className="foot">Questline {pkg.version}</p>
+        <p className="foot">Questline {process.env.QUESTLINE_RELEASE}</p>
       </main>
     </>
   );

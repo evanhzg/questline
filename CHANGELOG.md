@@ -5,6 +5,12 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
+
+## 0.11.2
+
+The site shows the release version, here 0.11.2. It used to show the web app's package version, which stayed at 0.9.0 because 0.10 and 0.11 did not change the web app.
+
 ## 0.11.1
 
 The owner's decisions on the Phase 0 review. The phone test passed, so Phase 0 is complete.

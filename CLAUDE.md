@@ -13,4 +13,4 @@ Task list and status: `PROGRESS.md`.
 - Stack: pnpm + Turborepo, Next.js 16, Prisma 7, PostgreSQL, Redis/BullMQ, Socket.IO.
 - After a task, update `PROGRESS.md` (status, week % before and after).
 - Roadmap: edit `docs/roadmap.json`, then run `pnpm roadmap` to regenerate `docs/ROADMAP.md` and the README block. `pnpm roadmap:check` must pass.
-- Versions: finishing task 0.N is 0.N.0; small or design changes are 0.N.x patches and never change the plan. Log both in `CHANGELOG.md`, newest first.
+- Versions: finishing task 0.N is 0.N.0; small or design changes are 0.N.x patches and never change the plan. Log both in `CHANGELOG.md`, newest first, and set the root `package.json` version to the new entry (the site shows it).

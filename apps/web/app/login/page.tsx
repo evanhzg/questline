@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
 import { ThemeToggle } from "@/components/ThemeToggle";
-import pkg from "../../package.json";
 
 const messages: Record<string, string> = {
   state: "The sign-in took too long. Select Sign in with Steam to try again.",
@@ -32,7 +31,7 @@ export default async function Login({
         <a className="btn" href={href}>
           Sign in with Steam
         </a>
-        <p className="help">Questline is invite-only. Version {pkg.version}.</p>
+        <p className="help">Questline is invite-only. Version {process.env.QUESTLINE_RELEASE}.</p>
       </div>
     </main>
   );
