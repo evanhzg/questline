@@ -23,6 +23,10 @@ case "$KEY" in
       die "APP_URL is https:// and your Questline address, nothing after it: https://questline.example.com" ;;
   TZ)
     [ -f "/usr/share/zoneinfo/$VALUE" ] || die "unknown time zone \"$VALUE\". Examples: Europe/London, Europe/Paris." ;;
+  RUNNER_AGY_BIN)
+    [ -x "$VALUE" ] || die "$VALUE is not an installed program. See deploy/README.md, Gemini, step 1." ;;
+  RUNNER_PREFER)
+    [[ $VALUE =~ ^(gemini|claude)$ ]] || die "RUNNER_PREFER is gemini (the default) or claude." ;;
   RUNNER_MCP_TOKEN)
     [[ $VALUE =~ ^qlt_[A-Za-z0-9_-]+$ ]] || die "that is not a Questline token (they start with qlt_)." ;;
 esac

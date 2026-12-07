@@ -155,6 +155,57 @@ describe("decide", () => {
   });
 });
 
+describe("decide with Gemini first", () => {
+  const g = { preferGemini: true };
+
+  it("sends every job to Gemini at its normal effort, whatever Claude's windows say", () => {
+    expect(decide(input("ping", g))).toMatchObject({
+      action: "run",
+      route: { provider: "gemini", effort: "low" },
+    });
+    expect(decide(input("nightly_plan", g))).toMatchObject({
+      action: "run",
+      route: { provider: "gemini", effort: "high" },
+    });
+    // Claude paused for the week and its 5-hour window full: Gemini still runs.
+    const r = reading({ weekPct: 95, fiveHourPct: 100, resetsInDays: 1 });
+    expect(decide(input("nightly_plan", { ...g, r }))).toMatchObject({
+      action: "run",
+      route: { provider: "gemini" },
+    });
+    expect(
+      decide(input("ai_comment", { ...g, spentPct: { interactive: 9, scheduled: 0 } })).action,
+    ).toBe("run");
+  });
+
+  it("still asks where the job always asks, and keeps heavy jobs at night", () => {
+    expect(decide(input("master_walkthrough", g)).action).toBe("ask");
+    const night = new Date(2026, 11, 8, 3, 30);
+    expect(decide(input("master_walkthrough", { ...g, approved: true, now: night }))).toMatchObject(
+      {
+        action: "run",
+        route: { provider: "gemini", effort: "high" },
+      },
+    );
+    // Opus jobs do not ask on Gemini: they do not cost Claude usage.
+    expect(decide(input("weekly_review", { ...g, now: night })).action).toBe("run");
+    expect(decide(input("weekly_review", g))).toMatchObject({
+      action: "wait",
+      until: new Date(2026, 11, 8, 3, 0),
+    });
+  });
+
+  it("uses the Claude table when Gemini is paused or not set up", () => {
+    expect(decide(input("nightly_plan", { ...g, geminiAvailable: false }))).toMatchObject({
+      action: "run",
+      route: { provider: "claude", model: MODELS.sonnet },
+    });
+    expect(decide(input("nightly_plan", { geminiAvailable: true }))).toMatchObject({
+      route: { provider: "claude" },
+    });
+  });
+});
+
 describe("nextNight", () => {
   it("is null inside the window and the next 03:00 outside it", () => {
     expect(nextNight(new Date(2026, 11, 8, 4, 0))).toBeNull();
