@@ -5,6 +5,14 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.9.3
+
+Fix: Gemini runs could not use Questline's tools. Without anyone to approve them, `agy` refused every MCP call, then reported SUCCESS with no result. Found and checked with a probe on the VPS, with the owner's OK; the probe was removed afterwards.
+
+- For each Gemini run, the runner grants exactly the job's tools in `agy`'s settings (`mcp(questline/<tool>)`). It also installs a gate hook, `apps/runner/agents/agy-gate.cjs`. The gate allows only those tools, reading their descriptions, and `finish`, which returns the result. It denies everything else, so the shell, files and web stay off limits, as with Claude. The runner removes both afterwards and keeps the owner's own settings and hooks.
+- A Gemini run that ends without the structured result now counts as failed, so Claude takes the job.
+- Checked live: Gemini's `ping` read the profile and tasks through MCP and returned the structured result.
+
 ## 0.9.2
 
 Fix: Gemini never ran on a fresh `agy`. `agy` creates its MCP config as an empty file, which the runner refused to read, so every Gemini run failed at once and went to Claude. An empty file now counts as no servers. The runner log now keeps Gemini's error, which the Claude retry used to overwrite. `set-env.sh` names the runner restart for `RUNNER_*` and `TZ`.

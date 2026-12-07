@@ -95,6 +95,12 @@ export function agyProvider(bin: string, model?: string): Provider {
         json.structured_output ??
         json.structuredOutput ??
         (req.schema && r.text ? tryJson(r.text) : null);
+      // agy reports SUCCESS even when it stopped because a tool was refused. With a schema, the
+      // answer must be that one JSON object; anything else is a failure, and Claude takes the job.
+      if (r.ok && req.schema && !r.structured) {
+        r.ok = false;
+        json.error ||= "agy returned no structured result (a tool may have been refused)";
+      }
     }
     if (!r.ok) {
       const reason = [
