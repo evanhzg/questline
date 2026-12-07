@@ -46,4 +46,7 @@ case "$KEY" in
   *TOKEN* | *SECRET* | *DATABASE_URL*) echo "Set $KEY (value hidden)." ;;
   *) echo "Set $KEY=$VALUE" ;;
 esac
-echo "It applies after the next deploy.sh, or: systemctl restart questline-web questline-mcp"
+case "$KEY" in
+  RUNNER_* | TZ) echo "It applies after the next deploy.sh, or: systemctl restart questline-runner" ;;
+  *) echo "It applies after the next deploy.sh, or: systemctl restart questline-web questline-mcp" ;;
+esac

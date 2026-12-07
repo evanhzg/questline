@@ -5,6 +5,10 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.9.2
+
+Fix: Gemini never ran on a fresh `agy`. `agy` creates its MCP config as an empty file, which the runner refused to read, so every Gemini run failed at once and went to Claude. An empty file now counts as no servers. The runner log now keeps Gemini's error, which the Claude retry used to overwrite. `set-env.sh` names the runner restart for `RUNNER_*` and `TZ`.
+
 ## 0.9.1
 
 Gemini first, to keep Claude usage for the owner (the owner's choice).
