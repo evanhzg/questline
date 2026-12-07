@@ -1,0 +1,11 @@
+[Unit]
+Description=Questline database backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+StateDirectory=questline-backup
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/bin/sh -ec 'f="$$STATE_DIRECTORY/questline-$$(date +%%F).dump"; pg_dump -Fc -f "$$f.tmp" questline; mv "$$f.tmp" "$$f"; find "$$STATE_DIRECTORY" -name "questline-*.dump" -mtime +14 -delete'

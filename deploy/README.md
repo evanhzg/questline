@@ -2,7 +2,7 @@
 
 Files for task 0.10. They assume Debian 13 or Ubuntu 24.04. The server may already host other sites: Questline adds its own nginx file and uses ports 3800 and 3801. Check that both are free first (`ss -tln`).
 
-Not run on a real server yet. What was checked: the units' start command, nginx routing and rate limits against the real services, the shell scripts with `shellcheck`. Run it once and fix what the first real run shows.
+First run on a shared Debian 13 server in December 2026.
 
 ## What runs where
 
@@ -45,5 +45,5 @@ Only nginx is reachable from outside. Sign-in and `/mcp` have request limits in 
 
 - The web app listens on `127.0.0.1` by default (`HOST`). Do not set `HOST=0.0.0.0` behind nginx.
 - Redis is not used yet, so live updates work within the single web process only. That is fine for one server.
-- Back up the database: `sudo -u postgres pg_dump questline > questline.sql`. Automating it is not part of this task.
+- `questline-backup.timer` dumps the database every night to `/var/lib/questline-backup` and keeps about two weeks. The dumps stay on the same server, so copy them elsewhere to survive a disk failure. Restore with `pg_restore --clean --if-exists -d questline <file>`, run as `postgres`.
 - Secrets live only in `/etc/questline/questline.env`. Nothing here belongs in the repo.
