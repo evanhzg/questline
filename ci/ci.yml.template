@@ -3,6 +3,10 @@ on:
   pull_request:
   push:
     branches: [main]
+# Read-only token. The secret scan lists a pull request's commits, which needs pull-requests: read.
+permissions:
+  contents: read
+  pull-requests: read
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -47,3 +51,5 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A finding fails the job; it does not also comment on the pull request (that needs write access).
+          GITLEAKS_ENABLE_COMMENTS: false
