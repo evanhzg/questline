@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { redirect } from "next/navigation";
 import { signSession } from "@questline/auth";
+import { asAccount } from "@questline/db";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { currentAccountId } from "@/lib/session";
@@ -15,7 +16,9 @@ export default async function Todo() {
   const accountId = await currentAccountId();
   if (!accountId) redirect("/login");
   const [account, tasks] = await Promise.all([
-    db().account.findUniqueOrThrow({ where: { id: accountId }, select: { displayName: true } }),
+    asAccount(db(), accountId, (tx) =>
+      tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { displayName: true } }),
+    ),
     listTasks(db(), accountId),
   ]);
   // A short-lived token for the live-update socket; the session cookie itself stays httpOnly.

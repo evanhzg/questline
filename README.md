@@ -26,7 +26,7 @@ Early. Phase 0 is in progress; see [`PROGRESS.md`](PROGRESS.md) for the task lis
 
 <!-- prettier-ignore-start -->
 <!-- roadmap:start -->
-Updated 2026-12-04. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMAP.md); the task table is in [`PROGRESS.md`](PROGRESS.md).
+Updated 2026-12-07. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMAP.md); the task table is in [`PROGRESS.md`](PROGRESS.md).
 
 | Phase | When | Steps done | Usable milestone |
 | --- | --- | --- | --- |

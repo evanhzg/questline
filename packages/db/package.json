@@ -1,14 +1,16 @@
 {
   "name": "@questline/db",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "prisma generate",
     "typecheck": "prisma validate",
     "lint": "prisma validate",
-    "test": "prisma validate",
-    "migrate:dev": "prisma migrate dev"
+    "test": "vitest run",
+    "migrate:dev": "prisma migrate dev",
+    "seed": "tsx prisma/seed.ts",
+    "seed:demo": "tsx prisma/seed.ts && tsx prisma/seed-demo.ts"
   },
   "dependencies": {
     "@prisma/client": "^7.0.0",
@@ -17,7 +19,9 @@
   },
   "devDependencies": {
     "prisma": "^7.0.0",
-    "@types/pg": "^8.11.0"
+    "@types/pg": "^8.11.0",
+    "tsx": "^4.20.0",
+    "vitest": "^3.2.0"
   },
   "exports": {
     ".": "./src/index.ts"

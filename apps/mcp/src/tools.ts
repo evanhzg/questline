@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { Db } from "@questline/db";
+import { asAccount, type Db, type Prisma } from "@questline/db";
 import type { Caller } from "./auth.js";
 
 /** The most proposals that can wait for review at once, and the most changes in one proposal. */
@@ -35,6 +35,8 @@ export const proposedTask = z
  */
 export function registerTools(server: McpServer, db: Db, caller: Caller) {
   const { accountId, runId } = caller;
+  const scopedTo = <T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) =>
+    asAccount(db, accountId, fn);
   const readOnly = { readOnlyHint: true, openWorldHint: false };
 
   server.registerTool(
@@ -47,13 +49,13 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
       annotations: readOnly,
     },
     async () => {
-      const [account, counts] = await Promise.all([
-        db.account.findUniqueOrThrow({
+      const { account, counts } = await scopedTo(async (tx) => ({
+        account: await tx.account.findUniqueOrThrow({
           where: { id: accountId },
           select: { displayName: true, aiMode: true, createdAt: true },
         }),
-        db.task.groupBy({ by: ["status"], where: { accountId }, _count: true }),
-      ]);
+        counts: await tx.task.groupBy({ by: ["status"], where: { accountId }, _count: true }),
+      }));
       return text({
         ...account,
         tasksByStatus: Object.fromEntries(counts.map((c) => [c.status, c._count])),
@@ -75,28 +77,30 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
       annotations: readOnly,
     },
     async ({ status: s, gameKey, project, limit }) => {
-      const tasks = await db.task.findMany({
-        where: {
-          accountId,
-          ...(s && { status: s }),
-          ...(gameKey && { gameKey }),
-          ...(project && { project }),
-        },
-        orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
-        take: limit,
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          gameKey: true,
-          project: true,
-          estimateMin: true,
-          priority: true,
-          dueAt: true,
-          detail: true,
-          createdBy: true,
-        },
-      });
+      const tasks = await scopedTo((tx) =>
+        tx.task.findMany({
+          where: {
+            accountId,
+            ...(s && { status: s }),
+            ...(gameKey && { gameKey }),
+            ...(project && { project }),
+          },
+          orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+          take: limit,
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            gameKey: true,
+            project: true,
+            estimateMin: true,
+            priority: true,
+            dueAt: true,
+            detail: true,
+            createdBy: true,
+          },
+        }),
+      );
       return text(
         tasks.map((t) => ({
           ...t,
@@ -120,12 +124,14 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
     },
     async ({ taskId, limit }) =>
       text(
-        await db.revision.findMany({
-          where: { accountId, entity: `task:${taskId}` },
-          orderBy: { createdAt: "desc" },
-          take: limit,
-          select: { actor: true, reason: true, before: true, after: true, createdAt: true },
-        }),
+        await scopedTo((tx) =>
+          tx.revision.findMany({
+            where: { accountId, entity: `task:${taskId}` },
+            orderBy: { createdAt: "desc" },
+            take: limit,
+            select: { actor: true, reason: true, before: true, after: true, createdAt: true },
+          }),
+        ),
       ),
   );
 
@@ -142,25 +148,27 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
       annotations: readOnly,
     },
     async ({ gameKey, limit }) => {
-      const rows = await db.progress.findMany({
-        where: { accountId, ...(gameKey && { node: { pack: { gameKey } } }) },
-        take: limit,
-        orderBy: { updatedAt: "desc" },
-        select: {
-          state: true,
-          counter: true,
-          target: true,
-          source: true,
-          updatedAt: true,
-          node: {
-            select: {
-              packRef: true,
-              title: true,
-              pack: { select: { gameKey: true, version: true } },
+      const rows = await scopedTo((tx) =>
+        tx.progress.findMany({
+          where: { accountId, ...(gameKey && { node: { pack: { gameKey } } }) },
+          take: limit,
+          orderBy: { updatedAt: "desc" },
+          select: {
+            state: true,
+            counter: true,
+            target: true,
+            source: true,
+            updatedAt: true,
+            node: {
+              select: {
+                packRef: true,
+                title: true,
+                pack: { select: { gameKey: true, version: true } },
+              },
             },
           },
-        },
-      });
+        }),
+      );
       return text(
         rows.map((r) => ({
           objective: r.node.packRef,
@@ -195,44 +203,45 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
         openWorldHint: false,
       },
     },
-    async ({ reason, tasks }) => {
-      const pending = await db.proposal.count({ where: { accountId, status: "PENDING" } });
-      if (pending >= MAX_PENDING_PROPOSALS) {
-        return fail(
-          `${pending} proposals are already waiting for review. Do not propose more until the player has reviewed them.`,
-        );
-      }
-      const open = await db.task.findMany({
-        where: { accountId, status: { in: ["TODO", "DOING", "BLOCKED"] } },
-        select: { title: true },
-      });
-      const have = new Set(open.map((t) => t.title.trim().toLowerCase()));
-      const fresh = tasks.filter((t) => !have.has(t.title.trim().toLowerCase()));
-      const skipped = tasks.length - fresh.length;
-      if (fresh.length === 0)
-        return text({
-          created: false,
-          skipped,
-          message: "Every task already exists as an open task.",
+    async ({ reason, tasks }) =>
+      scopedTo(async (tx) => {
+        const pending = await tx.proposal.count({ where: { accountId, status: "PENDING" } });
+        if (pending >= MAX_PENDING_PROPOSALS) {
+          return fail(
+            `${pending} proposals are already waiting for review. Do not propose more until the player has reviewed them.`,
+          );
+        }
+        const open = await tx.task.findMany({
+          where: { accountId, status: { in: ["TODO", "DOING", "BLOCKED"] } },
+          select: { title: true },
         });
+        const have = new Set(open.map((t) => t.title.trim().toLowerCase()));
+        const fresh = tasks.filter((t) => !have.has(t.title.trim().toLowerCase()));
+        const skipped = tasks.length - fresh.length;
+        if (fresh.length === 0)
+          return text({
+            created: false,
+            skipped,
+            message: "Every task already exists as an open task.",
+          });
 
-      const proposal = await db.proposal.create({
-        data: {
-          accountId,
-          aiRunId: runId,
-          autonomy: 0,
-          ops: { reason, changes: fresh.map((task) => ({ op: "create_task", task })) },
-        },
-        select: { id: true },
-      });
-      return text({
-        created: true,
-        proposalId: proposal.id,
-        tasks: fresh.length,
-        skipped,
-        status: "PENDING",
-      });
-    },
+        const proposal = await tx.proposal.create({
+          data: {
+            accountId,
+            aiRunId: runId,
+            autonomy: 0,
+            ops: { reason, changes: fresh.map((task) => ({ op: "create_task", task })) },
+          },
+          select: { id: true },
+        });
+        return text({
+          created: true,
+          proposalId: proposal.id,
+          tasks: fresh.length,
+          skipped,
+          status: "PENDING",
+        });
+      }),
   );
 
   server.registerTool(
@@ -248,17 +257,18 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
         openWorldHint: false,
       },
     },
-    async ({ taskId, body }) => {
-      const task = await db.task.findFirst({
-        where: { id: taskId, accountId },
-        select: { id: true },
-      });
-      if (!task) return fail("No task with that id.");
-      const c = await db.comment.create({
-        data: { accountId, taskId, author: "AI", aiRunId: runId, body },
-        select: { id: true },
-      });
-      return text({ commentId: c.id });
-    },
+    async ({ taskId, body }) =>
+      scopedTo(async (tx) => {
+        const task = await tx.task.findFirst({
+          where: { id: taskId, accountId },
+          select: { id: true },
+        });
+        if (!task) return fail("No task with that id.");
+        const c = await tx.comment.create({
+          data: { accountId, taskId, author: "AI", aiRunId: runId, body },
+          select: { id: true },
+        });
+        return text({ commentId: c.id });
+      }),
   );
 }

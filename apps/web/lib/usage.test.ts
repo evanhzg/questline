@@ -20,27 +20,30 @@ describe("usage input", () => {
 
 // These need a migrated Postgres: DATABASE_URL=... pnpm --filter @questline/web test
 describe.skipIf(!process.env.DATABASE_URL)("usage against Postgres", () => {
-  let db: Db;
+  let db: Db; // the app's connection
+  let admin: Db; // the owner's, for fixtures and checks
   let a = "";
   let b = "";
   const tag = `usage-${Date.now()}`;
   beforeAll(async () => {
     db = createDb();
-    a = (await db.account.create({ data: { steamId: `${tag}-a`, displayName: "A" } })).id;
-    b = (await db.account.create({ data: { steamId: `${tag}-b`, displayName: "B" } })).id;
-    await db.device.create({
+    admin = createDb(process.env.DATABASE_URL);
+    a = (await admin.account.create({ data: { steamId: `${tag}-a`, displayName: "A" } })).id;
+    b = (await admin.account.create({ data: { steamId: `${tag}-b`, displayName: "B" } })).id;
+    await admin.device.create({
       data: { accountId: a, kind: "DESKTOP_AGENT", tokenHash: hashToken("qld_a") },
     });
-    await db.device.create({
+    await admin.device.create({
       data: { accountId: b, kind: "AI_CLIENT", tokenHash: hashToken("qld_ai") },
     });
   });
   afterAll(async () => {
     const accountId = { in: [a, b] };
-    await db.usageReading.deleteMany({ where: { accountId } });
-    await db.device.deleteMany({ where: { accountId } });
-    await db.account.deleteMany({ where: { id: accountId } });
+    await admin.usageReading.deleteMany({ where: { accountId } });
+    await admin.device.deleteMany({ where: { accountId } });
+    await admin.account.deleteMany({ where: { id: accountId } });
     await db.$disconnect();
+    await admin.$disconnect();
   });
 
   it("finds the account only for a desktop-agent token", async () => {

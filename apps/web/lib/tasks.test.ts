@@ -24,23 +24,25 @@ describe("input validation", () => {
 
 // These need a migrated Postgres: DATABASE_URL=... pnpm --filter @questline/web test
 describe.skipIf(!process.env.DATABASE_URL)("tasks against Postgres", () => {
-  let db: Db;
+  let db: Db; // the app's connection
+  let admin: Db; // the owner's, for fixtures and checks
   let a: string;
   let b: string;
   const tag = `test-${Date.now()}`;
 
   beforeAll(async () => {
     db = createDb();
-    a = (await db.account.create({ data: { steamId: `${tag}-a`, displayName: "A" } })).id;
-    b = (await db.account.create({ data: { steamId: `${tag}-b`, displayName: "B" } })).id;
+    admin = createDb(process.env.DATABASE_URL);
+    a = (await admin.account.create({ data: { steamId: `${tag}-a`, displayName: "A" } })).id;
+    b = (await admin.account.create({ data: { steamId: `${tag}-b`, displayName: "B" } })).id;
   });
 
   afterAll(async () => {
     for (const id of [a, b]) {
-      await db.revision.deleteMany({ where: { accountId: id } });
-      await db.comment.deleteMany({ where: { accountId: id } });
-      await db.task.deleteMany({ where: { accountId: id } });
-      await db.account.delete({ where: { id } });
+      await admin.revision.deleteMany({ where: { accountId: id } });
+      await admin.comment.deleteMany({ where: { accountId: id } });
+      await admin.task.deleteMany({ where: { accountId: id } });
+      await admin.account.delete({ where: { id } });
     }
   });
 

@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { decideLogin, signSession, verifySteamAssertion } from "@questline/auth";
+import { signSession, verifySteamAssertion } from "@questline/auth";
 import { db } from "@/lib/db";
 import { env, ownerSteamId } from "@/lib/env";
+import { signInAccount } from "@/lib/login";
 import { SESSION_COOKIE } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -28,43 +28,12 @@ export async function GET(req: Request) {
   });
   if (!result.ok) return back("steam");
 
-  const prisma = db();
-  const existing = await prisma.account.findUnique({ where: { steamId: result.steamId } });
-  const inviteCode = cookie("ql_invite");
-  const invite = inviteCode
-    ? await prisma.invite.findFirst({
-        where: {
-          codeHash: createHash("sha256").update(inviteCode).digest("hex"),
-          usedAt: null,
-          expiresAt: { gt: new Date() },
-        },
-      })
-    : null;
-
-  const decision = decideLogin({
+  const accountId = await signInAccount(db(), {
     steamId: result.steamId,
     ownerSteamId: ownerSteamId(),
-    accountExists: !!existing,
-    inviteValid: !!invite,
+    inviteCode: cookie("ql_invite"),
   });
-  if (decision === "deny") return back("invite");
-
-  let accountId = existing?.id;
-  if (!accountId) {
-    const created = await prisma.$transaction(async (tx) => {
-      if (decision === "create-from-invite" && invite) {
-        await tx.invite.update({ where: { id: invite.id }, data: { usedAt: new Date() } });
-      }
-      return tx.account.create({
-        data: {
-          steamId: result.steamId,
-          displayName: `Player ${result.steamId.slice(-4)}`,
-          isOwner: decision === "create-owner",
-        },
-      });
-    });
-    accountId = created.id;
-  }
+  if (!accountId) return back("invite");
 
   const res = NextResponse.redirect(`${appUrl}/todo`);
   res.cookies.set(SESSION_COOKIE, signSession(accountId, env("SESSION_SECRET")), {

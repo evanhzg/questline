@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Db, Prisma } from "@questline/db";
+import { asAccount, type Db, type Prisma } from "@questline/db";
 
 /** Fields a person may set. Everything is scoped by account; a task id from another account behaves as missing. */
 export const taskFields = z.object({
@@ -27,17 +27,19 @@ const toData = (input: UpdateTaskInput) => {
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 
 export const listTasks = (db: Db, accountId: string, status?: string) =>
-  db.task.findMany({
-    where: { accountId, ...(status ? { status: status as never } : {}) },
-    orderBy: [{ status: "asc" }, { priority: "desc" }, { createdAt: "desc" }],
-  });
+  asAccount(db, accountId, (tx) =>
+    tx.task.findMany({
+      where: { accountId, ...(status ? { status: status as never } : {}) },
+      orderBy: [{ status: "asc" }, { priority: "desc" }, { createdAt: "desc" }],
+    }),
+  );
 
 export async function createTask(
   db: Db,
   accountId: string,
   input: z.infer<typeof createTaskInput>,
 ) {
-  return db.$transaction(async (tx) => {
+  return asAccount(db, accountId, async (tx) => {
     const task = await tx.task.create({
       data: { accountId, createdBy: "USER", ...toData(input) } as never,
     });
@@ -56,7 +58,7 @@ export async function createTask(
 }
 
 export async function updateTask(db: Db, accountId: string, id: string, input: UpdateTaskInput) {
-  return db.$transaction(async (tx) => {
+  return asAccount(db, accountId, async (tx) => {
     const before = await tx.task.findFirst({ where: { id, accountId } });
     if (!before) return null;
     const after = await tx.task.update({ where: { id }, data: toData(input) });
@@ -76,7 +78,7 @@ export async function updateTask(db: Db, accountId: string, id: string, input: U
 }
 
 export async function deleteTask(db: Db, accountId: string, id: string) {
-  return db.$transaction(async (tx) => {
+  return asAccount(db, accountId, async (tx) => {
     const before = await tx.task.findFirst({ where: { id, accountId } });
     if (!before) return false;
     await tx.task.delete({ where: { id } });
@@ -95,18 +97,27 @@ export async function deleteTask(db: Db, accountId: string, id: string) {
 }
 
 export async function listComments(db: Db, accountId: string, taskId: string) {
-  return db.comment.findMany({ where: { accountId, taskId }, orderBy: { createdAt: "asc" } });
+  return asAccount(db, accountId, (tx) =>
+    tx.comment.findMany({ where: { accountId, taskId }, orderBy: { createdAt: "asc" } }),
+  );
 }
 
 export async function addComment(db: Db, accountId: string, taskId: string, body: string) {
-  const task = await db.task.findFirst({ where: { id: taskId, accountId }, select: { id: true } });
-  if (!task) return null;
-  return db.comment.create({ data: { accountId, taskId, author: "USER", body } });
+  return asAccount(db, accountId, async (tx) => {
+    const task = await tx.task.findFirst({
+      where: { id: taskId, accountId },
+      select: { id: true },
+    });
+    if (!task) return null;
+    return tx.comment.create({ data: { accountId, taskId, author: "USER", body } });
+  });
 }
 
 export const listHistory = (db: Db, accountId: string, taskId: string) =>
-  db.revision.findMany({
-    where: { accountId, entity: `task:${taskId}` },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  });
+  asAccount(db, accountId, (tx) =>
+    tx.revision.findMany({
+      where: { accountId, entity: `task:${taskId}` },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
+  );

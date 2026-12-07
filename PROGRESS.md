@@ -8,7 +8,7 @@ Rule: heavy work early in a fresh week; no heavy task above 70% of the 5-hour wi
 | #    | Task                                                                                                                             | Model      | Effort | Status                                                                                                                                                                         | Week % before / after |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
 | 0.1  | Monorepo (pnpm, Turborepo), lint, CI, secret scan                                                                                | Haiku 5.5  | low    | done (PR #2)                                                                                                                                                                   |                       |
-| 0.2  | Prisma schema: users, invites, games, packs, objectives, tasks, events, sessions, plans, `ai_run`; every table scoped by account | Sonnet 5.5 | medium | done (PR #2); migration now applied on a real Postgres; RLS policies and seed data still to do                                                                                 |                       |
+| 0.2  | Prisma schema: users, invites, games, packs, objectives, tasks, events, sessions, plans, `ai_run`; every table scoped by account | Sonnet 5.5 | medium | done (PR #2); RLS policies and seed data added (0.2.1), tested locally. Not yet applied on the VPS                                                                             | 63 / 64 (0.2.1)       |
 | 0.3  | Sign-in linked to the hub's Steam login                                                                                          | Sonnet 5.5 | medium | done (this PR): Steam OpenID check, session tokens, invite-only rules. Callback route and account creation added in 0.4                                                        |                       |
 | 0.4  | TODO table: inline edit, comments, history                                                                                       | Sonnet 5.5 | medium | done (this PR): web app with Steam callback, task API, inline edit, comments, history, live updates                                                                            |                       |
 | 0.5  | Live updates over Socket.IO                                                                                                      | Sonnet 5.5 | medium | done (PR #4); Redis adapter for several processes not wired yet                                                                                                                |                       |
@@ -29,7 +29,7 @@ Finishing task 0.N gives version 0.N.0 (see `CHANGELOG.md`). A small change or d
 
 ## This week (before Wednesday 5pm)
 
-Sonnet 5.5 or Haiku 5.5 only. 0.9 and 0.11 (Opus) wait for the reset. RLS policies and seed data from 0.2 are still open.
+Sonnet 5.5 or Haiku 5.5 only. 0.9 and 0.11 (Opus) wait for the reset. RLS from 0.2.1 still has to be applied on the VPS (`deploy/README.md`).
 
 ## Done
 
