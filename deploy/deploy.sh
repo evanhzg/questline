@@ -25,4 +25,4 @@ systemctl enable questline-web questline-mcp
 systemctl restart questline-web questline-mcp
 sleep 3
 systemctl is-active questline-web questline-mcp
-curl -fsS "http://127.0.0.1:${MCP_PORT:-3200}/healthz" && echo
+curl -fsS "http://127.0.0.1:${MCP_PORT:-3801}/healthz" && echo

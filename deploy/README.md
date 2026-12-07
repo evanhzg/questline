@@ -1,6 +1,6 @@
 # Deploying Questline on a VPS
 
-Files for task 0.10. They assume a plain Debian 13 or Ubuntu 24.04 server with nothing else on ports 80 and 443. A game-panel image is not a good base: it usually takes those ports for itself.
+Files for task 0.10. They assume Debian 13 or Ubuntu 24.04. The server may already host other sites: Questline adds its own nginx file and uses ports 3800 and 3801. Check that both are free first (`ss -tln`).
 
 Not run on a real server yet. What was checked: the units' start command, nginx routing and rate limits against the real services, the shell scripts with `shellcheck`. Run it once and fix what the first real run shows.
 
@@ -8,8 +8,8 @@ Not run on a real server yet. What was checked: the units' start command, nginx 
 
 | Part                      | How                     | Listens on                                   |
 | ------------------------- | ----------------------- | -------------------------------------------- |
-| Web app and live updates  | `questline-web.service` | `127.0.0.1:3000`                             |
-| MCP server for AI clients | `questline-mcp.service` | `127.0.0.1:3200`                             |
+| Web app and live updates  | `questline-web.service` | `127.0.0.1:3800`                             |
+| MCP server for AI clients | `questline-mcp.service` | `127.0.0.1:3801`                             |
 | nginx                     | system package          | public 80 and 443, forwards to the two above |
 | PostgreSQL                | system package          | local only                                   |
 
@@ -17,27 +17,18 @@ Only nginx is reachable from outside. Sign-in and `/mcp` have request limits in 
 
 ## First time
 
-1. **Keep SSH reachable.** Before any firewall change, confirm you can log in, and note the SSH port (`sudo ss -tlnp | grep sshd`).
-2. **Point a domain at the server** (an `A` record). Steam sign-in and TLS need a real name.
-3. **Get the code.** As root: `git clone <your repo URL> /opt/questline`, then `chown -R questline:questline /opt/questline` after step 4 creates the user. (The repo is private: use a deploy key or a token, and keep it out of the repo.)
-4. **Run `bash /opt/questline/deploy/bootstrap.sh`.** It installs nginx, PostgreSQL, Node 22 and pnpm, creates the `questline` user, the database and `/etc/questline/questline.env` with a generated database password and session secret.
-5. **Edit `/etc/questline/questline.env`.** Set `OWNER_STEAM_ID` (your 17-digit Steam ID) and `APP_URL` (`https://your.domain`).
-6. **Install the nginx file.**
+1. **Point a domain at the server** (an `A` record). Steam sign-in and TLS need a real name.
+2. **Get the code.** As root: `git clone <your repo URL> /opt/questline`, then `chown -R questline:questline /opt/questline` after step 3 creates the user. (The repo is private: use a deploy key or a token, and keep it out of the repo.)
+3. **Run `bash /opt/questline/deploy/bootstrap.sh`.** It installs whatever is missing of nginx, PostgreSQL, Node 22 and pnpm, creates the `questline` user, the database and `/etc/questline/questline.env` with a generated database password and session secret.
+4. **Edit `/etc/questline/questline.env`.** Set `OWNER_STEAM_ID` (your 17-digit Steam ID) and `APP_URL` (`https://your.domain`).
+5. **Install the nginx file.**
    ```bash
    sed 's/questline.example.com/your.domain/' /opt/questline/deploy/nginx/questline.conf > /etc/nginx/sites-available/questline
    ln -s /etc/nginx/sites-available/questline /etc/nginx/sites-enabled/questline
-   rm -f /etc/nginx/sites-enabled/default
    nginx -t && systemctl reload nginx
    ```
-7. **Firewall.** Allow SSH first, then web, then turn it on. Use your real SSH port if it is not 22.
-   ```bash
-   ufw allow 22/tcp
-   ufw allow 80/tcp
-   ufw allow 443/tcp
-   ufw enable
-   ```
-8. **TLS.** `certbot --nginx -d your.domain`. It adds the HTTPS block and the redirect.
-9. **Deploy.** `bash /opt/questline/deploy/deploy.sh`. It installs, migrates the database, builds and starts both services.
+6. **TLS.** `certbot --nginx -d your.domain`. It adds the HTTPS block and the redirect.
+7. **Deploy.** `bash /opt/questline/deploy/deploy.sh`. It installs, migrates the database, builds and starts both services.
 
 ## Every update
 
@@ -46,7 +37,7 @@ Only nginx is reachable from outside. Sign-in and `/mcp` have request limits in 
 ## Check it works
 
 - `systemctl status questline-web questline-mcp`
-- `curl -fsS http://127.0.0.1:3200/healthz` (use your `MCP_PORT` if you changed it) prints `{"ok":true}`
+- `curl -fsS http://127.0.0.1:3801/healthz` (use your `MCP_PORT` if you changed it) prints `{"ok":true}`
 - `https://your.domain/login` opens the sign-in page.
 - Logs: `journalctl -u questline-web -f` and `journalctl -u questline-mcp -f`
 

@@ -7,7 +7,7 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y ca-certificates curl gnupg git openssl nginx postgresql certbot python3-certbot-nginx
+apt-get install -y --no-upgrade ca-certificates curl gnupg git openssl nginx postgresql certbot python3-certbot-nginx
 
 # Node 22 from NodeSource (the distro package may be older). Skipped if Node 22 is already there.
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" != "22" ]; then
@@ -33,9 +33,9 @@ DATABASE_URL=postgresql://questline:${DB_PASS}@127.0.0.1:5432/questline
 SESSION_SECRET=$(openssl rand -hex 32)
 OWNER_STEAM_ID=
 APP_URL=https://questline.example.com
-PORT=3000
+PORT=3800
 HOST=127.0.0.1
-MCP_PORT=3200
+MCP_PORT=3801
 MCP_HOST=127.0.0.1
 ENV
   fi
