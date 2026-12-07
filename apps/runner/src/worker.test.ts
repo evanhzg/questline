@@ -11,7 +11,8 @@ import {
   type RateLimits,
 } from "./provider";
 import type { QueuedRun, RunPatch, Store } from "./store";
-import { MAX_ATTEMPTS, agyPaths, prepareWorkdir, tick, type WorkerDeps } from "./worker";
+import { agyPaths, localExecutor, prepareWorkdir } from "./exec";
+import { MAX_ATTEMPTS, tick, type WorkerDeps } from "./worker";
 
 const now = new Date(2026, 11, 7, 18, 0);
 const H = 3_600_000;
@@ -92,12 +93,13 @@ beforeEach(async () => {
 });
 afterEach(() => rm(workdir, { recursive: true, force: true }));
 
-const setup = (reading: UsageSnapshot | null, claude: Provider) => {
+const geminiDir = () => join(workdir, "agy-home", ".gemini");
+const setup = (reading: UsageSnapshot | null, claude: Provider, gemini: Provider | null = null) => {
   const mem = memoryStore(reading);
   const deps: WorkerDeps = {
     store: mem.store,
-    providers: { claude, gemini: null },
-    workdir,
+    executor: localExecutor({ providers: { claude, gemini }, workdir, geminiDir: geminiDir() }),
+    geminiAvailable: gemini !== null,
     mcp: { url: "http://127.0.0.1:3801/mcp", token: "qlt_secret" },
     now: () => now,
   };
@@ -205,12 +207,9 @@ describe("tick", () => {
 
 describe("tick with Gemini first", () => {
   const geminiSetup = (gemini: Provider, claude: Provider = async () => okResult()) => {
-    const s = setup(fresh, claude);
-    const paths = agyPaths(join(workdir, "agy-home", ".gemini"));
-    s.deps.providers.gemini = gemini;
+    const s = setup(fresh, claude, gemini);
     s.deps.preferGemini = true;
-    s.deps.geminiDir = join(workdir, "agy-home", ".gemini");
-    return { ...s, paths };
+    return { ...s, paths: agyPaths(geminiDir()) };
   };
   const read = async (p: string) => JSON.parse(await readFile(p, "utf8"));
   const put = async (p: string, text: string) => {

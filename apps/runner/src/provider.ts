@@ -16,6 +16,7 @@ export interface ProviderRequest {
   maxBudgetUsd: number;
   timeoutMs: number;
   cwd: string;
+  signal?: AbortSignal;
 }
 
 /** Both Pro windows as a run reports them, in percent. */
@@ -96,7 +97,14 @@ export function childEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
 export function runProcess(
   bin: string,
   args: string[],
-  opts: { cwd: string; env: NodeJS.ProcessEnv; stdin?: string; timeoutMs: number },
+  opts: {
+    cwd: string;
+    env: NodeJS.ProcessEnv;
+    stdin?: string;
+    timeoutMs: number;
+    /** Stops the process early, for example when the runner that asked for it goes away. */
+    signal?: AbortSignal;
+  },
   onLine: (line: string, stop: (reason: string) => void) => void,
 ): Promise<{ code: number | null; stderr: string; stopped: string | null; durationMs: number }> {
   const started = Date.now();
@@ -119,6 +127,8 @@ export function runProcess(
       () => stop(`timed out after ${opts.timeoutMs / 1000} s`),
       opts.timeoutMs,
     );
+    if (opts.signal?.aborted) stop("cancelled");
+    opts.signal?.addEventListener("abort", () => stop("cancelled"), { once: true });
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk: string) => {
       buf += chunk;

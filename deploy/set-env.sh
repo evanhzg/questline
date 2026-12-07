@@ -25,6 +25,9 @@ case "$KEY" in
     [ -f "/usr/share/zoneinfo/$VALUE" ] || die "unknown time zone \"$VALUE\". Examples: Europe/London, Europe/Paris." ;;
   RUNNER_AGY_BIN)
     [ -x "$VALUE" ] || die "$VALUE is not an installed program. See deploy/README.md, Gemini, step 1." ;;
+  RUNNER_EXECUTOR)
+    [ -z "$VALUE" ] || [[ $VALUE =~ ^/run/questline-ai/[a-z.-]+\.sock$ ]] ||
+      die "RUNNER_EXECUTOR is the AI executor's socket (deploy/ai-user.sh sets it), or empty." ;;
   RUNNER_PREFER)
     [[ $VALUE =~ ^(gemini|claude)$ ]] || die "RUNNER_PREFER is gemini (the default) or claude." ;;
   RUNNER_MCP_TOKEN)

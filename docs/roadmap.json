@@ -53,7 +53,7 @@
           "id": "0.6",
           "title": "MCP server for an AI client",
           "status": "done",
-          "note": "Reads and proposals; tokens only, no Claude-app sign-in yet"
+          "note": "Reads and proposals with tokens; the Claude-app connector moved to P5 (review decision)"
         },
         {
           "kind": "step",
@@ -87,7 +87,7 @@
           "kind": "line",
           "level": "minor",
           "label": "Online: open it from your phone and PC",
-          "state": "pending"
+          "state": "reached"
         },
         {
           "kind": "step",
@@ -100,7 +100,7 @@
           "kind": "line",
           "level": "major",
           "label": "a task edited on your phone shows live on the PC, and a test AI run lands in the ledger",
-          "state": "pending"
+          "state": "reached"
         }
       ]
     },
@@ -141,6 +141,13 @@
         {
           "kind": "step",
           "id": "1.5",
+          "title": "Proposals screen: accept or reject what the AI suggests",
+          "status": "planned",
+          "note": "Phase 0 review: the strategist needs it"
+        },
+        {
+          "kind": "step",
+          "id": "1.6",
           "title": "Camo strategist (weekly AI plan)",
           "status": "planned",
           "note": ""
@@ -340,6 +347,13 @@
           "title": "Friends' own AI (their plan on their PC, or their API key)",
           "status": "planned",
           "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.6",
+          "title": "Questline in the Claude app: MCP connector with OAuth sign-in",
+          "status": "planned",
+          "note": "Moved from P0 by the Phase 0 review"
         },
         {
           "kind": "line",

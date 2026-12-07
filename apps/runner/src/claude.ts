@@ -163,7 +163,13 @@ export function claudeProvider(bin = "claude"): Provider {
     const run = await runProcess(
       bin,
       claudeArgs(req),
-      { cwd: req.cwd, env: childEnv(), stdin: req.prompt, timeoutMs: req.timeoutMs },
+      {
+        cwd: req.cwd,
+        env: childEnv(),
+        stdin: req.prompt,
+        timeoutMs: req.timeoutMs,
+        signal: req.signal,
+      },
       (line, stop) => {
         stream.line(line);
         if (stream.abort) stop(stream.abort);

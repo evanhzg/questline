@@ -5,6 +5,15 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.11.1
+
+The owner's decisions on the Phase 0 review. The phone test passed, so Phase 0 is complete.
+
+- **AI executor.** `claude` and `agy` now run in their own service, `questline-ai.service`, as the new `questline-ai` user. That user has no env file and cannot read `/etc/questline`, so the AI can no longer reach a database password, even through a tool that slips past the lock-downs. The runner keeps the database and sends one job at a time over `/run/questline-ai/executor.sock`, which only the two users can open. If the runner goes away mid-run, the executor stops the AI. `deploy/ai-user.sh` creates the user and moves the CLIs, their versions and their sign-ins, so nothing is signed in again; `--undo` puts them back. Without `RUNNER_EXECUTOR`, the runner still runs the AI itself, as in development.
+- **Off-site backups.** `deploy/pull-backups.sh <ssh-host>`, run on your PC, fetches new nightly dumps over SSH, checks each one and keeps 60 days. `deploy/README.md` has a "Backups" section with a daily Windows task.
+- **Plan and roadmap.** Phase 1 gains 1.5, a proposals screen to accept or reject what the AI suggests, before the camo strategist (now 1.6). The Claude-app connector moves to Phase 5 (5.6). Phase 0's milestones are reached.
+- `deploy/README.md`: the AI runner and Gemini steps use `questline-ai`, and a new "Move to the AI user" section covers the existing install.
+
 ## 0.11.0
 
 Phase 0 review, in `docs/reviews/phase-0.md`. Done before the reset, on the owner's call.

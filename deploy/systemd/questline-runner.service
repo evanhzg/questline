@@ -1,6 +1,6 @@
 [Unit]
 Description=Questline AI runner
-After=network-online.target postgresql.service questline-mcp.service
+After=network-online.target postgresql.service questline-mcp.service questline-ai.service
 Wants=network-online.target
 
 [Service]
@@ -9,7 +9,7 @@ Group=questline
 WorkingDirectory=/opt/questline/apps/runner
 EnvironmentFile=/etc/questline/questline.env
 Environment=NODE_ENV=production
-# claude and agy are installed and signed in for this user, under its home.
+# claude and agy run in the AI executor (questline-ai.service) once deploy/ai-user.sh has run.
 Environment=HOME=/var/lib/questline
 Environment=PATH=/var/lib/questline/.local/bin:/usr/local/bin:/usr/bin:/bin
 # Claude Code stays on the version that was tested. Upgrade by hand, then re-test.

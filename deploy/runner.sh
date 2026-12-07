@@ -12,6 +12,6 @@ set -a
 set +a
 cd /opt/questline/apps/runner
 exec sudo -u questline -H \
-  --preserve-env=DATABASE_URL,APP_DATABASE_URL,OWNER_STEAM_ID,RUNNER_MCP_TOKEN,RUNNER_MCP_URL,RUNNER_AGY_BIN,RUNNER_AGY_MODEL,RUNNER_PREFER,MCP_PORT,TZ \
+  --preserve-env=DATABASE_URL,APP_DATABASE_URL,OWNER_STEAM_ID,RUNNER_MCP_TOKEN,RUNNER_MCP_URL,RUNNER_AGY_BIN,RUNNER_AGY_MODEL,RUNNER_PREFER,RUNNER_EXECUTOR,MCP_PORT,TZ \
   env PATH=/var/lib/questline/.local/bin:/usr/local/bin:/usr/bin:/bin DISABLE_AUTOUPDATER=1 \
   node --import tsx src/cli.ts "$@"
