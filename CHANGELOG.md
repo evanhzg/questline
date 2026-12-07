@@ -7,6 +7,10 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 1.1.1
+
+Fix: a deploy could serve the previous web build. Turbo keyed the web build on the web app's own files only, but the site also builds from the root `package.json` (the release version, since 0.11.2) and `docs/roadmap.json` (the progress page, since 0.11.3). So after 1.1.0 the build replayed from the cache: the footer still said 0.11.3, and the progress page still showed 1.1 as planned. The web build and tests now include those files. The MW4 pack itself loaded fine.
+
 ## 1.1.0
 
 MW4 knowledge pack, the first step of Phase 1, started before the reset on the owner's call.
