@@ -5,6 +5,10 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.8.2
+
+Deploy files fit a shared server: web on port 3800 and MCP on 3801, no firewall or default-site steps, `bootstrap.sh` does not upgrade installed packages, and the nginx upgrade map has its own name.
+
 ## 0.8.1
 
 Deploy: `deploy.sh` health check follows `MCP_PORT`, so the app can run on other ports on a shared server.
