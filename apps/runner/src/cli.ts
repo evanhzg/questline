@@ -31,6 +31,9 @@ function deps(db: Db, accountId: string): WorkerDeps {
         ? agyProvider(env.RUNNER_AGY_BIN, env.RUNNER_AGY_MODEL || undefined)
         : null,
     },
+    // With agy set up, Gemini runs first to keep Claude usage; RUNNER_PREFER=claude restores the plan's table.
+    preferGemini: !!env.RUNNER_AGY_BIN && env.RUNNER_PREFER !== "claude",
+    geminiModel: env.RUNNER_AGY_MODEL || undefined,
     workdir: env.RUNNER_WORKDIR || join(homedir(), "runner-workspace"),
     mcp: token
       ? { url: env.RUNNER_MCP_URL || `http://127.0.0.1:${env.MCP_PORT || 3200}/mcp`, token }
@@ -43,7 +46,14 @@ async function worker(db: Db, accountId: string, loop: boolean) {
   const d = deps(db, accountId);
   await prepareWorkdir(d.workdir);
   if (!d.mcp) log("RUNNER_MCP_TOKEN is not set: jobs that read Questline will fail");
-  if (!d.providers.gemini) log("RUNNER_AGY_BIN is not set: Gemini routes fall back to rules");
+  if (!d.providers.gemini)
+    log("RUNNER_AGY_BIN is not set: Claude only; Gemini routes fall back to rules");
+  else
+    log(
+      d.preferGemini
+        ? "Gemini first, Claude when Gemini is set aside"
+        : "Claude first (RUNNER_PREFER=claude)",
+    );
   // `once` can run beside the service, so only the service clears runs a stopped runner left behind.
   if (!loop) return void (await tick(d));
   const interrupted = await d.store.failInterrupted(new Date());
@@ -148,7 +158,7 @@ async function status(db: Db, accountId: string) {
   console.log(`\nLast runs:`);
   for (const r of recent) {
     console.log(
-      `  ${r.id}  ${r.job}  ${r.outcome}  ${r.model} ${r.effort}  ${fmt(r.finishedAt)}  ` +
+      `  ${r.id}  ${r.job}  ${r.outcome}  ${r.provider} ${r.model} ${r.effort}  ${fmt(r.finishedAt)}  ` +
         `week ${num(r.weekPctBefore)} → ${num(r.weekPctAfter)}  $${r.costUsdEstimate?.toFixed(4) ?? "?"}` +
         (r.error ? `\n      ${r.error}` : ""),
     );

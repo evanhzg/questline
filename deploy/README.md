@@ -11,6 +11,7 @@ Every command below runs **as root on the server**, exactly as written. The only
 | A new server with no Questline yet                | [First time](#first-time)                     |
 | Questline is running and there is new code        | [Every update](#every-update)                 |
 | Questline is running; turn on the AI runner, once | [AI runner](#ai-runner)                       |
+| The AI runner works; add Gemini to spare Claude   | [Gemini](#gemini)                             |
 | The site shows something else, or a step failed   | [Something went wrong](#something-went-wrong) |
 
 If Questline already opens in your browser, the server is set up: **do not run the First time steps again**. Go to Every update.
@@ -114,7 +115,43 @@ Before you start: Questline is running, you have signed in once in the browser, 
 
 Jobs that use Opus, or that are estimated above 3% of your week, wait for your OK. `runner.sh status` lists them, `runner.sh approve <runId>` lets one go, and `runner.sh cancel <runId>` drops it.
 
-Gemini (`agy`) is optional for now: no current job uses it. Later, install and sign it in for `questline` the same way, then: `bash /opt/questline/deploy/set-env.sh RUNNER_AGY_BIN /var/lib/questline/.local/bin/agy`.
+## Gemini
+
+With Gemini set up, **every job runs on Gemini first**, on your Google AI Pro plan, so your Claude usage stays yours. Claude takes over only when a Gemini run fails. Gemini is then set aside for 6 hours if `agy` is not signed in, 1 hour if its quota ran out, or 15 minutes for any other error. Meanwhile the run, and any job that follows, goes to Claude under the usual quota rules. `runner.sh status` shows which provider ran each job.
+
+Before you start: the [AI runner](#ai-runner) works (its test job ended `OK`), and `agy` is installed for root (`/root/.local/bin/agy --version` prints a version).
+
+1. **Install `agy` for `questline`.** It is a single program, so copy root's:
+   ```bash
+   install -o questline -g questline -m 0755 /root/.local/bin/agy /var/lib/questline/.local/bin/agy
+   sudo -u questline -H /var/lib/questline/.local/bin/agy --version
+   ```
+   The second command prints the version. `agy` updates itself from then on.
+2. **Sign it in with the Google account that has AI Pro.** It prints a Google link: open it in your PC's browser, sign in, copy the code the page shows, paste it into the terminal and press Enter. You have 60 seconds after the link appears; if it times out, run the command again.
+   ```bash
+   sudo -u questline -H /var/lib/questline/.local/bin/agy usage
+   ```
+   Run the same command once more. It must now list your Gemini quota, with no link.
+3. **Tell the runner where `agy` is:**
+   ```bash
+   bash /opt/questline/deploy/set-env.sh RUNNER_AGY_BIN /var/lib/questline/.local/bin/agy
+   ```
+4. **Restart the runner** and check that it picked Gemini:
+   ```bash
+   systemctl restart questline-runner
+   journalctl -u questline-runner -n 5 --no-pager
+   ```
+   The log says `Gemini first, Claude when Gemini is set aside`.
+5. **Test it.** Queue the test job, wait 30 seconds, then look:
+   ```bash
+   bash /opt/questline/deploy/runner.sh enqueue ping
+   bash /opt/questline/deploy/runner.sh status
+   ```
+   Under "Last runs", `ping` shows `OK gemini`. If it shows `claude` instead, its note under "Queue", or `journalctl -u questline-runner -n 20 --no-pager`, says why Gemini was set aside. The usual cause is step 2.
+
+To put Claude first again: `bash /opt/questline/deploy/set-env.sh RUNNER_PREFER claude`, then `systemctl restart questline-runner`. Set it back to `gemini` the same way.
+
+On Gemini, jobs still follow two rules: the master walkthrough asks for your OK first, and heavy jobs run at night. Opus jobs do not ask on Gemini, since they do not use your Claude plan.
 
 ## Check it works
 

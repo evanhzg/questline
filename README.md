@@ -91,6 +91,8 @@ pnpm --filter @questline/runner runner status         # mode, usage, queue, last
 
 `approve <runId>` lets a job that waits for your OK go ahead, and `cancel <runId>` drops it. On the VPS, use `deploy/runner.sh` (see `deploy/README.md`).
 
+With `RUNNER_AGY_BIN` pointing at a signed-in `agy`, every job runs on Gemini first, to keep Claude usage. Claude runs a job only while Gemini is set aside after a failure. `RUNNER_PREFER=claude` puts Claude first again.
+
 Tests that touch the database run when `DATABASE_URL` points at a migrated Postgres.
 
 The database package expects a PostgreSQL URL in `DATABASE_URL`. A local default is set in `packages/db/prisma.config.ts`.

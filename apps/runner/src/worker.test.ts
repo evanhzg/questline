@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -200,5 +200,68 @@ describe("tick", () => {
       outcome: "FAILED",
       error: expect.stringContaining("RUNNER_MCP_TOKEN"),
     });
+  });
+});
+
+describe("tick with Gemini first", () => {
+  const geminiSetup = (gemini: Provider, claude: Provider = async () => okResult()) => {
+    const s = setup(fresh, claude);
+    const agyMcpConfig = join(workdir, "agy-home", ".gemini", "config", "mcp_config.json");
+    s.deps.providers.gemini = gemini;
+    s.deps.preferGemini = true;
+    s.deps.agyMcpConfig = agyMcpConfig;
+    return { ...s, agyMcpConfig };
+  };
+
+  it("runs on Gemini with the house rules, tags MCP calls in agy's config, then removes the entry", async () => {
+    let seen: { req: ProviderRequest; config: any; mode: number } | null = null;
+    const { deps, add, agyMcpConfig } = geminiSetup(async (req) => {
+      seen = {
+        req,
+        config: JSON.parse(await readFile(agyMcpConfig, "utf8")),
+        mode: (await stat(agyMcpConfig)).mode & 0o777,
+      };
+      return { ...okResult(), limits: null };
+    });
+    // The owner's own agy servers survive.
+    await mkdir(join(agyMcpConfig, ".."), { recursive: true });
+    await writeFile(agyMcpConfig, JSON.stringify({ mcpServers: { mine: { serverUrl: "x" } } }));
+
+    const run = add("ping");
+    expect(await tick(deps)).toBe("ran");
+    expect(seen!.req).toMatchObject({ model: null, effort: "low", mcpConfigPath: null });
+    expect(seen!.req.prompt).toMatch(/^# Questline agent/);
+    expect(seen!.req.prompt).toContain("get_profile");
+    expect(seen!.mode).toBe(0o600);
+    expect(seen!.config.mcpServers.mine).toEqual({ serverUrl: "x" });
+    expect(seen!.config.mcpServers.questline).toEqual({
+      disabled: false,
+      serverUrl: "http://127.0.0.1:3801/mcp",
+      headers: { Authorization: "Bearer qlt_secret", "X-Questline-Run": run.id },
+    });
+    expect(JSON.parse(await readFile(agyMcpConfig, "utf8"))).toEqual({
+      mcpServers: { mine: { serverUrl: "x" } },
+    });
+    expect(run).toMatchObject({ outcome: "OK", provider: "gemini", model: "agy-default" });
+  });
+
+  it("sets Gemini aside after a failure and sends the run to Claude", async () => {
+    let claudeCalls = 0;
+    const { deps, add } = geminiSetup(
+      async () => ({ ...emptyResult("authentication failed or timed out"), failure: "auth" }),
+      async () => {
+        claudeCalls++;
+        return okResult();
+      },
+    );
+    const run = add("ping");
+    await tick(deps);
+    expect(run).toMatchObject({ outcome: "QUEUED", provider: "gemini", attempts: 1 });
+    expect(run.note).toContain("not signed in");
+    expect(deps.state!.geminiPausedUntil).toEqual(new Date(now.getTime() + 6 * H));
+
+    await tick(deps);
+    expect(claudeCalls).toBe(1);
+    expect(run).toMatchObject({ outcome: "OK", provider: "claude", attempts: 2 });
   });
 });

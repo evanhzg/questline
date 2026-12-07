@@ -161,10 +161,20 @@ describe("childEnv", () => {
   });
 });
 
+// The not-signed-in result, as agy 1.5.24 printed it on the VPS.
+const AUTH_FAIL =
+  '{"conversation_id":"","status":"ERROR","response":"","error":"authentication failed or timed out","duration_seconds":0,"num_turns":0,"usage":{"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":0},"finished_reason":"error"}';
+
 describe("parseAgyOutput", () => {
-  it("finds the JSON object in terminal output", () => {
-    const raw = '\x1b[2K\x1b[1Gthinking…\r\n{"result":"hello",\r\n "session_id":"c1"}\r\n';
-    expect(parseAgyOutput(raw)).toEqual({ result: "hello", session_id: "c1" });
-    expect(parseAgyOutput("plain text only")).toBeNull();
+  it("takes the last JSON line as the result and reads the AGY_ERROR line", () => {
+    const raw =
+      "\x1b[2KWaiting for authentication (timeout 60s)...\r\n" +
+      'AGY_ERROR: {"status":"RESOURCE_EXHAUSTED","code":429}\r\n' +
+      AUTH_FAIL +
+      "\r\n";
+    const { result, agyError } = parseAgyOutput(raw);
+    expect(result).toMatchObject({ status: "ERROR", error: "authentication failed or timed out" });
+    expect(agyError).toEqual({ status: "RESOURCE_EXHAUSTED", code: 429 });
+    expect(parseAgyOutput("plain text only")).toEqual({ result: null, agyError: null });
   });
 });

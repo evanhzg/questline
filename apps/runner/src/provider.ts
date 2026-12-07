@@ -44,6 +44,8 @@ export interface ProviderResult {
   limits: RateLimits | null;
   rateLimited: boolean;
   error: string | null;
+  /** Why a Gemini run failed: not signed in, out of quota, or anything else. Null for Claude. */
+  failure: "auth" | "quota" | "other" | null;
 }
 
 export type Provider = (req: ProviderRequest) => Promise<ProviderResult>;
@@ -64,6 +66,7 @@ export const emptyResult = (error: string | null = null): ProviderResult => ({
   limits: null,
   rateLimited: false,
   error,
+  failure: null,
 });
 
 /**

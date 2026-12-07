@@ -2,7 +2,7 @@
  * Quota governor (docs/PLAN.md, "Quota governor" and "Working within your Pro plan").
  * Pure functions: the runner and the web budget widget feed them the latest usage reading and the ledger.
  */
-import { MODELS, WEEK_SHARE_PCT, shareOf, type JobRoute, type Route } from "./routing";
+import { MODELS, WEEK_SHARE_PCT, shareOf, type Effort, type JobRoute, type Route } from "./routing";
 
 export type Mode = "normal" | "lean" | "paused";
 
@@ -134,9 +134,20 @@ export interface DecideInput {
   spentPct: { interactive: number; scheduled: number };
   /** Measured share of the week one run of this job costs, or null until there are measurements. */
   estimatePct: number | null;
-  /** agy is set up on this runner. Without it, Gemini routes fall back to rules. */
+  /** agy is set up on this runner and not paused. Without it, Gemini routes fall back to rules. */
   geminiAvailable: boolean;
+  /**
+   * The owner's choice (0.9.1): when Gemini is available, every job runs on it first, to keep Claude
+   * usage for the owner. Claude then serves only when Gemini is paused, through the table above.
+   */
+  preferGemini?: boolean;
 }
+
+/** Gemini effort for a job: the effort of its normal route. */
+const effortOf = (job: JobRoute): Effort =>
+  job.normal.provider === "claude" || job.normal.provider === "gemini"
+    ? job.normal.effort
+    : "medium";
 
 /** The next start of the night window, or null when `now` is inside it. Local time of the process. */
 export function nextNight(now: Date): Date | null {
@@ -153,6 +164,20 @@ export function decide(input: DecideInput): Decision {
   const { route: job, pace: p, now } = input;
   let mode = p.mode;
   const notes: string[] = [`${mode}: ${p.reason}`];
+
+  // Gemini first: it runs on the Google plan, so Claude's windows and shares do not apply.
+  if (input.preferGemini && input.geminiAvailable) {
+    const why = "Gemini first, to keep Claude usage";
+    if (!input.approved && job.alwaysAsk) {
+      return { action: "ask", mode, note: `${why}; this job always asks first` };
+    }
+    if (job.class === "heavy") {
+      const night = nextNight(now);
+      if (night)
+        return { action: "wait", until: night, mode, note: `${why}; heavy jobs run at night` };
+    }
+    return { action: "run", route: { provider: "gemini", effort: effortOf(job) }, mode, note: why };
+  }
 
   const share = shareOf(job.class);
   if (input.spentPct[share] >= WEEK_SHARE_PCT[share]) {

@@ -5,6 +5,17 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.9.1
+
+Gemini first, to keep Claude usage for the owner (the owner's choice).
+
+- With `RUNNER_AGY_BIN` set, every job runs on Gemini through `agy` at its normal effort, whatever Claude's windows say. `RUNNER_PREFER=claude` restores the plan's Claude-first table.
+- A failed Gemini run sets Gemini aside for 6 hours if `agy` is not signed in, 1 hour if its quota ran out, or 15 minutes for other errors. The run goes back in the queue and runs on Claude, under the quota governor.
+- Gemini runs reach Questline's MCP tools too. Before each run, the runner adds a Questline entry with the run's header to `agy`'s own MCP config, readable only by the `questline` user, and removes it afterwards. Other servers in that file are kept.
+- `agy` runs with `--sandbox` and `--disable-slash-commands`, and gets the house rules in its prompt.
+- The parser now reads `agy`'s real result line (status, response, conversation id, turns, tokens) and its `AGY_ERROR` line. It tells a missing sign-in from a quota stop; this was checked against `agy` 1.5.24 on the VPS.
+- `deploy/README.md` gains a "Gemini" section: install `agy` for `questline`, sign it in, switch it on, test it. `set-env.sh` checks `RUNNER_AGY_BIN` and `RUNNER_PREFER`. `runner.sh status` shows the provider of each run.
+
 ## 0.10.1
 
 Deploy steps that cannot be gotten wrong. A broken `sed` line had emptied the nginx file, and certbot was given the main domain, which put another site in Questline's place.

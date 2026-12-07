@@ -1,21 +1,56 @@
-import { chmod, copyFile, mkdir, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { chmod, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 import { RECHECK_MS, ROUTES, WEEK_MS, decide, pace, type Decision } from "@questline/ai";
 import { AGENTS_DIR, JOBS, loadJob, type JobSpec } from "./jobs";
 import { emptyResult, type Provider, type ProviderResult } from "./provider";
 import type { QueuedRun, RunPatch, Store } from "./store";
 
-/** A run refused by a rate limit is queued again for the reset, at most this many tries in all. */
+/** A run refused by a limit, or failed on Gemini, is queued again at most this many tries in all. */
 export const MAX_ATTEMPTS = 3;
+
+/** How long Gemini is set aside after a failed run; its jobs go to Claude meanwhile. */
+export const GEMINI_PAUSE_MS = { auth: 6 * 3_600_000, quota: 3_600_000, other: 15 * 60_000 };
+
+/** Where agy reads its MCP servers. It has no per-run config, so the runner adds an entry per run. */
+export const AGY_MCP_CONFIG = join(homedir(), ".gemini", "config", "mcp_config.json");
 
 export interface WorkerDeps {
   store: Store;
   providers: { claude: Provider; gemini: Provider | null };
+  /** Gemini first whenever it is set up and not paused (the default once agy is set up). */
+  preferGemini?: boolean;
+  /** Shown in the ledger for Gemini runs. */
+  geminiModel?: string;
+  agyMcpConfig?: string;
   /** Private folder the AI runs in. Holds the house rules and, during a run, its MCP config. */
   workdir: string;
   mcp: { url: string; token: string } | null;
   now?: () => Date;
   log?: (msg: string) => void;
+  /** Kept between ticks: until when Gemini is set aside. */
+  state?: { geminiPausedUntil: Date | null };
+}
+
+/** Adds (or, with null, removes) the Questline server in agy's MCP config, keeping any other server. */
+async function setAgyMcp(path: string, entry: Record<string, unknown> | null) {
+  let config: { mcpServers?: Record<string, unknown> } = {};
+  try {
+    config = JSON.parse(await readFile(path, "utf8"));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      if (!entry) return; // removing: leave a file we cannot read alone
+      throw new Error(
+        `cannot read ${path} (${(err as Error).message}); remove comments from it or delete it`,
+      );
+    }
+  }
+  config.mcpServers ??= {};
+  if (entry) config.mcpServers.questline = entry;
+  else delete config.mcpServers.questline;
+  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+  await writeFile(path, JSON.stringify(config, null, 2), { mode: 0o600 });
+  await chmod(path, 0o600);
 }
 
 /** Copies the house rules into the workdir. It sits outside the repo, so the repo's CLAUDE.md is not loaded. */
@@ -29,6 +64,9 @@ export async function prepareWorkdir(workdir: string) {
 export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
   const now = (deps.now ?? (() => new Date()))();
   const { store } = deps;
+  deps.state ??= { geminiPausedUntil: null };
+  const paused = deps.state.geminiPausedUntil;
+  const geminiAvailable = deps.providers.gemini !== null && !(paused && paused > now);
   const p = pace(await store.latestUsage(), now);
   const spentPct = p.weekResetsAt
     ? await store.spentPct(new Date(p.weekResetsAt.getTime() - WEEK_MS))
@@ -52,7 +90,8 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
       approved: run.approvedAt !== null,
       spentPct,
       estimatePct: await store.estimatePct(run.job),
-      geminiAvailable: deps.providers.gemini !== null,
+      geminiAvailable,
+      preferGemini: deps.preferGemini ?? false,
     });
     deps.log?.(`${run.id} ${run.job}: ${d.action} (${d.note})`);
 
@@ -78,7 +117,7 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
     } else {
       const claimed = await store.claim(run.id, {
         provider: d.route.provider,
-        model: d.route.provider === "claude" ? d.route.model : "agy-default",
+        model: d.route.provider === "claude" ? d.route.model : (deps.geminiModel ?? "agy-default"),
         effort: d.route.effort,
         mode: d.mode,
         note: d.note,
@@ -104,32 +143,34 @@ async function execute(
   d: Extract<Decision, { action: "run" }>,
 ) {
   const now = deps.now ?? (() => new Date());
-  const provider = d.route.provider === "claude" ? deps.providers.claude : deps.providers.gemini!;
+  const gemini = d.route.provider === "gemini";
+  const provider = gemini ? deps.providers.gemini! : deps.providers.claude;
   const mcpConfigPath = join(deps.workdir, `run-${run.id}.mcp.json`);
+  const agyMcpConfig = deps.agyMcpConfig ?? AGY_MCP_CONFIG;
+  const useMcp = spec.mcpTools.length > 0;
   let result: ProviderResult;
   try {
-    const { prompt, schema } = await loadJob(spec, run.input);
-    const useMcp = d.route.provider === "claude" && spec.mcpTools.length > 0;
+    let { prompt, schema } = await loadJob(spec, run.input);
     if (useMcp) {
       if (!deps.mcp) throw new Error("RUNNER_MCP_TOKEN is not set: this job needs the MCP server");
-      const config = {
-        mcpServers: {
-          questline: {
-            type: "http",
-            url: deps.mcp.url,
-            headers: { Authorization: `Bearer ${deps.mcp.token}`, "X-Questline-Run": run.id },
-          },
-        },
-      };
-      await writeFile(mcpConfigPath, JSON.stringify(config), { mode: 0o600 });
+      const headers = { Authorization: `Bearer ${deps.mcp.token}`, "X-Questline-Run": run.id };
+      if (gemini) {
+        await setAgyMcp(agyMcpConfig, { disabled: false, serverUrl: deps.mcp.url, headers });
+      } else {
+        const config = { mcpServers: { questline: { type: "http", url: deps.mcp.url, headers } } };
+        await writeFile(mcpConfigPath, JSON.stringify(config), { mode: 0o600 });
+      }
     }
+    // Claude reads the house rules from CLAUDE.md in its folder; agy gets them in the prompt.
+    if (gemini)
+      prompt = `${await readFile(join(AGENTS_DIR, "CLAUDE.md"), "utf8")}\n---\n\n${prompt}`;
     result = await provider({
       runId: run.id,
       model: d.route.provider === "claude" ? d.route.model : null,
       effort: d.route.effort,
       prompt,
       schema,
-      mcpConfigPath: useMcp ? mcpConfigPath : null,
+      mcpConfigPath: useMcp && !gemini ? mcpConfigPath : null,
       mcpTools: spec.mcpTools,
       builtinTools: spec.builtinTools,
       maxTurns: spec.maxTurns,
@@ -141,6 +182,7 @@ async function execute(
     result = emptyResult(err instanceof Error ? err.message : String(err));
   } finally {
     await rm(mcpConfigPath, { force: true });
+    if (gemini && useMcp) await setAgyMcp(agyMcpConfig, null).catch(() => {});
   }
 
   const finishedAt = now();
@@ -173,6 +215,29 @@ async function execute(
     });
     deps.log?.(`${run.id} ${run.job}: rate limited, queued again for ${until.toISOString()}`);
     return;
+  }
+
+  // A failed Gemini run sets Gemini aside for a while, and the run goes back in the queue for Claude.
+  if (gemini && !result.ok) {
+    const kind = result.failure ?? "other";
+    const until = new Date(finishedAt.getTime() + GEMINI_PAUSE_MS[kind]);
+    deps.state!.geminiPausedUntil = until;
+    const why = {
+      auth: "agy is not signed in",
+      quota: "out of Gemini quota",
+      other: "Gemini failed",
+    }[kind];
+    deps.log?.(`${run.id} ${run.job}: ${why}; Gemini set aside until ${until.toISOString()}`);
+    if (run.attempts + 1 < MAX_ATTEMPTS) {
+      await deps.store.update(run.id, {
+        ...patch,
+        finishedAt: null,
+        outcome: "QUEUED",
+        notBefore: null,
+        note: `${why}; Gemini set aside until ${until.toISOString()}, so this run goes to Claude`,
+      });
+      return;
+    }
   }
 
   const output = result.structured ?? (result.text !== null ? { text: result.text } : null);
