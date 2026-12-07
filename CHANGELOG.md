@@ -7,6 +7,13 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 1.4.1
+
+COD on standby, the owner's call: MW4 is not on this PC.
+
+- The roadmap has a new step status, **on standby** (`[=]` in `docs/ROADMAP.md`, a paused mark on the progress page). A phase with only standby steps left is no longer the current one.
+- 1.6, the camo strategist, is on standby, and so is checking 1.4 on real camo screens. 1.5, the proposals screen, is not COD-specific and stays next; Phase 2 follows while Phase 1 waits.
+
 ## 1.4.0
 
 Screen reading through the desktop agent, task 1.4. MW4 camo screens are read on the gaming PC and wait on the Camos page until you apply them. Screens only: the agent never opens, reads or injects into the game.

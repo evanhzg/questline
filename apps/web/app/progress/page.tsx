@@ -56,6 +56,17 @@ function Mark({ status }: { status: StepStatus }) {
           strokeDasharray="2.6 2.6"
         />
       )}
+      {status === "standby" && (
+        <>
+          <circle cx="10" cy="10" r="7" style={{ stroke: "var(--faint)" }} strokeWidth="1.6" />
+          <path
+            d="M8.3 7 V13 M11.7 7 V13"
+            style={{ stroke: "var(--faint)" }}
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </>
+      )}
       {status === "planned" && (
         <circle
           cx="10"
@@ -73,6 +84,7 @@ const STATUS_TEXT: Record<StepStatus, string> = {
   done: "Done",
   doing: "In progress",
   waiting: "Waiting",
+  standby: "On standby",
   planned: "Planned",
 };
 
@@ -148,7 +160,7 @@ function PhaseDetail({ phase }: { phase: Phase }) {
               <span className="t">
                 <span className="sr-only">{STATUS_TEXT[i.status]}: </span>
                 {i.title}
-                {(i.status === "doing" || i.status === "waiting") && (
+                {(i.status === "doing" || i.status === "waiting" || i.status === "standby") && (
                   <span className={`rm-chip ${i.status}`} aria-hidden="true">
                     {STATUS_TEXT[i.status]}
                   </span>
@@ -207,7 +219,7 @@ export default async function Progress({
           ))}
         </nav>
         <div className="rm-legend" aria-hidden="true">
-          {(["done", "doing", "waiting", "planned"] as const).map((s) => (
+          {(["done", "doing", "waiting", "standby", "planned"] as const).map((s) => (
             <span key={s}>
               <Mark status={s} />
               {s === "waiting" ? "Waiting (you, or the reset)" : STATUS_TEXT[s]}
