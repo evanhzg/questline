@@ -1,0 +1,44 @@
+import { createHash } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb, type Db } from "@questline/db";
+import { signInAccount } from "./login";
+
+describe.skipIf(!process.env.DATABASE_URL)("sign-in against Postgres", () => {
+  let db: Db;
+  let admin: Db;
+  const tag = `login-${Date.now()}`;
+  const owner = `${tag}-owner`;
+  const friend = `${tag}-friend`;
+
+  beforeAll(() => {
+    db = createDb();
+    admin = createDb(process.env.DATABASE_URL);
+  });
+  afterAll(async () => {
+    const where = { steamId: { startsWith: tag } };
+    await admin.invite.deleteMany({ where: { issuer: where } });
+    await admin.account.deleteMany({ where });
+    await db.$disconnect();
+    await admin.$disconnect();
+  });
+
+  it("creates the owner once and finds them again", async () => {
+    const id = await signInAccount(db, { steamId: owner, ownerSteamId: owner });
+    expect(id).toBeTruthy();
+    expect((await admin.account.findUnique({ where: { id: id! } }))?.isOwner).toBe(true);
+    expect(await signInAccount(db, { steamId: owner })).toBe(id);
+  });
+
+  it("needs a valid invite for anyone else, and uses it up", async () => {
+    const issuer = (await admin.account.findUniqueOrThrow({ where: { steamId: owner } })).id;
+    const codeHash = createHash("sha256").update(tag).digest("hex");
+    await admin.invite.create({
+      data: { issuerId: issuer, codeHash, expiresAt: new Date(Date.now() + 60_000) },
+    });
+    expect(await signInAccount(db, { steamId: friend })).toBeNull();
+    expect(await signInAccount(db, { steamId: friend, inviteCode: "wrong" })).toBeNull();
+    expect(await signInAccount(db, { steamId: friend, inviteCode: tag })).toBeTruthy();
+    expect((await admin.invite.findUnique({ where: { codeHash } }))?.usedAt).not.toBeNull();
+    expect(await signInAccount(db, { steamId: `${tag}-late`, inviteCode: tag })).toBeNull();
+  });
+});

@@ -16,6 +16,7 @@ run git fetch origin main
 run git merge --ff-only origin/main
 run pnpm install --frozen-lockfile
 run pnpm --filter @questline/db exec prisma migrate deploy
+run pnpm --filter @questline/db seed
 run pnpm build
 
 install -m 0644 "$APP/deploy/systemd/questline-web.service" /etc/systemd/system/

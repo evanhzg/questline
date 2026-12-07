@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-07",
   "phases": [
     {
       "id": "p0",
@@ -17,9 +17,9 @@
         {
           "kind": "step",
           "id": "0.2",
-          "title": "Database schema and first migration",
+          "title": "Database schema, row-level security, seed data",
           "status": "done",
-          "note": ""
+          "note": "Row-level security (0.2.1) is not switched on for the live site yet"
         },
         {
           "kind": "step",

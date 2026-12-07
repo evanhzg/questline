@@ -28,7 +28,8 @@ Only nginx is reachable from outside. Sign-in and `/mcp` have request limits in 
    nginx -t && systemctl reload nginx
    ```
 6. **TLS.** `certbot --nginx -d your.domain`. It adds the HTTPS block and the redirect.
-7. **Deploy.** `bash /opt/questline/deploy/deploy.sh`. It installs, migrates the database, builds and starts both services.
+7. **Deploy.** `bash /opt/questline/deploy/deploy.sh`. It installs, migrates the database, adds the game list, builds and starts both services.
+8. **Turn on row-level security.** `bash /opt/questline/deploy/app-role.sh`, once. It creates the `questline_app` role, adds `APP_DATABASE_URL` to the env file and restarts both services.
 
 ## Every update
 
@@ -43,6 +44,8 @@ Only nginx is reachable from outside. Sign-in and `/mcp` have request limits in 
 
 ## Things to know
 
+- Row-level security covers `questline_app` only. `questline` owns the tables and bypasses it, for migrations and seeds. It is a backstop against a query that forgets its account filter, not against someone who has taken over the server process.
+- Restoring a dump onto a new server needs the `questline_app` role first, or the grants in the dump fail: `sudo -u postgres createuser questline_app`, restore, then run `app-role.sh`.
 - The web app listens on `127.0.0.1` by default (`HOST`). Do not set `HOST=0.0.0.0` behind nginx.
 - Redis is not used yet, so live updates work within the single web process only. That is fine for one server.
 - `questline-backup.timer` dumps the database every night to `/var/lib/questline-backup` and keeps about two weeks. The dumps stay on the same server, so copy them elsewhere to survive a disk failure. Restore with `pg_restore --clean --if-exists -d questline <file>`, run as `postgres`.

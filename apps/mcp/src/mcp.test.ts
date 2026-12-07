@@ -11,7 +11,8 @@ import { MAX_PENDING_PROPOSALS, MAX_TASKS_PER_PROPOSAL } from "./tools";
 
 // These need a migrated Postgres: DATABASE_URL=... pnpm --filter @questline/mcp test
 describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => {
-  let db: Db;
+  let db: Db; // the app's connection
+  let admin: Db; // the owner's, for fixtures and checks
   let server: Server;
   let url: string;
   const tag = `mcp-${Date.now()}`;
@@ -50,8 +51,9 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
 
   beforeAll(async () => {
     db = createDb();
-    const a = await db.account.create({ data: { steamId: `${tag}-a`, displayName: "A" } });
-    const b = await db.account.create({ data: { steamId: `${tag}-b`, displayName: "B" } });
+    admin = createDb(process.env.DATABASE_URL);
+    const a = await admin.account.create({ data: { steamId: `${tag}-a`, displayName: "A" } });
+    const b = await admin.account.create({ data: { steamId: `${tag}-b`, displayName: "B" } });
     ids.a = a.id;
     ids.b = b.id;
     for (const [accountId, token, kind] of [
@@ -59,12 +61,12 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
       [b.id, tokens.b, "AI_CLIENT"],
       [a.id, tokens.desktop, "DESKTOP_AGENT"],
     ] as const) {
-      await db.device.create({ data: { accountId, kind, tokenHash: hashToken(token) } });
+      await admin.device.create({ data: { accountId, kind, tokenHash: hashToken(token) } });
     }
-    ids.taskA = (await db.task.create({ data: { accountId: a.id, title: "Mirage smokes" } })).id;
-    ids.taskB = (await db.task.create({ data: { accountId: b.id, title: "Secret B task" } })).id;
+    ids.taskA = (await admin.task.create({ data: { accountId: a.id, title: "Mirage smokes" } })).id;
+    ids.taskB = (await admin.task.create({ data: { accountId: b.id, title: "Secret B task" } })).id;
     ids.runA = (
-      await db.aiRun.create({
+      await admin.aiRun.create({
         data: {
           accountId: a.id,
           job: "test",
@@ -85,13 +87,14 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     await new Promise((r) => server?.close(r));
     if (db) {
       const accountId = { in: [ids.a, ids.b] };
-      await db.comment.deleteMany({ where: { accountId } });
-      await db.proposal.deleteMany({ where: { accountId } });
-      await db.aiRun.deleteMany({ where: { accountId } });
-      await db.task.deleteMany({ where: { accountId } });
-      await db.device.deleteMany({ where: { accountId } });
-      await db.account.deleteMany({ where: { id: accountId } });
+      await admin.comment.deleteMany({ where: { accountId } });
+      await admin.proposal.deleteMany({ where: { accountId } });
+      await admin.aiRun.deleteMany({ where: { accountId } });
+      await admin.task.deleteMany({ where: { accountId } });
+      await admin.device.deleteMany({ where: { accountId } });
+      await admin.account.deleteMany({ where: { id: accountId } });
       await db.$disconnect();
+      await admin.$disconnect();
     }
   });
 
@@ -131,7 +134,7 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     const list = await call(c, "list_tasks");
     expect(list.data.map((t: { title: string }) => t.title)).toEqual(["Mirage smokes"]);
     expect((await call(c, "comment", { taskId: ids.taskB, body: "hi" })).error).toBe(true);
-    expect(await db.comment.count({ where: { taskId: ids.taskB } })).toBe(0);
+    expect(await admin.comment.count({ where: { taskId: ids.taskB } })).toBe(0);
     expect(JSON.stringify((await call(c, "get_history", { taskId: ids.taskB })).data)).toBe("[]");
     expect((await call(c, "get_profile")).data.displayName).toBe("A");
     await c.close();
@@ -142,7 +145,7 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     expect(
       (await call(c, "comment", { taskId: ids.taskA, body: "Try the B site first." })).error,
     ).toBe(false);
-    const saved = await db.comment.findFirstOrThrow({ where: { taskId: ids.taskA } });
+    const saved = await admin.comment.findFirstOrThrow({ where: { taskId: ids.taskA } });
     expect(saved.author).toBe("AI");
     expect(saved.aiRunId).toBe(ids.runA);
     await c.close();
@@ -155,11 +158,11 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
       tasks: [{ title: "Aim routine, 15 min" }, { title: "mirage smokes" }],
     });
     expect(r.data).toMatchObject({ created: true, tasks: 1, skipped: 1, status: "PENDING" });
-    const p = await db.proposal.findFirstOrThrow({ where: { accountId: ids.a } });
+    const p = await admin.proposal.findFirstOrThrow({ where: { accountId: ids.a } });
     expect(p.status).toBe("PENDING");
     expect(p.autonomy).toBe(0);
     expect(p.aiRunId).toBe(ids.runA);
-    expect(await db.task.count({ where: { accountId: ids.a } })).toBe(1);
+    expect(await admin.task.count({ where: { accountId: ids.a } })).toBe(1);
     const dup = await call(c, "propose_tasks", {
       reason: "again",
       tasks: [{ title: "Mirage smokes" }],
