@@ -1,6 +1,7 @@
 // What one tap changes. Within a weapon the ladder is strict (Gold means its Military and Special
 // camos are done), so marking a camo also marks what comes before it on that weapon, and unmarking
 // it also unmarks what came after. Gates look at other weapons, so they are never filled in.
+import type { Mode } from "./data";
 import type { Graph, GraphNode } from "./graph";
 
 const weaponOf = (n: GraphNode) => ("weapon" in n.criteria ? n.criteria.weapon : undefined);
@@ -29,3 +30,11 @@ export function affected(graph: Graph, target: string, done: boolean): string[] 
   }
   return [...found];
 }
+
+/** What a challenge counts to in a mode. Undefined if the node is not a challenge in that mode. */
+export const countTarget = (n: GraphNode | undefined, mode: Mode): number | undefined =>
+  n?.criteria.kind === "challenge" ? n.criteria.target[mode] : undefined;
+
+/** A count after adding `delta`: never below zero or past its target. */
+export const bump = (count: number, delta: number, target: number) =>
+  Math.min(target, Math.max(0, count + delta));

@@ -2,58 +2,126 @@
 // has is a Progress row per camo, scoped by account.
 import { z } from "zod";
 import { asAccount, type Db } from "@questline/db";
-import { affected, buildGraph, PACK_VERSION, type Graph } from "@questline/mw4";
+import {
+  affected,
+  buildGraph,
+  countTarget,
+  MODES,
+  PACK_VERSION,
+  type Graph,
+  type Mode,
+} from "@questline/mw4";
 
-export const camoInput = z.object({ ref: z.string().max(100), done: z.boolean() }).strict();
+const camoRef = z.string().max(100);
+const markInput = z.object({ ref: camoRef, done: z.boolean() }).strict();
+const countInput = z
+  .object({
+    ref: camoRef,
+    mode: z.enum(MODES),
+    delta: z
+      .number()
+      .int()
+      .min(-10)
+      .max(10)
+      .refine((d) => d !== 0),
+  })
+  .strict();
+/** Either a mark (done or not) or a step of a challenge's counter. */
+export const camoInput = z.union([markInput, countInput]);
+
+export type Counts = Record<string, Partial<Record<Mode, number>>>;
 
 let cached: Graph | undefined;
 const graph = () => (cached ??= buildGraph());
 
 const inPack = { pack: { gameKey: "mw4", version: PACK_VERSION } };
 
-/** The pack references the player has. */
-export const doneCamos = (db: Db, accountId: string) =>
+/** The pack references the player has, and their challenge counts. */
+export const camoState = (db: Db, accountId: string) =>
   asAccount(db, accountId, async (tx) => {
     const rows = await tx.progress.findMany({
-      where: { accountId, state: "done", node: inPack },
-      select: { node: { select: { packRef: true } } },
+      where: { accountId, node: inPack },
+      select: { state: true, counts: true, node: { select: { packRef: true } } },
     });
-    return rows.map((r) => r.node.packRef);
+    const done: string[] = [];
+    const counts: Counts = {};
+    for (const r of rows) {
+      if (r.state === "done") done.push(r.node.packRef);
+      const c = r.counts as Counts[string];
+      if (Object.keys(c).length) counts[r.node.packRef] = c;
+    }
+    return { done, counts };
   });
 
 /** Whether the pack has been loaded into this database (`pack:load`). */
 export const packLoaded = async (db: Db) => (await db.node.count({ where: inPack })) > 0;
 
+type Tx = Parameters<Parameters<typeof asAccount>[2]>[0];
+
+/** Writes a mark and what the ladder implies. Null if it cannot be marked or the pack is not loaded. */
+async function mark(tx: Tx, accountId: string, ref: string, done: boolean) {
+  const refs = affected(graph(), ref, done);
+  if (!refs.length) return null;
+  const nodes = await tx.node.findMany({
+    where: { ...inPack, packRef: { in: refs } },
+    select: { id: true },
+  });
+  if (nodes.length !== refs.length) return null;
+  const ids = nodes.map((n) => n.id);
+  const state = done ? "done" : "open";
+  if (done) {
+    await tx.progress.createMany({
+      data: ids.map((nodeId) => ({ accountId, nodeId, state, source: "manual" })),
+      skipDuplicates: true,
+    });
+  }
+  // Undoing keeps the row, and with it any counter.
+  await tx.progress.updateMany({
+    where: { accountId, nodeId: { in: ids }, state: { not: state } },
+    data: { state, source: "manual" },
+  });
+  return ids;
+}
+
+/** Marks a camo done or not. Returns the node ids that changed, or null. */
+export const setCamo = (db: Db, accountId: string, input: z.infer<typeof markInput>) =>
+  asAccount(db, accountId, (tx) => mark(tx, accountId, input.ref, input.done));
+
 /**
- * Marks a camo done or not, with what the ladder implies. Returns the node ids that changed, or null
- * if the reference cannot be marked or the pack is not loaded.
+ * Adds to a challenge's counter in one mode. Counting up to the target marks the camo done, with its
+ * ladder. Returns the node ids that changed, or null if that camo has no counter in that mode.
  */
-export async function setCamo(
+export async function addCount(
   db: Db,
   accountId: string,
-  input: z.infer<typeof camoInput>,
+  { ref, mode, delta }: z.infer<typeof countInput>,
 ): Promise<string[] | null> {
-  const refs = affected(graph(), input.ref, input.done);
-  if (!refs.length) return null;
+  const target = countTarget(
+    graph().nodes.find((n) => n.ref === ref),
+    mode,
+  );
+  if (!target) return null;
   return asAccount(db, accountId, async (tx) => {
-    const nodes = await tx.node.findMany({
-      where: { ...inPack, packRef: { in: refs } },
+    const node = await tx.node.findFirst({
+      where: { ...inPack, packRef: ref },
       select: { id: true },
     });
-    if (nodes.length !== refs.length) return null;
-    const ids = nodes.map((n) => n.id);
-    const state = input.done ? "done" : "open";
-    if (input.done) {
-      await tx.progress.createMany({
-        data: ids.map((nodeId) => ({ accountId, nodeId, state, source: "manual" })),
-        skipDuplicates: true,
-      });
-    }
-    // Undoing keeps the row, and with it any counter.
-    await tx.progress.updateMany({
-      where: { accountId, nodeId: { in: ids }, state: { not: state } },
-      data: { state, source: "manual" },
+    if (!node) return null;
+    await tx.progress.createMany({
+      data: [{ accountId, nodeId: node.id, state: "open", source: "manual" }],
+      skipDuplicates: true,
     });
-    return ids;
+    // One statement, so two screens counting at once both count.
+    const [row] = await tx.$queryRaw<{ count: number }[]>`
+      UPDATE "Progress" SET
+        "counts" = jsonb_set("counts", ARRAY[${mode}::text], to_jsonb(
+          LEAST(${target}::int, GREATEST(0, COALESCE(("counts"->>${mode}::text)::int, 0) + ${delta}::int))
+        )),
+        "source" = 'manual',
+        "updatedAt" = (now() AT TIME ZONE 'UTC')
+      WHERE "accountId" = ${accountId} AND "nodeId" = ${node.id}
+      RETURNING ("counts"->>${mode}::text)::int AS "count"`;
+    if (delta > 0 && row!.count >= target) return mark(tx, accountId, ref, true);
+    return [node.id];
   });
 }

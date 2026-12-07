@@ -158,6 +158,7 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
           select: {
             state: true,
             counter: true,
+            counts: true,
             target: true,
             source: true,
             updatedAt: true,
@@ -179,6 +180,7 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
           packVersion: r.node.pack.version,
           state: r.state,
           counter: r.counter,
+          counts: r.counts,
           target: r.target,
           source: r.source,
           updatedAt: r.updatedAt,

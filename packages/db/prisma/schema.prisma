@@ -201,6 +201,7 @@ model Progress {
   state     String   @default("locked") // locked | open | doing | done
   counter   Int      @default(0)
   target    Int?
+  counts    Json     @default("{}") // challenge counts per game mode: {"mp": 12}
   source    String? // event type or "manual"
   updatedAt DateTime @updatedAt
 

@@ -7,6 +7,16 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 1.3.0
+
+Manual input: counters and keyboard shortcuts on the Camos page.
+
+- Each challenge that counts past one has a counter with −1, +1, +5 and +10, in a weapon's ladder and under Mastery. Levels, Prestige and single-match feats are still a tap.
+- Counts are kept per mode (the owner's choice), since the targets differ: the mode buttons pick which count you see and add to. Two screens counting at once both count.
+- Reaching the target marks the camo done, with what the ladder implies (the owner's choice). Tapping the camo undoes it and keeps the count, so −1 corrects a slip.
+- Keys: `j` and `k` move between weapons, Enter opens one, Tab moves to a camo, `1` `5` `0` add 1, 5 or 10, `-` takes 1 back, `m` `d` `w` pick the mode, Esc closes.
+- Database migration `0005_camo_counts` adds `Progress.counts`; the deploy applies it. The AI's progress reading includes the counts.
+
 ## 1.2.0
 
 Camo grid, task 1.2. A new **Camos** link in the header opens `/camos` (the owner chose the matrix layout, with tap to mark).
