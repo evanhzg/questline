@@ -19,9 +19,22 @@ Rule: heavy work early in a fresh week; no heavy task above 70% of the 5-hour wi
 | 0.10 | Deployment on the VPS: systemd, nginx                                                                                            | Sonnet 5.5 | medium | done: live on the shared VPS with HTTPS and a nightly backup (0.10.0). Backups stay on the same server                                                                                                                                                                    |                       |
 | 0.11 | Phase 0 review                                                                                                                   | Opus 5.5   | medium | done (this PR), before the reset on the owner's call: `docs/reviews/phase-0.md`. Gate passed (phone test confirmed by the owner). AI comments capped, CI template runs the database tests (0.11.0); review decisions done: AI executor, PC backups, plan updates (0.11.1) | 69 / 69 (0.11.0)      |
 
+## Phase 1
+
+Models and efforts follow the plan's rule ("Working within your Pro plan"): Opus at high for a new module or data model, Sonnet at medium for a feature from a clear spec. The owner can change them before each task.
+
+| #   | Task                                                            | Model      | Effort | Status                                                                                                                                                                                                                                                                        | Week % before / after |
+| --- | --------------------------------------------------------------- | ---------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 1.1 | MW4 knowledge pack: 37 weapons, the ladder, the gates           | Opus 5.5   | high   | done (this PR), before the reset on the owner's call: `packages/adapters/mw4`, 684 camos and gates from CODMunity, gates evaluated by rules, loaded on deploy (1.1.0). Gate rules from the tracker's headers (owner's choice); the owner checks them and JOKR's class in game | not logged            |
+| 1.2 | Camo grid                                                       | Sonnet 5.5 | medium | planned                                                                                                                                                                                                                                                                       |                       |
+| 1.3 | Manual input                                                    | Sonnet 5.5 | medium | planned                                                                                                                                                                                                                                                                       |                       |
+| 1.4 | OCR through the desktop agent (screens only; never game memory) | Opus 5.5   | high   | planned                                                                                                                                                                                                                                                                       |                       |
+| 1.5 | Proposals screen: accept or reject what the AI suggests         | Sonnet 5.5 | medium | planned                                                                                                                                                                                                                                                                       |                       |
+| 1.6 | Camo strategist (weekly AI plan)                                | Opus 5.5   | high   | planned                                                                                                                                                                                                                                                                       |                       |
+
 ## Roadmap upkeep
 
-The overview of all phases is `docs/roadmap.json`. After a task or a milestone changes, edit that file, then run `pnpm roadmap`: it rewrites `docs/ROADMAP.md` and the roadmap block in the README. `pnpm roadmap:check` fails if they are out of date. Phase 0 statuses must match the table above.
+The overview of all phases is `docs/roadmap.json`. After a task or a milestone changes, edit that file, then run `pnpm roadmap`: it rewrites `docs/ROADMAP.md` and the roadmap block in the README. `pnpm roadmap:check` fails if they are out of date. Phase statuses must match the tables above.
 
 ## Versioning
 
@@ -31,9 +44,9 @@ Finishing task 0.N gives version 0.N.0 (see `CHANGELOG.md`). A small change or d
 
 Phase 0 is complete: built, reviewed, and both halves of the gate passed (the owner confirmed the phone test on 2026-12-07). The review's decisions are done in 0.11.1: the AI executor under its own user, backups pulled to the owner's PC, the proposals screen as Phase 1 step 1.5, and the Claude-app connector moved to Phase 5.
 
-Owner, once 0.11.1 is deployed: run `deploy/ai-user.sh` ("Move to the AI user" in `deploy/README.md`), and schedule `deploy/pull-backups.sh` on your PC ("Backups"). CI is on since 2026-12-07; copy the updated template once more (see CI below) so the secret scan passes on pull requests.
+Owner, once 0.11.1 is deployed: run `deploy/ai-user.sh` ("Move to the AI user" in `deploy/README.md`), and schedule `deploy/pull-backups.sh` on your PC ("Backups"). CI is on since 2026-12-07, secret scan included (0.11.4).
 
-Phase 1 starts after the reset, with 1.1, the MW4 knowledge pack.
+Phase 1 started on 2026-12-07, before the reset, on the owner's call: 1.1, the MW4 knowledge pack, is done. Owner: in game, check the three gates (what a locked Platinum, Harmonic Break and Divergence say) and JOKR's class. Next is 1.2, the camo grid, after the reset.
 
 ## Done
 

@@ -1,0 +1,23 @@
+{
+  "name": "@questline/mw4",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "pack:load": "tsx src/load-cli.ts"
+  },
+  "dependencies": {
+    "@questline/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "vitest": "^3.2.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

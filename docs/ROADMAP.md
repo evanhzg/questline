@@ -31,9 +31,9 @@ Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 11
 
 ## P1 COD tracker
 
-Weeks 3 to 4. Camo grind for MW4 and Warzone, with the AI camo strategist. 0 of 6 steps done.
+Weeks 3 to 4. Camo grind for MW4 and Warzone, with the AI camo strategist. 1 of 6 steps done.
 
-- [ ] **1.1** MW4 knowledge pack: 33 weapons, the ladder, the gates
+- [x] **1.1** MW4 knowledge pack: 37 weapons, the ladder, the gates (From CODMunity: 684 camos and gates; check the gates in game)
 - [ ] **1.2** Camo grid
 - [ ] **1.3** Manual input
 - [ ] **1.4** OCR through the desktop agent (Screens only; never game memory)

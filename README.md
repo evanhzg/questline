@@ -31,7 +31,7 @@ Updated 2026-12-07. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMA
 | Phase | When | Steps done | Usable milestone |
 | --- | --- | --- | --- |
 | P0 Foundations | Weeks 1 to 2 | 11 of 11 | 🟢 Reached: a task edited on your phone shows live on the PC, and a test AI run lands in the ledger |
-| P1 COD tracker | Weeks 3 to 4 | 0 of 6 | ⚪ Not yet: First usable version: your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals |
+| **P1 COD tracker** | Weeks 3 to 4 | 1 of 6 | ⚪ Not yet: First usable version: your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals |
 | P2 Planner | Weeks 5 to 6 | 0 of 7 | ⚪ Not yet: a full week is planned around your work and events, and check-ins re-pack the day |
 | P3 CS2 | Weeks 7 to 8 | 0 of 4 | ⚪ Not yet: matches arrive on their own after each game, and the first weekly report names two focus areas |
 | P4 Minecraft | Weeks 9 to 11 | 0 of 4 | ⚪ Not yet: the quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
