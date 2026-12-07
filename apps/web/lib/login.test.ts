@@ -41,4 +41,22 @@ describe.skipIf(!process.env.DATABASE_URL)("sign-in against Postgres", () => {
     expect((await admin.invite.findUnique({ where: { codeHash } }))?.usedAt).not.toBeNull();
     expect(await signInAccount(db, { steamId: `${tag}-late`, inviteCode: tag })).toBeNull();
   });
+
+  it("lets only one of several simultaneous sign-ins use an invite", async () => {
+    const issuer = (await admin.account.findUniqueOrThrow({ where: { steamId: owner } })).id;
+    for (let round = 0; round < 5; round++) {
+      const inviteCode = `${tag}-race-${round}`;
+      const codeHash = createHash("sha256").update(inviteCode).digest("hex");
+      await admin.invite.create({
+        data: { issuerId: issuer, codeHash, expiresAt: new Date(Date.now() + 60_000) },
+      });
+      const results = await Promise.all(
+        [1, 2, 3, 4].map((n) => signInAccount(db, { steamId: `${inviteCode}-${n}`, inviteCode })),
+      );
+      expect(results.filter(Boolean)).toHaveLength(1);
+      expect(
+        await admin.account.count({ where: { steamId: { startsWith: `${inviteCode}-` } } }),
+      ).toBe(1);
+    }
+  });
 });
