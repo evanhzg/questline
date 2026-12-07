@@ -5,6 +5,16 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.10.1
+
+Deploy steps that cannot be gotten wrong. A broken `sed` line had emptied the nginx file, and certbot was given the main domain, which put another site in Questline's place.
+
+- `deploy/nginx-site.sh <address>` writes Questline's nginx file and attaches or issues the certificate for exactly that address. It refuses an address that another site serves or that does not point to this server. It never edits another site's file, saves the previous Questline file, and puts it back if nginx rejects the new one.
+- `deploy/set-env.sh <KEY> <value>` changes one setting in the env file and checks Steam IDs, `APP_URL`, time zones and tokens.
+- `deploy/runner-token.sh` checks that Claude Code is signed in for `questline` with the subscription, finds the owner's account, creates the runner's MCP token and stores it.
+- `deploy/README.md` is rewritten: which part you need, one exact command per step with what you should see, the Claude sign-in through `claude auth login --claudeai`, and a "Something went wrong" section.
+- `bootstrap.sh` takes ownership of the whole checkout. `app-role.sh` also restarts the runner when it is on.
+
 ## 0.9.0
 
 AI runner with the ledger and the quota governor.
