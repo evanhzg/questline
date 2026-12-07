@@ -109,6 +109,8 @@ export function buildGraph(weapons: Weapon[] = WEAPONS): Graph {
         criteria: { kind: "level", weapon: w.id, level },
         confidence: c,
       });
+      // Weapon levels are cumulative.
+      if (i > 0) requires(ref.military(w.id, i), r);
       before.push(r);
     });
     for (const sp of w.special) {

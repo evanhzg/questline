@@ -7,6 +7,17 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 1.2.0
+
+Camo grid, task 1.2. A new **Camos** link in the header opens `/camos` (the owner chose the matrix layout, with tap to mark).
+
+- One row per weapon, grouped by class: Military and Special counts, then Gold, Platinum and Harmonic Break. Each class shows how many Golds it has toward Platinum, and the top line counts Gold, Platinum and Harmonic Break toward their gates.
+- Tap a weapon for its full ladder: Military levels, Special challenges, completionist challenges and Prestige, with the text for Multiplayer, DMZ or Warzone. The 6 Mastery camos are below the table.
+- Tap a camo to mark it done, tap again to undo. Marking fills in what comes before it on that weapon, and undoing removes what came after. Gates never fill in other weapons.
+- Changes show live on your other screens, so a phone can sit beside the PC. Progress is stored per account.
+- The pack now orders Military camos by level (1,043 edges, was 784).
+- The three signed-in pages share one header. At phone width it hides the AI budget so the three links fit.
+
 ## 1.1.1
 
 Fix: a deploy could serve the previous web build. Turbo keyed the web build on the web app's own files only, but the site also builds from the root `package.json` (the release version, since 0.11.2) and `docs/roadmap.json` (the progress page, since 0.11.3). So after 1.1.0 the build replayed from the cache: the footer still said 0.11.3, and the progress page still showed 1.1 as planned. The web build and tests now include those files. The MW4 pack itself loaded fine.

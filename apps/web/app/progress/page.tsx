@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { asAccount } from "@questline/db";
 import { db } from "@/lib/db";
+import { Mast } from "@/components/Mast";
 import { currentAccountId } from "@/lib/session";
 import {
   currentPhase,
@@ -14,8 +15,6 @@ import {
   type Phase,
   type StepStatus,
 } from "@/lib/roadmap";
-import { MastNav } from "@/components/MastNav";
-import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -181,18 +180,7 @@ export default async function Progress({
 
   return (
     <>
-      <header className="mast">
-        <div className="mast-in">
-          <span className="seal" role="img" aria-label="Questline" />
-          <span className="name">Questline</span>
-          <MastNav current="progress" />
-          <span className="who">{account.displayName}</span>
-          <ThemeToggle />
-          <form action="/api/auth/logout" method="post">
-            <button className="quiet">Sign out</button>
-          </form>
-        </div>
-      </header>
+      <Mast current="progress" name={account.displayName} />
       <main className="page prog">
         <h1>Roadmap</h1>
         <p className="summary">

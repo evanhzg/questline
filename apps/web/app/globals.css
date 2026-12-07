@@ -1048,3 +1048,251 @@ tr.done td.stop::after {
     padding: 6px 7px;
   }
 }
+
+/* ---------- camos: the MW4 matrix ---------- */
+.page.camos {
+  max-width: 820px;
+}
+.camos h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 22px;
+  margin: 28px 0 2px;
+}
+.camo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.camo-key {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.camo-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.camo-key svg {
+  width: 16px;
+  height: 16px;
+}
+.camo-list {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.matrix {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.matrix th:first-child {
+  width: auto;
+  text-align: left;
+  padding-left: 12px;
+}
+.matrix thead th {
+  width: 52px;
+  padding: 8px 0;
+  background: var(--head);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.matrix thead th:first-child {
+  width: auto;
+}
+.matrix .class-row th {
+  padding: 14px 12px 6px;
+  font-size: 14px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--line);
+}
+.class-row span {
+  margin-left: 10px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.class-row span.reached {
+  color: var(--teal);
+  font-weight: 700;
+}
+.matrix .weapon th,
+.matrix .weapon td {
+  height: 42px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.matrix .weapon td {
+  text-align: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.matrix .weapon td.full {
+  color: var(--ink);
+  font-weight: 700;
+}
+.matrix .weapon.open {
+  background: var(--open);
+}
+.weapon-name {
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.weapon-name:hover {
+  text-decoration: underline;
+}
+.camo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.camo:hover {
+  border-color: var(--faint);
+}
+.camo svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.camo b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.camo small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.camo.locked b {
+  color: var(--muted);
+}
+.camo.compact {
+  justify-content: center;
+  align-items: center;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.camo.compact:hover {
+  background: var(--hover);
+}
+.matrix .ladder-row td {
+  padding: 4px 12px 14px;
+  background: var(--open);
+  border-bottom: 1px solid var(--line);
+}
+.ladder h3 {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.military {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+}
+@media (max-width: 600px) {
+  .page.camos {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .matrix thead th {
+    width: 42px;
+  }
+  .matrix thead th:first-child {
+    width: auto;
+  }
+  .matrix th:first-child,
+  .matrix .class-row th {
+    padding-left: 8px;
+  }
+  .matrix .weapon th {
+    font-size: 14px;
+  }
+  .matrix .ladder-row td {
+    padding: 4px 8px 12px;
+  }
+  .mast-nav a {
+    padding: 6px 5px;
+  }
+  .mast .budget {
+    display: none;
+  }
+}
+.camos .help {
+  margin: 6px 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* The global table rules are written for the task list; the matrix stays a real table everywhere. */
+.matrix thead th:not(:first-child) {
+  text-align: center;
+}
+.matrix tbody th {
+  background: none;
+  color: var(--ink);
+  font-size: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.matrix .class-row th {
+  padding-top: 14px;
+  padding-bottom: 6px;
+  font-size: 14px;
+  background: var(--head);
+}
+.matrix .weapon td,
+.matrix .weapon th {
+  padding-right: 0;
+}
+.matrix .weapon td {
+  padding-left: 0;
+}
+.matrix .weapon.open th {
+  background: var(--open);
+}
+@media (max-width: 780px) {
+  table.matrix {
+    display: table;
+  }
+  .matrix thead {
+    display: table-header-group;
+  }
+  .matrix tbody {
+    display: table-row-group;
+  }
+}
