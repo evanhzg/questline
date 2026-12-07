@@ -1,0 +1,49 @@
+// The roadmap the progress page shows. It is read from docs/roadmap.json at build time, the same file
+// that generates docs/ROADMAP.md and the README block, so the site and the docs cannot disagree.
+import data from "../../../docs/roadmap.json";
+
+export type StepStatus = "done" | "doing" | "waiting" | "planned";
+export type Step = { kind: "step"; id: string; title: string; status: StepStatus; note: string };
+export type Line = {
+  kind: "line";
+  level: "minor" | "major";
+  label: string;
+  state: "reached" | "pending";
+};
+export type Phase = {
+  id: string;
+  name: string;
+  weeks: string;
+  blurb: string;
+  items: (Step | Line)[];
+};
+export type Roadmap = { updated: string; phases: Phase[] };
+
+export const roadmap = data as Roadmap;
+
+export const steps = (p: Phase) => p.items.filter((i): i is Step => i.kind === "step");
+export const doneCount = (p: Phase) => steps(p).filter((s) => s.status === "done").length;
+/** The phase's gate: its last major line. P7 has none. */
+export const gateOf = (p: Phase) =>
+  p.items.filter((i): i is Line => i.kind === "line" && i.level === "major").at(-1);
+
+/**
+ * The phase to point at. One with work under way comes first ("Now"). Between phases, when the last
+ * one is finished and the next has not started, it is the first unfinished phase ("Next").
+ */
+export function currentPhase(r: Roadmap): { phase: Phase; started: boolean } | null {
+  const unfinished = (p: Phase) => doneCount(p) < steps(p).length;
+  const active = r.phases.find(
+    (p) => unfinished(p) && steps(p).some((s) => s.status !== "planned"),
+  );
+  if (active) return { phase: active, started: true };
+  const next = r.phases.find(unfinished);
+  return next ? { phase: next, started: false } : null;
+}
+
+export function totals(r: Roadmap) {
+  return {
+    done: r.phases.reduce((n, p) => n + doneCount(p), 0),
+    total: r.phases.reduce((n, p) => n + steps(p).length, 0),
+  };
+}

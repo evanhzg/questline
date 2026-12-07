@@ -7,6 +7,14 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 0.11.3
+
+Progress page, as in the first preview (the owner's call). Signed-in users open it from a new Progress link in the header, next to Tasks.
+
+- `/progress` shows the roadmap. The overview lists each phase with a progress bar, its step count and its gate. A tab per phase lists its steps, marked done, in progress, waiting or planned, with their notes and the green milestone lines. The current phase is marked; between phases, it is the next one.
+- The page reads `docs/roadmap.json` when the site is built, the same file as `docs/ROADMAP.md` and the README block, so they always agree. A deploy after a roadmap change updates it. A web test checks the file's shape.
+- It works without JavaScript: the tabs are links (`/progress?phase=p1`). Light and navy themes, and the phone layout, follow the rest of the site.
+
 ## 0.11.2
 
 The site shows the release version, here 0.11.2. It used to show the web app's package version, which stayed at 0.9.0 because 0.10 and 0.11 did not change the web app.
