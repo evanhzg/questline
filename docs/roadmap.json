@@ -19,7 +19,7 @@
           "id": "0.2",
           "title": "Database schema, row-level security, seed data",
           "status": "done",
-          "note": "Row-level security (0.2.1) is not switched on for the live site yet"
+          "note": "Row-level security is on for the live site (0.2.1)"
         },
         {
           "kind": "step",

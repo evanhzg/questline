@@ -71,7 +71,7 @@ Steam sign-in check, session tokens and the invite-only rules.
 
 ## 0.2.1
 
-Row-level security on every account-owned table, enforced once the app logs in as the restricted `questline_app` role (`deploy/app-role.sh`). The web app and MCP server name the account on each database transaction. A seed adds the game list, and a separate demo seed adds fake players for development only. `pnpm test` now runs the database tests when the connection strings are set.
+Row-level security on every account-owned table, enforced once the app logs in as the restricted `questline_app` role (`deploy/app-role.sh`). The web app and MCP server name the account on each database transaction. A seed adds the game list, and a separate demo seed adds fake players for development only. `pnpm test` now runs the database tests when the connection strings are set. Live on the VPS since 2026-12-07.
 
 ## 0.2.0
 

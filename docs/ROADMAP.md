@@ -10,7 +10,7 @@ How to read it: `[x]` done, `[~]` in progress, `[-]` waiting (for you or for the
 Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 9 of 11 steps done.
 
 - [x] **0.1** Monorepo, lint, CI template, secret scan (CI stays off until its template is copied into .github/workflows)
-- [x] **0.2** Database schema, row-level security, seed data (Row-level security (0.2.1) is not switched on for the live site yet)
+- [x] **0.2** Database schema, row-level security, seed data (Row-level security is on for the live site (0.2.1))
 - [x] **0.3** Steam sign-in, session tokens, invite-only rules
 - [x] **0.4** Task list: inline edit, comments, history (Redesigned twice: 0.4.1 playful, 0.4.2 professional)
 - [x] **0.5** Live updates over Socket.IO
