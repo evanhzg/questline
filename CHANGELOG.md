@@ -5,6 +5,10 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+## 0.7.1
+
+Status line checked against a real Claude Code session on the owner's laptop: `rate_limits.five_hour` and `seven_day` carry the percentages and reset times as the plan assumed, and the weekly reset matches the Pro reset. The local log now skips a reading that repeats the last one, since Claude Code can run the script twice for one redraw.
+
 ## 0.8.0
 
 Sign-in test on the VPS: `claude` and `agy` both install, sign in and answer on the VPS, so the AI runner can use them there. No code changes.

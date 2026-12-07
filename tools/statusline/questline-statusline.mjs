@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Claude Code status line that also feeds Questline.
 // Claude Code runs this on every refresh and passes a JSON object on stdin; whatever is printed becomes the status line.
-// Every reading goes to a local file. If QUESTLINE_URL and QUESTLINE_TOKEN are set, one reading a minute is posted too.
+// Every changed reading goes to a local file. If QUESTLINE_URL and QUESTLINE_TOKEN are set, one reading a minute is posted too.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -45,6 +45,18 @@ export function readUsage(payload) {
   };
 }
 
+/** True when two readings carry the same numbers, so the log can skip the repeat. */
+export function sameReading(a, b) {
+  return (
+    !!a &&
+    !!b &&
+    a.fiveHourPct === b.fiveHourPct &&
+    a.fiveHourResetsAt === b.fiveHourResetsAt &&
+    a.weekPct === b.weekPct &&
+    a.weekResetsAt === b.weekResetsAt
+  );
+}
+
 export function line(payload, usage) {
   const model = payload?.model?.display_name ?? "Claude";
   if (!usage) return model;
@@ -66,10 +78,21 @@ async function main() {
   mkdirSync(dir, { recursive: true });
   const stamp = join(dir, "last-post");
   const now = Date.now();
-  appendFileSync(
-    join(dir, "usage.jsonl"),
-    `${JSON.stringify({ at: new Date(now).toISOString(), ...usage })}\n`,
-  );
+  // Claude Code can run the script twice for one redraw: log a reading only when it changed.
+  const lastFile = join(dir, "last-reading.json");
+  let previous = null;
+  try {
+    previous = JSON.parse(readFileSync(lastFile, "utf8"));
+  } catch {
+    /* first reading */
+  }
+  if (!sameReading(previous, usage)) {
+    appendFileSync(
+      join(dir, "usage.jsonl"),
+      `${JSON.stringify({ at: new Date(now).toISOString(), ...usage })}\n`,
+    );
+    writeFileSync(lastFile, JSON.stringify(usage));
+  }
 
   const { QUESTLINE_URL: url, QUESTLINE_TOKEN: token } = process.env;
   if (!url || !token) return;
