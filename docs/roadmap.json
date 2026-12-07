@@ -80,8 +80,8 @@
           "kind": "step",
           "id": "0.10",
           "title": "Deployment on the VPS: systemd, nginx",
-          "status": "doing",
-          "note": "Files are merged; the first real run needs the VPS and a domain"
+          "status": "done",
+          "note": "Live with HTTPS and a nightly backup"
         },
         {
           "kind": "line",

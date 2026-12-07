@@ -16,7 +16,7 @@ Rule: heavy work early in a fresh week; no heavy task above 70% of the 5-hour wi
 | 0.7  | Status-line script posting usage; usage feed table                                                                               | Sonnet 5.5 | medium | done (PR #11): `/api/usage` endpoint, status-line script with local log. No usage widget yet; the budget event waits for the governor (0.9). Checked on a real session (0.7.1) |                       |
 | 0.8  | Sign-in test for `claude` and `agy` on the VPS (owner runs it)                                                                   | owner      | n/a    | done: the owner ran it; `claude` and `agy` install and sign in on the VPS                                                                                                      |                       |
 | 0.9  | AI runner with ledger and quota governor                                                                                         | Opus 5.5   | high   | todo, after the reset                                                                                                                                                          |                       |
-| 0.10 | Deployment on the VPS: systemd, nginx                                                                                            | Sonnet 5.5 | medium | files adapted to the shared VPS (0.8.2); not run on a server yet. Waits for DNS                                                                                                        |                       |
+| 0.10 | Deployment on the VPS: systemd, nginx                                                                                            | Sonnet 5.5 | medium | done: live on the shared VPS with HTTPS and a nightly backup (0.10.0). Backups stay on the same server                                                                         |                       |
 | 0.11 | Phase 0 review                                                                                                                   | Opus 5.5   | medium | todo, after the reset                                                                                                                                                          |                       |
 
 ## Roadmap upkeep
@@ -29,7 +29,7 @@ Finishing task 0.N gives version 0.N.0 (see `CHANGELOG.md`). A small change or d
 
 ## This week (before Wednesday 5pm)
 
-Only 0.1 and 0.2, on Sonnet 5.5 or Haiku 5.5. Everything on Opus waits for the reset.
+Sonnet 5.5 or Haiku 5.5 only. 0.9 and 0.11 (Opus) wait for the reset. RLS policies and seed data from 0.2 are still open.
 
 ## Done
 

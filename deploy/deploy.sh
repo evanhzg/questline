@@ -20,7 +20,9 @@ run pnpm build
 
 install -m 0644 "$APP/deploy/systemd/questline-web.service" /etc/systemd/system/
 install -m 0644 "$APP/deploy/systemd/questline-mcp.service" /etc/systemd/system/
+install -m 0644 "$APP/deploy/systemd/questline-backup.service" "$APP/deploy/systemd/questline-backup.timer" /etc/systemd/system/
 systemctl daemon-reload
+systemctl enable --now questline-backup.timer
 systemctl enable questline-web questline-mcp
 systemctl restart questline-web questline-mcp
 sleep 3
