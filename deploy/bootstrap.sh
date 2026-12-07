@@ -19,7 +19,7 @@ corepack prepare pnpm@10.28.0 --activate
 
 id questline >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/questline --shell /usr/sbin/nologin questline
 mkdir -p /opt/questline /etc/questline
-chown questline:questline /opt/questline
+chown -R questline:questline /opt/questline
 
 # Database role and database, once. The password is generated and only written to the env file.
 if ! sudo -u postgres psql -Atc "select 1 from pg_roles where rolname='questline'" | grep -q 1; then
@@ -42,4 +42,4 @@ ENV
 fi
 
 echo
-echo "Done. Next: edit /etc/questline/questline.env (OWNER_STEAM_ID and APP_URL), then follow deploy/README.md."
+echo "Done. Next: deploy/README.md, First time, step 4 (deploy/set-env.sh OWNER_STEAM_ID and APP_URL)."
