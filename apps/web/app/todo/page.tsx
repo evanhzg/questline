@@ -8,6 +8,7 @@ import { currentAccountId } from "@/lib/session";
 import { listTasks } from "@/lib/tasks";
 import { TodoTable } from "@/components/TodoTable";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AiBudget } from "@/components/AiBudget";
 import pkg from "../../package.json";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function Todo() {
         <div className="mast-in">
           <span className="seal" role="img" aria-label="Questline" />
           <span className="name">Questline</span>
+          <AiBudget socketToken={socketToken} />
           <span className="who">{account.displayName}</span>
           <ThemeToggle />
           <form action="/api/auth/logout" method="post">

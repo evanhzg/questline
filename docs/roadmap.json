@@ -73,8 +73,8 @@
           "kind": "step",
           "id": "0.9",
           "title": "AI runner with ledger and quota governor",
-          "status": "waiting",
-          "note": "Opus, after your Wednesday reset"
+          "status": "done",
+          "note": "Runs on the VPS once claude is signed in for the questline user; the AI budget shows in the header"
         },
         {
           "kind": "step",

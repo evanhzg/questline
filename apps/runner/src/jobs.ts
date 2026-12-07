@@ -1,0 +1,44 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+/** The agent workspace shipped with the runner: house rules, a prompt per job, a schema per result. */
+export const AGENTS_DIR = join(import.meta.dirname, "..", "agents");
+
+/** What the runner needs to start a job. Its model and effort come from the routing table in @questline/ai. */
+export interface JobSpec {
+  job: string;
+  /** MCP tools the job may call, without the `mcp__questline__` prefix. */
+  mcpTools: string[];
+  /** Built-in Claude Code tools, such as WebSearch. None by default. */
+  builtinTools: string[];
+  /** Has a JSON schema in agents/schemas/<job>.json. */
+  structured: boolean;
+  maxTurns: number;
+  /** A cap passed to `--max-budget-usd`: list prices, as a runaway guard, not a bill. */
+  maxBudgetUsd: number;
+  timeoutMs: number;
+}
+
+/** Jobs the runner can run today. The other routing-table jobs arrive with their phases. */
+export const JOBS: Record<string, JobSpec> = {
+  ping: {
+    job: "ping",
+    mcpTools: ["get_profile", "list_tasks"],
+    builtinTools: [],
+    structured: true,
+    maxTurns: 6,
+    maxBudgetUsd: 0.25,
+    timeoutMs: 3 * 60_000,
+  },
+};
+
+export async function loadJob(spec: JobSpec, input: unknown) {
+  let prompt = await readFile(join(AGENTS_DIR, "jobs", `${spec.job}.md`), "utf8");
+  if (input && typeof input === "object" && Object.keys(input).length > 0) {
+    prompt += `\nInput:\n\n\`\`\`json\n${JSON.stringify(input, null, 2)}\n\`\`\`\n`;
+  }
+  const schema = spec.structured
+    ? await readFile(join(AGENTS_DIR, "schemas", `${spec.job}.json`), "utf8")
+    : null;
+  return { prompt, schema };
+}

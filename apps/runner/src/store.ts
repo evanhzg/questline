@@ -1,0 +1,197 @@
+/**
+ * The queue and the ledger are one table: an AiRun row is queued, then claimed, then finished.
+ * Every query runs as the owner's account, so row-level security keeps the runner to the owner's runs.
+ */
+import { ROUTES, shareOf, type UsageSnapshot } from "@questline/ai";
+import { asAccount, scoped, type AiOutcome, type Db, type Prisma } from "@questline/db";
+import type { RateLimits } from "./provider";
+
+export interface QueuedRun {
+  id: string;
+  job: string;
+  input: unknown;
+  approvedAt: Date | null;
+  attempts: number;
+}
+
+/** The AiRun columns the worker writes. */
+export interface RunPatch {
+  outcome?: AiOutcome;
+  provider?: string;
+  model?: string;
+  effort?: string;
+  mode?: string;
+  note?: string;
+  notBefore?: Date | null;
+  attempts?: number;
+  startedAt?: Date | null;
+  finishedAt?: Date | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  cacheReadTokens?: number | null;
+  cacheWriteTokens?: number | null;
+  numTurns?: number | null;
+  toolCalls?: number | null;
+  costUsdEstimate?: number | null;
+  fiveHourPctBefore?: number | null;
+  fiveHourPctAfter?: number | null;
+  weekPctBefore?: number | null;
+  weekPctAfter?: number | null;
+  durationMs?: number | null;
+  result?: Prisma.InputJsonValue | null;
+  error?: string | null;
+  sessionRef?: string | null;
+}
+
+export interface Store {
+  latestUsage(): Promise<UsageSnapshot | null>;
+  recordUsage(limits: RateLimits, at: Date): Promise<void>;
+  /** Queued runs due now, best first. */
+  candidates(now: Date, limit: number): Promise<QueuedRun[]>;
+  update(id: string, patch: RunPatch): Promise<void>;
+  /** Moves a run from QUEUED to RUNNING. False if another worker got there first. */
+  claim(id: string, patch: RunPatch): Promise<boolean>;
+  /** Share of the week Questline's runs used since `since`, per budget share. */
+  spentPct(since: Date): Promise<{ interactive: number; scheduled: number }>;
+  /** Average share of the week one run of `job` costs, once there are enough measurements. */
+  estimatePct(job: string): Promise<number | null>;
+  /** Marks runs left RUNNING by a stopped runner as failed. */
+  failInterrupted(before: Date): Promise<number>;
+}
+
+/** Measurements needed before a job's estimate counts. */
+export const MIN_MEASUREMENTS = 3;
+
+const delta = (r: { weekPctBefore: number | null; weekPctAfter: number | null }) =>
+  r.weekPctBefore === null || r.weekPctAfter === null
+    ? null
+    : Math.max(0, r.weekPctAfter - r.weekPctBefore);
+
+/** The owner's account, from OWNER_STEAM_ID. The runner works for nobody else. */
+export async function ownerAccountId(db: Db, steamId: string | undefined): Promise<string> {
+  if (!steamId) throw new Error("OWNER_STEAM_ID is not set");
+  const account = await scoped(db, { steamId }, (tx) =>
+    tx.account.findUnique({ where: { steamId }, select: { id: true, isOwner: true } }),
+  );
+  if (!account?.isOwner) throw new Error("The owner has not signed in to Questline yet");
+  return account.id;
+}
+
+export function prismaStore(db: Db, accountId: string): Store {
+  const as = <T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) => asAccount(db, accountId, fn);
+  const data = (p: RunPatch) =>
+    ({
+      ...p,
+      result: p.result === null ? undefined : p.result,
+    }) as Prisma.AiRunUpdateManyMutationInput;
+
+  return {
+    latestUsage: () =>
+      as((tx) =>
+        tx.usageReading.findFirst({
+          where: { accountId },
+          orderBy: { readAt: "desc" },
+          select: {
+            fiveHourPct: true,
+            fiveHourResetsAt: true,
+            weekPct: true,
+            weekResetsAt: true,
+            readAt: true,
+          },
+        }),
+      ),
+
+    recordUsage: async (l, at) => {
+      await as((tx) =>
+        tx.usageReading.create({
+          data: {
+            accountId,
+            source: "runner",
+            readAt: at,
+            fiveHourPct: l.fiveHourPct,
+            fiveHourResetsAt: l.fiveHourResetsAt,
+            weekPct: l.weekPct,
+            weekResetsAt: l.weekResetsAt,
+          },
+        }),
+      );
+    },
+
+    candidates: (now, limit) =>
+      as((tx) =>
+        tx.aiRun.findMany({
+          where: {
+            accountId,
+            outcome: "QUEUED",
+            OR: [{ notBefore: null }, { notBefore: { lte: now } }],
+          },
+          orderBy: [{ priority: "asc" }, { queuedAt: "asc" }],
+          take: limit,
+          select: { id: true, job: true, input: true, approvedAt: true, attempts: true },
+        }),
+      ),
+
+    update: async (id, patch) => {
+      await as((tx) => tx.aiRun.updateMany({ where: { id, accountId }, data: data(patch) }));
+    },
+
+    claim: async (id, patch) => {
+      const { count } = await as((tx) =>
+        tx.aiRun.updateMany({
+          where: { id, accountId, outcome: "QUEUED" },
+          data: data({ ...patch, outcome: "RUNNING" }),
+        }),
+      );
+      return count === 1;
+    },
+
+    spentPct: async (since) => {
+      const runs = await as((tx) =>
+        tx.aiRun.findMany({
+          where: { accountId, startedAt: { gte: since }, weekPctAfter: { not: null } },
+          select: { job: true, weekPctBefore: true, weekPctAfter: true },
+        }),
+      );
+      const spent = { interactive: 0, scheduled: 0 };
+      for (const r of runs) {
+        const route = ROUTES[r.job];
+        const d = delta(r);
+        if (route && d !== null) spent[shareOf(route.class)] += d;
+      }
+      return spent;
+    },
+
+    estimatePct: async (job) => {
+      const runs = await as((tx) =>
+        tx.aiRun.findMany({
+          where: {
+            accountId,
+            job,
+            outcome: "OK",
+            weekPctBefore: { not: null },
+            weekPctAfter: { not: null },
+          },
+          orderBy: { finishedAt: "desc" },
+          take: 10,
+          select: { weekPctBefore: true, weekPctAfter: true },
+        }),
+      );
+      const ds = runs.map(delta).filter((d): d is number => d !== null);
+      return ds.length < MIN_MEASUREMENTS ? null : ds.reduce((a, b) => a + b, 0) / ds.length;
+    },
+
+    failInterrupted: async (before) => {
+      const { count } = await as((tx) =>
+        tx.aiRun.updateMany({
+          where: { accountId, outcome: "RUNNING", startedAt: { lt: before } },
+          data: {
+            outcome: "FAILED",
+            error: "the runner stopped during this run",
+            finishedAt: new Date(),
+          },
+        }),
+      );
+      return count;
+    },
+  };
+}

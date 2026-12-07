@@ -1,0 +1,33 @@
+[Unit]
+Description=Questline AI runner
+After=network-online.target postgresql.service questline-mcp.service
+Wants=network-online.target
+
+[Service]
+User=questline
+Group=questline
+WorkingDirectory=/opt/questline/apps/runner
+EnvironmentFile=/etc/questline/questline.env
+Environment=NODE_ENV=production
+# claude and agy are installed and signed in for this user, under its home.
+Environment=HOME=/var/lib/questline
+Environment=PATH=/var/lib/questline/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Claude Code stays on the version that was tested. Upgrade by hand, then re-test.
+Environment=DISABLE_AUTOUPDATER=1
+ExecStart=/usr/bin/node --import tsx src/cli.ts worker
+Restart=on-failure
+RestartSec=10
+# A run cut short by a stop is marked failed on the next start.
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/questline
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

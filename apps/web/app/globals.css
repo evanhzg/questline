@@ -254,6 +254,43 @@ kbd {
   color: var(--muted);
   font-size: 14px;
 }
+/* AI budget: the governor's mode and both usage windows, with the full detail in the tooltip. */
+.budget {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: default;
+}
+.budget .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.budget.lean .dot {
+  background: var(--gold);
+}
+.budget.paused .dot {
+  background: var(--red);
+}
+.budget.stale .dot {
+  background: transparent;
+  border: 1.5px solid var(--faint);
+}
+.budget .mode {
+  color: var(--ink);
+  font-weight: 600;
+}
+.budget .ask {
+  color: var(--red);
+  font-weight: 600;
+}
 .page {
   max-width: 1180px;
   margin: 0 auto;
@@ -694,7 +731,9 @@ tr.done td.stop::after {
   position: relative;
 }
 @media (max-width: 600px) {
-  .mast .who {
+  .mast .who,
+  .budget .nums,
+  .budget .jobs {
     display: none;
   }
 }

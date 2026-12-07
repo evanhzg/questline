@@ -48,11 +48,16 @@ enum ProposalStatus {
   EXPIRED
 }
 
+/// An AiRun is both the ledger entry and the queue entry: QUEUED, then RUNNING, then how it ended.
 enum AiOutcome {
+  QUEUED
+  AWAITING_APPROVAL
+  RUNNING
   OK
   FAILED
   WAITING_FOR_USER
   SKIPPED_BY_GOVERNOR
+  CANCELLED
 }
 
 enum BlockStatus {
@@ -294,28 +299,46 @@ model Proposal {
 }
 
 model AiRun {
-  id              String    @id @default(cuid())
-  accountId       String
-  account         Account   @relation(fields: [accountId], references: [id])
-  job             String // "nightly_plan", "quick_add", ...
-  trigger         String // "schedule" | "user" | "event"
-  provider        String // "claude" | "gemini" | "none"
-  model           String
-  effort          String
-  inputTokens     Int?
-  outputTokens    Int?
-  costUsdEstimate Float?
-  weekPctBefore   Float?
-  weekPctAfter    Float?
-  durationMs      Int?
-  outcome         AiOutcome
-  sessionRef      String? // for --resume
-  startedAt       DateTime  @default(now())
+  id                String    @id @default(cuid())
+  accountId         String
+  account           Account   @relation(fields: [accountId], references: [id])
+  job               String // "nightly_plan", "quick_add", ...
+  trigger           String // "schedule" | "user" | "event"
+  priority          Int       @default(0) // lower runs first: answers, plans, debriefs, research, heavy jobs
+  input             Json      @default("{}")
+  provider          String // "claude" | "gemini" | "none"; the planned route until the run starts
+  model             String
+  effort            String
+  mode              String? // the governor's mode when it decided: "normal" | "lean" | "paused"
+  note              String? // why the governor chose this route, or why the run waits
+  notBefore         DateTime? // a queued run is not looked at before this time
+  approvedAt        DateTime?
+  attempts          Int       @default(0)
+  inputTokens       Int?
+  outputTokens      Int?
+  cacheReadTokens   Int?
+  cacheWriteTokens  Int?
+  numTurns          Int?
+  toolCalls         Int?
+  costUsdEstimate   Float?
+  fiveHourPctBefore Float?
+  fiveHourPctAfter  Float?
+  weekPctBefore     Float?
+  weekPctAfter      Float?
+  durationMs        Int?
+  outcome           AiOutcome
+  result            Json? // the structured output, when the job has a schema
+  error             String?
+  sessionRef        String? // for --resume
+  queuedAt          DateTime  @default(now())
+  startedAt         DateTime?
+  finishedAt        DateTime?
 
   comments  Comment[]
   proposals Proposal[]
 
-  @@index([accountId, startedAt])
+  @@index([accountId, queuedAt])
+  @@index([accountId, outcome, priority])
 }
 
 model UsageReading {

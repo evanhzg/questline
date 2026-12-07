@@ -7,7 +7,7 @@ How to read it: `[x]` done, `[~]` in progress, `[-]` waiting (for you or for the
 
 ## P0 Foundations
 
-Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 9 of 11 steps done.
+Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 10 of 11 steps done.
 
 - [x] **0.1** Monorepo, lint, CI template, secret scan (CI stays off until its template is copied into .github/workflows)
 - [x] **0.2** Database schema, row-level security, seed data (Row-level security is on for the live site (0.2.1))
@@ -20,7 +20,7 @@ Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 9 
 - [x] **0.6** MCP server for an AI client (Reads and proposals; tokens only, no Claude-app sign-in yet)
 - [x] **0.7** Usage feed and status-line script (Not tried against a real Claude Code session yet)
 - [x] **0.8** Sign-in test for claude and agy on the VPS (Both sign in and work on the VPS)
-- [-] **0.9** AI runner with ledger and quota governor (Opus, after your Wednesday reset)
+- [x] **0.9** AI runner with ledger and quota governor (Runs on the VPS once claude is signed in for the questline user; the AI budget shows in the header)
 - [x] **0.10** Deployment on the VPS: systemd, nginx (Live with HTTPS and a nightly backup)
 
 > **⚪ Not yet:** Online: open it from your phone and PC
