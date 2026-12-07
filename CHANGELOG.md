@@ -13,6 +13,10 @@ Deploy: `deploy.sh` health check follows `MCP_PORT`, so the app can run on other
 
 Sign-in test on the VPS: `claude` and `agy` both install, sign in and answer on the VPS, so the AI runner can use them there. No code changes.
 
+## 0.7.1
+
+Status line checked against a real Claude Code session on the owner's laptop: `rate_limits.five_hour` and `seven_day` carry the percentages and reset times as the plan assumed, and the weekly reset matches the Pro reset. The local log now skips a reading that repeats the last one, since Claude Code can run the script twice for one redraw.
+
 ## 0.7.0
 
 Usage feed: the status-line script posts the 5-hour and weekly Pro usage to Questline, one reading a minute, and keeps a local log. New `/api/usage` endpoint and a device-token command.

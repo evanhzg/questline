@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { line, readUsage, toIso } from "./questline-statusline.mjs";
+import { line, readUsage, sameReading, toIso } from "./questline-statusline.mjs";
 
 const payload = {
   model: { display_name: "Sonnet 5.5" },
@@ -54,5 +54,35 @@ describe("status line", () => {
     expect(run.status).toBe(0);
     expect(run.stdout.trim()).toBe("Sonnet 5.5 | 5h 12% | week 55%");
     expect(readFileSync(join(home, "usage.jsonl"), "utf8")).toContain('"weekPct":55.2');
+  });
+
+  it("logs a repeated reading once and a changed one again", () => {
+    const home = mkdtempSync(join(tmpdir(), "ql-"));
+    const script = fileURLToPath(new URL("./questline-statusline.mjs", import.meta.url));
+    const run = (p) =>
+      spawnSync("node", [script], {
+        input: JSON.stringify(p),
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, QUESTLINE_HOME: home },
+      });
+    const lines = () => readFileSync(join(home, "usage.jsonl"), "utf8").trim().split("\n");
+    run(payload);
+    run(payload);
+    expect(lines()).toHaveLength(1);
+    run({
+      ...payload,
+      rate_limits: {
+        ...payload.rate_limits,
+        five_hour: { ...payload.rate_limits.five_hour, used_percentage: 13 },
+      },
+    });
+    expect(lines()).toHaveLength(2);
+  });
+
+  it("compares readings by their numbers", () => {
+    const a = readUsage(payload);
+    expect(sameReading(a, { ...a })).toBe(true);
+    expect(sameReading(a, { ...a, weekPct: 56 })).toBe(false);
+    expect(sameReading(null, a)).toBe(false);
   });
 });
