@@ -11,7 +11,7 @@ import {
   type RateLimits,
 } from "./provider";
 import type { QueuedRun, RunPatch, Store } from "./store";
-import { MAX_ATTEMPTS, prepareWorkdir, tick, type WorkerDeps } from "./worker";
+import { MAX_ATTEMPTS, agyPaths, prepareWorkdir, tick, type WorkerDeps } from "./worker";
 
 const now = new Date(2026, 11, 7, 18, 0);
 const H = 3_600_000;
@@ -206,57 +206,95 @@ describe("tick", () => {
 describe("tick with Gemini first", () => {
   const geminiSetup = (gemini: Provider, claude: Provider = async () => okResult()) => {
     const s = setup(fresh, claude);
-    const agyMcpConfig = join(workdir, "agy-home", ".gemini", "config", "mcp_config.json");
+    const paths = agyPaths(join(workdir, "agy-home", ".gemini"));
     s.deps.providers.gemini = gemini;
     s.deps.preferGemini = true;
-    s.deps.agyMcpConfig = agyMcpConfig;
-    return { ...s, agyMcpConfig };
+    s.deps.geminiDir = join(workdir, "agy-home", ".gemini");
+    return { ...s, paths };
+  };
+  const read = async (p: string) => JSON.parse(await readFile(p, "utf8"));
+  const put = async (p: string, text: string) => {
+    await mkdir(join(p, ".."), { recursive: true });
+    await writeFile(p, text);
   };
 
-  it("runs on Gemini with the house rules, tags MCP calls in agy's config, then removes the entry", async () => {
-    let seen: { req: ProviderRequest; config: any; mode: number } | null = null;
-    const { deps, add, agyMcpConfig } = geminiSetup(async (req) => {
+  it("sets up agy for the run (server, grants, gate) and undoes it, keeping the owner's settings", async () => {
+    let seen: {
+      req: ProviderRequest;
+      mcp: any;
+      settings: any;
+      hooks: any;
+      modes: number[];
+    } | null = null;
+    const { deps, add, paths } = geminiSetup(async (req) => {
       seen = {
         req,
-        config: JSON.parse(await readFile(agyMcpConfig, "utf8")),
-        mode: (await stat(agyMcpConfig)).mode & 0o777,
+        mcp: await read(paths.mcpConfig),
+        settings: await read(paths.settings),
+        hooks: await read(paths.hooks),
+        modes: await Promise.all(
+          [paths.mcpConfig, paths.settings, paths.hooks].map(
+            async (p) => (await stat(p)).mode & 0o777,
+          ),
+        ),
       };
       return { ...okResult(), limits: null };
     });
-    // The owner's own agy servers survive.
-    await mkdir(join(agyMcpConfig, ".."), { recursive: true });
-    await writeFile(agyMcpConfig, JSON.stringify({ mcpServers: { mine: { serverUrl: "x" } } }));
+    const mine = {
+      mcp: { mcpServers: { mine: { serverUrl: "x" } } },
+      settings: { trustedWorkspaces: ["/opt/questline"], permissions: { allow: ["command(ls)"] } },
+      hooks: { "my-hook": { PreToolUse: [] } },
+    };
+    await put(paths.mcpConfig, JSON.stringify(mine.mcp));
+    await put(paths.settings, JSON.stringify(mine.settings));
+    await put(paths.hooks, JSON.stringify(mine.hooks));
 
     const run = add("ping");
     expect(await tick(deps)).toBe("ran");
     expect(seen!.req).toMatchObject({ model: null, effort: "low", mcpConfigPath: null });
     expect(seen!.req.prompt).toMatch(/^# Questline agent/);
     expect(seen!.req.prompt).toContain("get_profile");
-    expect(seen!.mode).toBe(0o600);
-    expect(seen!.config.mcpServers.mine).toEqual({ serverUrl: "x" });
-    expect(seen!.config.mcpServers.questline).toEqual({
-      disabled: false,
-      serverUrl: "http://127.0.0.1:3801/mcp",
-      headers: { Authorization: "Bearer qlt_secret", "X-Questline-Run": run.id },
+    expect(seen!.modes).toEqual([0o600, 0o600, 0o600]);
+    expect(seen!.mcp.mcpServers).toEqual({
+      mine: { serverUrl: "x" },
+      questline: {
+        disabled: false,
+        serverUrl: "http://127.0.0.1:3801/mcp",
+        headers: { Authorization: "Bearer qlt_secret", "X-Questline-Run": run.id },
+      },
     });
-    expect(JSON.parse(await readFile(agyMcpConfig, "utf8"))).toEqual({
-      mcpServers: { mine: { serverUrl: "x" } },
+    expect(seen!.settings).toEqual({
+      trustedWorkspaces: ["/opt/questline"],
+      permissions: {
+        allow: ["command(ls)", "mcp(questline/get_profile)", "mcp(questline/list_tasks)"],
+      },
     });
+    expect(seen!.hooks["my-hook"]).toEqual({ PreToolUse: [] });
+    const gate = seen!.hooks["questline-gate"].PreToolUse[0];
+    expect(gate.matcher).toBe("*");
+    expect(gate.hooks[0].command).toContain("agy-gate.cjs' 'get_profile,list_tasks' ");
+
+    // Afterwards the files hold exactly what the owner had.
+    expect(await read(paths.mcpConfig)).toEqual(mine.mcp);
+    expect(await read(paths.settings)).toEqual(mine.settings);
+    expect(await read(paths.hooks)).toEqual(mine.hooks);
     expect(run).toMatchObject({ outcome: "OK", provider: "gemini", model: "agy-default" });
   });
 
-  it("accepts the empty MCP config agy creates on its first start", async () => {
+  it("accepts the empty files agy creates on its first start, and leaves no grants behind", async () => {
     let servers: unknown = null;
-    const { deps, add, agyMcpConfig } = geminiSetup(async () => {
-      servers = JSON.parse(await readFile(agyMcpConfig, "utf8")).mcpServers;
+    const { deps, add, paths } = geminiSetup(async () => {
+      servers = (await read(paths.mcpConfig)).mcpServers;
       return okResult();
     });
-    await mkdir(join(agyMcpConfig, ".."), { recursive: true });
-    await writeFile(agyMcpConfig, "");
+    await put(paths.mcpConfig, "");
+    await put(paths.settings, JSON.stringify({ trustedWorkspaces: [] }));
     const run = add("ping");
     await tick(deps);
     expect(Object.keys(servers as object)).toEqual(["questline"]);
     expect(run).toMatchObject({ outcome: "OK", provider: "gemini" });
+    expect(await read(paths.settings)).toEqual({ trustedWorkspaces: [] });
+    expect(await read(paths.hooks)).toEqual({});
   });
 
   it("sets Gemini aside after a failure and sends the run to Claude", async () => {

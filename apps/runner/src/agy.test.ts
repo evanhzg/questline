@@ -64,6 +64,16 @@ describe.skipIf(process.platform !== "linux")("agyProvider through a pseudo-term
     expect(args).not.toContain("--model");
   });
 
+  it("fails a SUCCESS without the structured result, as when a tool was refused", async () => {
+    const bin = await fake(
+      "refused",
+      `echo '{"conversation_id":"c3","status":"SUCCESS","response":"I am blocked from calling the tool.","error":"","num_turns":1,"usage":{},"finished_reason":"stop"}'`,
+    );
+    const r = await agyProvider(bin)(req());
+    expect(r).toMatchObject({ ok: false, failure: "other", structured: null });
+    expect(r.error).toContain("no structured result");
+  });
+
   it("tells a missing sign-in from a quota stop", async () => {
     const auth = await fake(
       "auth",

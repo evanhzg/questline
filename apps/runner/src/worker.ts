@@ -12,8 +12,22 @@ export const MAX_ATTEMPTS = 3;
 /** How long Gemini is set aside after a failed run; its jobs go to Claude meanwhile. */
 export const GEMINI_PAUSE_MS = { auth: 6 * 3_600_000, quota: 3_600_000, other: 15 * 60_000 };
 
-/** Where agy reads its MCP servers. It has no per-run config, so the runner adds an entry per run. */
-export const AGY_MCP_CONFIG = join(homedir(), ".gemini", "config", "mcp_config.json");
+/**
+ * agy has no per-run config, so for each Gemini run the runner edits three of its files and undoes
+ * the edits afterwards, keeping anything else in them. Checked against agy 1.5.24 on the VPS:
+ * - config/mcp_config.json: the Questline server, with the run's header;
+ * - antigravity-cli/settings.json: a grant per tool of the job, `mcp(questline/<tool>)`. Without it,
+ *   agy refuses every MCP call when nobody is there to approve it;
+ * - config/hooks.json: agents/agy-gate.cjs, which denies any other tool (shell, files, web).
+ */
+export const agyPaths = (geminiDir = join(homedir(), ".gemini")) => ({
+  mcpConfig: join(geminiDir, "config", "mcp_config.json"),
+  hooks: join(geminiDir, "config", "hooks.json"),
+  settings: join(geminiDir, "antigravity-cli", "settings.json"),
+  toolDescriptions: join(geminiDir, "antigravity-cli", "mcp", "questline"),
+});
+const GATE = join(AGENTS_DIR, "agy-gate.cjs");
+const GRANT = "mcp(questline/";
 
 export interface WorkerDeps {
   store: Store;
@@ -22,7 +36,8 @@ export interface WorkerDeps {
   preferGemini?: boolean;
   /** Shown in the ledger for Gemini runs. */
   geminiModel?: string;
-  agyMcpConfig?: string;
+  /** agy's folder, ~/.gemini by default (tests use a temporary one). */
+  geminiDir?: string;
   /** Private folder the AI runs in. Holds the house rules and, during a run, its MCP config. */
   workdir: string;
   mcp: { url: string; token: string } | null;
@@ -32,27 +47,81 @@ export interface WorkerDeps {
   state?: { geminiPausedUntil: Date | null };
 }
 
-/** Adds (or, with null, removes) the Questline server in agy's MCP config, keeping any other server. */
-async function setAgyMcp(path: string, entry: Record<string, unknown> | null) {
-  let config: { mcpServers?: Record<string, unknown> } = {};
+type Json = Record<string, any>;
+
+/** Reads one of agy's JSON files, lets `edit` change it, and writes it back readable by this user only. */
+async function editAgyJson(path: string, edit: (j: Json) => void, undo = false) {
+  let json: Json = {};
   try {
-    // agy creates this file empty on its first start.
+    // agy creates some of these files empty on its first start.
     const text = await readFile(path, "utf8");
-    if (text.trim()) config = JSON.parse(text);
+    if (text.trim()) json = JSON.parse(text);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
-      if (!entry) return; // removing: leave a file we cannot read alone
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+      if (undo) return;
+    } else {
+      if (undo) return; // undoing: leave a file we cannot read alone
       throw new Error(
         `cannot read ${path} (${(err as Error).message}); remove comments from it or delete it`,
       );
     }
   }
-  config.mcpServers ??= {};
-  if (entry) config.mcpServers.questline = entry;
-  else delete config.mcpServers.questline;
+  edit(json);
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-  await writeFile(path, JSON.stringify(config, null, 2), { mode: 0o600 });
+  await writeFile(path, JSON.stringify(json, null, 2), { mode: 0o600 });
   await chmod(path, 0o600);
+}
+
+const sh = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+/** Sets agy up for one run: MCP server, grants and gate. */
+async function setUpAgy(
+  paths: ReturnType<typeof agyPaths>,
+  tools: string[],
+  mcp: { url: string; headers: Record<string, string> } | null,
+) {
+  if (mcp) {
+    await editAgyJson(paths.mcpConfig, (j) => {
+      j.mcpServers = {
+        ...j.mcpServers,
+        questline: { disabled: false, serverUrl: mcp.url, headers: mcp.headers },
+      };
+    });
+  }
+  await editAgyJson(paths.settings, (j) => {
+    const allow: string[] = (j.permissions?.allow ?? []).filter(
+      (g: string) => !g.startsWith(GRANT),
+    );
+    j.permissions = { ...j.permissions, allow: [...allow, ...tools.map((t) => `${GRANT}${t})`)] };
+  });
+  // The gate is installed even for jobs without tools: it is what keeps agy off the shell and files.
+  const command = [process.execPath, GATE, tools.join(",") || "-", paths.toolDescriptions]
+    .map(sh)
+    .join(" ");
+  await editAgyJson(paths.hooks, (j) => {
+    j["questline-gate"] = {
+      PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command, timeout: 10 }] }],
+    };
+  });
+}
+
+/** Undoes setUpAgy, keeping everything else in those files. */
+async function tearDownAgy(paths: ReturnType<typeof agyPaths>) {
+  const steps = [
+    editAgyJson(paths.mcpConfig, (j) => void delete j.mcpServers?.questline, true),
+    editAgyJson(
+      paths.settings,
+      (j) => {
+        if (!j.permissions?.allow) return;
+        j.permissions.allow = j.permissions.allow.filter((g: string) => !g.startsWith(GRANT));
+        if (!j.permissions.allow.length) delete j.permissions.allow;
+        if (!Object.keys(j.permissions).length) delete j.permissions;
+      },
+      true,
+    ),
+    editAgyJson(paths.hooks, (j) => void delete j["questline-gate"], true),
+  ];
+  await Promise.allSettled(steps);
 }
 
 /** Copies the house rules into the workdir. It sits outside the repo, so the repo's CLAUDE.md is not loaded. */
@@ -148,20 +217,23 @@ async function execute(
   const gemini = d.route.provider === "gemini";
   const provider = gemini ? deps.providers.gemini! : deps.providers.claude;
   const mcpConfigPath = join(deps.workdir, `run-${run.id}.mcp.json`);
-  const agyMcpConfig = deps.agyMcpConfig ?? AGY_MCP_CONFIG;
+  const agy = agyPaths(deps.geminiDir);
   const useMcp = spec.mcpTools.length > 0;
   let result: ProviderResult;
   try {
     let { prompt, schema } = await loadJob(spec, run.input);
-    if (useMcp) {
-      if (!deps.mcp) throw new Error("RUNNER_MCP_TOKEN is not set: this job needs the MCP server");
-      const headers = { Authorization: `Bearer ${deps.mcp.token}`, "X-Questline-Run": run.id };
-      if (gemini) {
-        await setAgyMcp(agyMcpConfig, { disabled: false, serverUrl: deps.mcp.url, headers });
-      } else {
-        const config = { mcpServers: { questline: { type: "http", url: deps.mcp.url, headers } } };
-        await writeFile(mcpConfigPath, JSON.stringify(config), { mode: 0o600 });
-      }
+    if (useMcp && !deps.mcp) {
+      throw new Error("RUNNER_MCP_TOKEN is not set: this job needs the MCP server");
+    }
+    const headers = deps.mcp && {
+      Authorization: `Bearer ${deps.mcp.token}`,
+      "X-Questline-Run": run.id,
+    };
+    if (gemini) {
+      await setUpAgy(agy, spec.mcpTools, useMcp ? { url: deps.mcp!.url, headers: headers! } : null);
+    } else if (useMcp) {
+      const config = { mcpServers: { questline: { type: "http", url: deps.mcp!.url, headers } } };
+      await writeFile(mcpConfigPath, JSON.stringify(config), { mode: 0o600 });
     }
     // Claude reads the house rules from CLAUDE.md in its folder; agy gets them in the prompt.
     if (gemini)
@@ -184,7 +256,7 @@ async function execute(
     result = emptyResult(err instanceof Error ? err.message : String(err));
   } finally {
     await rm(mcpConfigPath, { force: true });
-    if (gemini && useMcp) await setAgyMcp(agyMcpConfig, null).catch(() => {});
+    if (gemini) await tearDownAgy(agy);
   }
 
   const finishedAt = now();
