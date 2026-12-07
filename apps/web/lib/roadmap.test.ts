@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { currentPhase, doneCount, gateOf, roadmap, steps, totals, type Roadmap } from "./roadmap";
 
-const STATUSES = ["done", "doing", "waiting", "planned"];
+const STATUSES = ["done", "doing", "waiting", "standby", "planned"];
 
 describe("roadmap data", () => {
   it("has the shape the progress page draws", () => {
@@ -64,6 +64,22 @@ describe("current phase", () => {
     const r: Roadmap = {
       updated: "",
       phases: [phase("p0", ["done", "done"]), phase("p1", ["planned"]), phase("p2", ["planned"])],
+    };
+    expect(currentPhase(r)).toEqual({ phase: r.phases[1], started: false });
+  });
+
+  it("stays on a phase with work left besides its steps on standby", () => {
+    const r: Roadmap = {
+      updated: "",
+      phases: [phase("p1", ["done", "planned", "standby"]), phase("p2", ["planned"])],
+    };
+    expect(currentPhase(r)).toEqual({ phase: r.phases[0], started: true });
+  });
+
+  it("moves on from a phase with only standby steps left", () => {
+    const r: Roadmap = {
+      updated: "",
+      phases: [phase("p1", ["done", "standby"]), phase("p2", ["planned"])],
     };
     expect(currentPhase(r)).toEqual({ phase: r.phases[1], started: false });
   });

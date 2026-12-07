@@ -95,6 +95,7 @@ model Account {
   fixedEvents   FixedEvent[]
   dayPlans      DayPlan[]
   usageReadings UsageReading[]
+  readings      Reading[]
   invitesMade   Invite[]           @relation("InviteIssuer")
   sharesOut     Share[]            @relation("ShareOwner")
   sharesIn      Share[]            @relation("ShareFriend")
@@ -132,7 +133,8 @@ model Device {
   lastSeen  DateTime?
   createdAt DateTime   @default(now())
 
-  events Event[]
+  events   Event[]
+  readings Reading[]
 }
 
 model Game {
@@ -222,6 +224,37 @@ model Event {
 
   @@unique([accountId, idempotencyKey])
   @@index([accountId, type, occurredAt])
+}
+
+enum ReadingStatus {
+  PENDING
+  APPLIED
+  DISMISSED
+}
+
+/// What the desktop agent read on one game screen, waiting for the player to apply or dismiss it.
+/// The server parses the OCR text itself; a device sends text, never camo references.
+model Reading {
+  id         String        @id @default(cuid())
+  accountId  String
+  account    Account       @relation(fields: [accountId], references: [id])
+  deviceId   String?
+  device     Device?       @relation(fields: [deviceId], references: [id])
+  game       String // "mw4"
+  source     String // "hotkey" or "steam"
+  imageHash  String // SHA-256 of the screenshot: one screen is read once
+  subject    String // what the screen is about, for MW4 a weapon id
+  fields     Json // ReadField[] from the game adapter
+  notes      Json          @default("[]")
+  screen     Json // the OCR text and positions, to check a reading against
+  status     ReadingStatus @default(PENDING)
+  applied    Json? // indexes of the fields applied
+  capturedAt DateTime
+  createdAt  DateTime      @default(now())
+  decidedAt  DateTime?
+
+  @@unique([accountId, imageHash])
+  @@index([accountId, status, createdAt])
 }
 
 model Task {

@@ -2,7 +2,8 @@
 // that generates docs/ROADMAP.md and the README block, so the site and the docs cannot disagree.
 import data from "../../../docs/roadmap.json";
 
-export type StepStatus = "done" | "doing" | "waiting" | "planned";
+/** "standby": paused on the owner's call, for example a game that is not on this PC. */
+export type StepStatus = "done" | "doing" | "waiting" | "standby" | "planned";
 export type Step = { kind: "step"; id: string; title: string; status: StepStatus; note: string };
 export type Line = {
   kind: "line";
@@ -29,12 +30,14 @@ export const gateOf = (p: Phase) =>
 
 /**
  * The phase to point at. One with work under way comes first ("Now"). Between phases, when the last
- * one is finished and the next has not started, it is the first unfinished phase ("Next").
+ * one is finished and the next has not started, it is the first unfinished phase ("Next"). Steps on
+ * standby do not count: a phase with only those left steps aside for the next one.
  */
 export function currentPhase(r: Roadmap): { phase: Phase; started: boolean } | null {
-  const unfinished = (p: Phase) => doneCount(p) < steps(p).length;
+  const unfinished = (p: Phase) =>
+    steps(p).some((s) => s.status !== "done" && s.status !== "standby");
   const active = r.phases.find(
-    (p) => unfinished(p) && steps(p).some((s) => s.status !== "planned"),
+    (p) => unfinished(p) && steps(p).some((s) => s.status !== "planned" && s.status !== "standby"),
   );
   if (active) return { phase: active, started: true };
   const next = r.phases.find(unfinished);
