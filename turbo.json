@@ -13,6 +13,23 @@
       "dependsOn": ["^build"],
       "env": ["DATABASE_URL", "APP_DATABASE_URL"]
     },
+    // The web app also builds from root files: the release version (package.json) and the roadmap
+    // (docs/roadmap.json). Without them here, a new release replays the old build from the cache.
+    "@questline/web#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json", "$TURBO_ROOT$/docs/roadmap.json"],
+      "outputs": [".next/**"]
+    },
+    "@questline/web#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/CHANGELOG.md",
+        "$TURBO_ROOT$/docs/roadmap.json"
+      ],
+      "env": ["DATABASE_URL", "APP_DATABASE_URL"]
+    },
     "@questline/db#test": {
       "dependsOn": ["build"],
       "env": ["DATABASE_URL", "APP_DATABASE_URL"]
