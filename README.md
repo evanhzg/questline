@@ -26,18 +26,20 @@ Early. Phase 0 is complete and Phase 1 is next; see [`PROGRESS.md`](PROGRESS.md)
 
 <!-- prettier-ignore-start -->
 <!-- roadmap:start -->
-Updated 2026-12-07. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMAP.md); the task table is in [`PROGRESS.md`](PROGRESS.md).
+Updated 2026-12-08. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMAP.md); the task table is in [`PROGRESS.md`](PROGRESS.md).
 
 | Phase | When | Steps done | Usable milestone |
 | --- | --- | --- | --- |
 | P0 Foundations | Weeks 1 to 2 | 11 of 11 | 🟢 Reached: a task edited on your phone shows live on the PC, and a test AI run lands in the ledger |
 | P1 COD tracker | Weeks 3 to 4 | 5 of 6 | ⚪ Not yet: First usable version: your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals |
-| P2 Planner | Weeks 5 to 6 | 0 of 7 | ⚪ Not yet: a full week is planned around your work and events, and check-ins re-pack the day |
-| P3 CS2 | Weeks 7 to 8 | 0 of 4 | ⚪ Not yet: matches arrive on their own after each game, and the first weekly report names two focus areas |
-| P4 Minecraft | Weeks 9 to 11 | 0 of 4 | ⚪ Not yet: the quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
-| P5 Autonomy and evolution | Weeks 12 to 13 | 0 of 6 | ⚪ Not yet: one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan |
-| P6 Adapter SDK and projects | Week 14 on | 0 of 5 | ⚪ Not yet: a new game is added from a manifest alone, and a project is tracked from GitHub evidence |
-| P7 Stretch | Later | 0 of 4 | No gate |
+| P2 GTA 6 tracker | Weeks 5 to 6 | 0 of 5 | ⚪ Not yet: your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next |
+| P3 Planner | Weeks 7 to 8 | 0 of 7 | ⚪ Not yet: a full week is planned around your work and events, and check-ins re-pack the day |
+| P4 Settings and customisation | Week 9 | 0 of 5 | ⚪ Not yet: you change how the site looks and which AI does each job, with no server edit |
+| P5 CS2 | Weeks 10 to 11 | 0 of 4 | ⚪ Not yet: matches arrive on their own after each game, and the first weekly report names two focus areas |
+| P6 Minecraft | Weeks 12 to 14 | 0 of 4 | ⚪ Not yet: the quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
+| P7 Autonomy and evolution | Weeks 15 to 16 | 0 of 6 | ⚪ Not yet: one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan |
+| P8 Adapter SDK and projects | Week 17 on | 0 of 5 | ⚪ Not yet: a new game is added from a manifest alone, and a project is tracked from GitHub evidence |
+| P9 Stretch | Later | 0 of 4 | No gate |
 <!-- roadmap:end -->
 <!-- prettier-ignore-end -->
 

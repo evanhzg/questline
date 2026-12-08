@@ -7,6 +7,14 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 1.5.1
+
+Plan change, on the owner's call. Nothing new is built.
+
+- New **Phase 2, GTA 6 tracker**, before the planner: every completion in the game.
+- New **Phase 4, Settings and customisation**: site options, AI management, subscriptions and configuration.
+- Later phases move down: Planner is P3, CS2 P5, Minecraft P6, Autonomy P7 (the Claude-app connector is now 7.6), Adapter SDK P8, Stretch P9. Older entries keep the old numbers.
+
 ## 1.5.0
 
 Proposals screen, task 1.5. What the AI suggests now has a place to be accepted or rejected: a **Suggested by the AI** panel above the task list (the owner's choice), shown only when something is waiting.

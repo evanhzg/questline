@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "phases": [
     {
       "id": "p0",
@@ -162,55 +162,104 @@
     },
     {
       "id": "p2",
-      "name": "P2 Planner",
+      "name": "P2 GTA 6 tracker",
       "weeks": "Weeks 5 to 6",
-      "blurb": "Your day and week, built around your work and events.",
+      "blurb": "Every completion in GTA 6: story, missions, vehicles, animals and the rest.",
       "items": [
         {
           "kind": "step",
           "id": "2.1",
-          "title": "Availability and ICS import",
+          "title": "GTA 6 knowledge pack: every completion category",
           "status": "planned",
-          "note": ""
+          "note": "Main story, missions per group and type, vehicles, animals, collectibles, activities, achievements"
         },
         {
           "kind": "step",
           "id": "2.2",
-          "title": "An ICS feed of your plan",
+          "title": "Completion page: progress per category and overall",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
           "id": "2.3",
-          "title": "The slot packer",
+          "title": "Manual input: tap, counters, search and filters",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
           "id": "2.4",
+          "title": "Reading your screenshots",
+          "status": "planned",
+          "note": "Screens and official APIs only; never game memory"
+        },
+        {
+          "kind": "step",
+          "id": "2.5",
+          "title": "What to do next: a route to 100%",
+          "status": "planned",
+          "note": "The AI's suggestions arrive as proposals"
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "name": "P3 Planner",
+      "weeks": "Weeks 7 to 8",
+      "blurb": "Your day and week, built around your work and events.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "3.1",
+          "title": "Availability and ICS import",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "3.2",
+          "title": "An ICS feed of your plan",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "3.3",
+          "title": "The slot packer",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "3.4",
           "title": "Nightly AI goal pass",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "2.5",
+          "id": "3.5",
           "title": "Notifications",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "2.6",
+          "id": "3.6",
           "title": "Check-ins",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "2.7",
+          "id": "3.7",
           "title": "The Now card",
           "status": "planned",
           "note": ""
@@ -224,35 +273,84 @@
       ]
     },
     {
-      "id": "p3",
-      "name": "P3 CS2",
-      "weeks": "Weeks 7 to 8",
+      "id": "p4",
+      "name": "P4 Settings and customisation",
+      "weeks": "Week 9",
+      "blurb": "Make the site yours, and manage the AI from it.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "4.1",
+          "title": "Settings page: theme, start page, games shown, time zone and formats",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "4.2",
+          "title": "AI management: providers, sign-in status, model and effort per job, on and off",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "4.3",
+          "title": "AI usage: budget, limits and approvals",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "4.4",
+          "title": "Subscriptions: your AI plans, their limits and renewal dates",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "4.5",
+          "title": "General configuration: notifications, devices and tokens, data export and delete",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "you change how the site looks and which AI does each job, with no server edit",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "name": "P5 CS2",
+      "weeks": "Weeks 10 to 11",
       "blurb": "Stats, demos and a weekly coach for CS2.",
       "items": [
         {
           "kind": "step",
-          "id": "3.1",
+          "id": "5.1",
           "title": "FACEIT, Leetify and Valve ingest",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "3.2",
+          "id": "5.2",
           "title": "Demo pipeline",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "3.3",
+          "id": "5.3",
           "title": "Metrics dashboard",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "3.4",
+          "id": "5.4",
           "title": "Weekly coaching loop",
           "status": "planned",
           "note": ""
@@ -266,35 +364,35 @@
       ]
     },
     {
-      "id": "p4",
-      "name": "P4 Minecraft",
-      "weeks": "Weeks 9 to 11",
+      "id": "p6",
+      "name": "P6 Minecraft",
+      "weeks": "Weeks 12 to 14",
       "blurb": "All the Mons and other quest-book packs, with a HUD.",
       "items": [
         {
           "kind": "step",
-          "id": "4.1",
+          "id": "6.1",
           "title": "Quest-book import",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "4.2",
+          "id": "6.2",
           "title": "Save watcher",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "4.3",
+          "id": "6.3",
           "title": "Questline Link mod",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "4.4",
+          "id": "6.4",
           "title": "ATMons pathfinder",
           "status": "planned",
           "note": ""
@@ -308,49 +406,49 @@
       ]
     },
     {
-      "id": "p5",
-      "name": "P5 Autonomy and evolution",
-      "weeks": "Weeks 12 to 13",
+      "id": "p7",
+      "name": "P7 Autonomy and evolution",
+      "weeks": "Weeks 15 to 16",
       "blurb": "The AI earns more freedom, and friends bring their own AI.",
       "items": [
         {
           "kind": "step",
-          "id": "5.1",
+          "id": "7.1",
           "title": "Autonomy levels L2 and L3",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "5.2",
+          "id": "7.2",
           "title": "Evolution signals",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "5.3",
+          "id": "7.3",
           "title": "Weekly estimate recalibration",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "5.4",
+          "id": "7.4",
           "title": "Ledger dashboard",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "5.5",
+          "id": "7.5",
           "title": "Friends' own AI (their plan on their PC, or their API key)",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "5.6",
+          "id": "7.6",
           "title": "Questline in the Claude app: MCP connector with OAuth sign-in",
           "status": "planned",
           "note": "Moved from P0 by the Phase 0 review"
@@ -364,42 +462,42 @@
       ]
     },
     {
-      "id": "p6",
-      "name": "P6 Adapter SDK and projects",
-      "weeks": "Week 14 on",
+      "id": "p8",
+      "name": "P8 Adapter SDK and projects",
+      "weeks": "Week 17 on",
       "blurb": "New games and projects added without new code. Stays open.",
       "items": [
         {
           "kind": "step",
-          "id": "6.1",
+          "id": "8.1",
           "title": "The manifest format",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "6.2",
+          "id": "8.2",
           "title": "Steam achievements adapter",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "6.3",
+          "id": "8.3",
           "title": "Wiki-checklist packs",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "6.4",
+          "id": "8.4",
           "title": "Projects with GitHub and collector evidence",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "6.5",
+          "id": "8.5",
           "title": "Playing together with friends",
           "status": "planned",
           "note": ""
@@ -413,35 +511,35 @@
       ]
     },
     {
-      "id": "p7",
-      "name": "P7 Stretch",
+      "id": "p9",
+      "name": "P9 Stretch",
       "weeks": "Later",
       "blurb": "Picked from what you use most. No gate.",
       "items": [
         {
           "kind": "step",
-          "id": "7.1",
+          "id": "9.1",
           "title": "The !coach module",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "7.2",
+          "id": "9.2",
           "title": "More game mods",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "7.3",
+          "id": "9.3",
           "title": "Voice check-ins",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "7.4",
+          "id": "9.4",
           "title": "A mobile app",
           "status": "planned",
           "note": ""

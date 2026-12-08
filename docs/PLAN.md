@@ -632,24 +632,36 @@ Two guards keep your plans yours. The VPS runner, signed in to your Pro plan, re
 
 This fits the existing phases: accounts and privacy in phase 0, friends' own AI in phase 5, playing together in phase 6.
 
+## GTA 6: completion tracker
+
+Added on 2026-12-08 as Phase 2. The goal is every completion the game has: the main story, missions per group and type, side activities, vehicles, animals, collectibles, properties and achievements. The list of categories and their items comes from sources checked when the pack is built (2.1), each with a confidence, as for MW4; the game's own screens are the authority.
+
+Inputs are manual first, then screenshots and official APIs. Never game memory. The game is expected to be on consoles only, so the desktop agent cannot capture it: check this in 2.1, and plan 2.4 around console or phone screenshots.
+
+## Settings and customisation
+
+Added on 2026-12-08 as Phase 4. One place to change the experience without editing the server: appearance and start page, the games shown, time zone and formats, notifications, devices and tokens, and data export and delete. AI management covers providers and their sign-in status, the model and effort for each job, turning jobs off, budgets, limits and approvals, and the AI subscriptions with their limits and renewal dates. Settings are per account, and secrets are never shown back. Questline takes no payments.
+
 ## Roadmap
 
 First usable version in week 4; every phase ends on a testable gate.
 
 &#91;embedded content: roadmap · 7 phases with their gates\]
 
-Each phase ships something you can use, and its gate is the test that proves it works before the next phase starts. P6 stays open as new games and projects arrive.
+Each phase ships something you can use, and its gate is the test that proves it works before the next phase starts. P8 stays open as new games and projects arrive.
 
 | Phase | Weeks | What gets built | Gate |
 | --- | --- | --- | --- |
 | P0 Foundations | 1–2 | Monorepo, sign-in linked to the hub, a schema scoped per account with invites, TODO table, live sync, MCP server and connector, AI runner on the VPS with the ledger and the usage feed, deployment | A task edited on your phone shows live on the PC, and a test AI run lands in the ledger |
 | P1 COD tracker | 3–4 | The MW4 knowledge pack (37 weapons, ladder, gates), the camo grid, manual input and OCR through the desktop agent, the proposals screen, the camo strategist | Your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals |
-| P2 Planner | 5–6 | Availability and ICS import, an ICS feed of your plan, the slot packer, the nightly AI goal pass, notifications, check-ins, the Now card | A full week is planned around your work and events, and check-ins re-pack the day |
-| P3 CS2 | 7–8 | FACEIT, Leetify and Valve ingest, the demo pipeline, the metrics dashboard, the weekly coaching loop | Matches arrive on their own after each game, and the first weekly report names two focus areas |
-| P4 Minecraft | 9–11 | Quest-book import, the save watcher, the Questline Link mod, the ATMons pathfinder | The quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
-| P5 Autonomy and evolution | 12–13 | Levels L2 and L3, evolution signals, weekly estimate recalibration, the ledger dashboard, friends' own AI (their plan on their PC, or their API key), Questline in the Claude app (MCP connector with OAuth) | One area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan |
-| P6 Adapter SDK and projects | 14 on | The manifest format, the Steam achievements adapter, wiki-checklist packs, projects with GitHub and collector evidence, playing together with friends | A new game is added from a manifest alone, and a project is tracked from GitHub evidence |
-| P7 Stretch | Later | The `!coach` module, more game mods, voice check-ins, a mobile app | None: picked from what you use most |
+| P2 GTA 6 tracker | 5–6 | The GTA 6 knowledge pack (every completion category), the completion page, manual input, screenshot reading, the route to 100% | Your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next |
+| P3 Planner | 7–8 | Availability and ICS import, an ICS feed of your plan, the slot packer, the nightly AI goal pass, notifications, check-ins, the Now card | A full week is planned around your work and events, and check-ins re-pack the day |
+| P4 Settings and customisation | 9 | The settings page, AI management, AI usage limits, subscriptions, general configuration | You change how the site looks and which AI does each job, with no server edit |
+| P5 CS2 | 10–11 | FACEIT, Leetify and Valve ingest, the demo pipeline, the metrics dashboard, the weekly coaching loop | Matches arrive on their own after each game, and the first weekly report names two focus areas |
+| P6 Minecraft | 12–14 | Quest-book import, the save watcher, the Questline Link mod, the ATMons pathfinder | The quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
+| P7 Autonomy and evolution | 15–16 | Levels L2 and L3, evolution signals, weekly estimate recalibration, the ledger dashboard, friends' own AI (their plan on their PC, or their API key), Questline in the Claude app (MCP connector with OAuth) | One area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan |
+| P8 Adapter SDK and projects | 17 on | The manifest format, the Steam achievements adapter, wiki-checklist packs, projects with GitHub and collector evidence, playing together with friends | A new game is added from a manifest alone, and a project is tracked from GitHub evidence |
+| P9 Stretch | Later | The `!coach` module, more game mods, voice check-ins, a mobile app | None: picked from what you use most |
 
 ### Phase 0 checklist
 
@@ -658,7 +670,7 @@ Each phase ships something you can use, and its gate is the test that proves it 
 - [ ] Prisma schema with every table scoped by account: users, invites, games, packs, objectives, tasks, events, sessions, plans, `ai_run`
 - [ ] TODO table with inline edit, comments and history
 - [ ] Live updates over Socket.IO
-- [ ] MCP server for an AI client (adding it to the Claude app as a custom connector moved to P5, by the Phase 0 review)
+- [ ] MCP server for an AI client (adding it to the Claude app as a custom connector moved to P7, by the Phase 0 review)
 - [ ] AI runner on the VPS, after a sign-in test for claude and agy there, with the ledger, the usage feed and the quota governor
 - [ ] Deployment on the VPS with systemd and nginx
 
