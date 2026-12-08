@@ -41,6 +41,7 @@ Never write a colour in a component. Add a variable to both themes.
 | `.section-head`   | Serif heading over a hairline, with a link or a count                  |
 | `.rows`           | Mono column, name, tag: next quests, planner blocks, ledger-like lists |
 | `.stats`, `.stat` | Chamfered figure blocks                                                |
+| `.lines`          | Mark, name and figures: checklist lines and trophies                   |
 | `.proposals`      | Anything waiting for your decision, with a terracotta rule             |
 | `.meter`, `.tag`  | Progress bar; uppercase metadata                                       |
 | `Mark`            | Square state marks, the same for quests, camos and the roadmap         |

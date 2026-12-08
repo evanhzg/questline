@@ -79,6 +79,9 @@ importers:
       '@questline/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@questline/gta6':
+        specifier: workspace:*
+        version: link:../../packages/adapters/gta6
       '@questline/mw4':
         specifier: workspace:*
         version: link:../../packages/adapters/mw4
