@@ -192,14 +192,14 @@
           "id": "2.4",
           "title": "Reading your screenshots",
           "status": "done",
-          "note": "Read in your browser, only the text is sent; never game memory"
+          "note": "Read in your browser, only the text is sent; never game memory. Photos and French on standby"
         },
         {
           "kind": "step",
           "id": "2.5",
           "title": "What to do next: a route to 100%",
-          "status": "planned",
-          "note": "The AI's suggestions arrive as proposals"
+          "status": "standby",
+          "note": "On standby (your call): the Planner comes first"
         },
         {
           "kind": "line",

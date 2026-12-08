@@ -49,8 +49,8 @@ Weeks 5 to 6. Every completion in GTA 6: story, missions, vehicles, animals and 
 - [x] **2.1** GTA 6 knowledge pack: every completion category (The in-game 100% checklist (35 lines with their weights) and the 55 trophies)
 - [x] **2.2** Completion page: progress per category and overall (The 35 lines with their points, and the trophies)
 - [x] **2.3** Manual input: tap, counters, search and filters (Tap to mark, step or type a count, search, filters and keys)
-- [x] **2.4** Reading your screenshots (Read in your browser, only the text is sent; never game memory)
-- [ ] **2.5** What to do next: a route to 100% (The AI's suggestions arrive as proposals)
+- [x] **2.4** Reading your screenshots (Read in your browser, only the text is sent; never game memory. Photos and French on standby)
+- [=] **2.5** What to do next: a route to 100% (On standby (your call): the Planner comes first)
 
 > **⚪ Not yet:** your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next
 
