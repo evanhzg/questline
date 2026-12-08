@@ -39,12 +39,15 @@ export type ScreenReading = {
   notes: string[];
 };
 
+/** Accents dropped, so French reads the same with or without them ("Véhicules", "Vehicules"). */
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "");
+
 /**
- * Upper case, "&" as AND, a bar as I (Tesseract's usual slip: "Bad Luck, | Guess"), apostrophes and
- * stars dropped, anything else not a letter or digit as one space.
+ * Upper case without accents, "&" as AND, a bar as I (Tesseract's usual slip: "Bad Luck, | Guess"),
+ * apostrophes and stars dropped, anything else not a letter or digit as one space.
  */
 export const normalize = (s: string) =>
-  s
+  plain(s)
     .toUpperCase()
     .replace(/&/g, " AND ")
     .replace(/\|/g, "I")
@@ -81,6 +84,9 @@ function matches(label: string, name: string): "exact" | "near" | null {
 // Other names a line may go by on the Progress pages, before the checklist opens. Guesses until
 // real screens are seen; a wrong one only costs a missed reading.
 const OTHER_NAMES: Record<string, string[]> = {
+  // The French game, as seen on the owner's screen (2026-12-08). The other lines' French names are
+  // not known yet: the owner's 100% list stays locked until the story is done.
+  story: ["Progression dans l'histoire"],
   "gang-operations": ["Gang Ops"],
   "smash-n-grabs": ["Smash and Grabs", "Smash n Grab"],
   "stick-ups": ["Stickups"],
@@ -144,8 +150,8 @@ type Read = Value & { text: string; /** OCR letters were taken for digits. */ fi
 const NUM = String.raw`\$?\s?\d(?:[\d.,]|\s(?=\d{3}\b))*\s?[KM]?`;
 const COUNTER = new RegExp(`^(${NUM})\\s*(?:/|OF)\\s*(${NUM})$`);
 const SINGLE = new RegExp(`^(${NUM})$`);
-const PERCENT = /^(\d{1,3}(?:[.,]\d{1,2})?)\s?%$/;
-const COMPLETE = /^(COMPLETED?|DONE|FINISHED|EARNED)$/;
+const PERCENT = /^(\d{1,4}(?:[.,]\d{1,2})?)\s?%$/;
+const COMPLETE = /^(COMPLETED?|DONE|FINISHED|EARNED|TERMINEE?S?|FAIT|OBTENU)$/;
 
 /** "45,000", "$45.5K", "1.234" (a dot as thousands), "100": the whole number, or NaN. */
 export function parseNumber(raw: string): number {
@@ -161,7 +167,7 @@ export function parseNumber(raw: string): number {
 
 /** A value as the game might write it, or null. Letters OCR mistakes for digits are put right. */
 export function parseValue(text: string): Read | null {
-  const upper = text
+  const upper = plain(text)
     .trim()
     .toUpperCase()
     // A bar between two numbers is the slash, as the game draws it thin: "$21,860 | $100,000".
@@ -176,7 +182,14 @@ export function parseValue(text: string): Read | null {
   const base = { text: text.trim(), fixed };
   if (COMPLETE.test(s)) return { kind: "complete", ...base };
   let m = PERCENT.exec(s);
-  if (m) return { kind: "percent", percent: Number(m[1]!.replace(",", ".")), ...base };
+  if (m) {
+    const percent = Number(m[1]!.replace(",", "."));
+    // The game writes one decimal ("18.8 %"); a lost point reads "188%". Taken back, for a check.
+    if (/^\d{3,4}$/.test(m[1]!) && percent > 100 && percent <= 1000) {
+      return { kind: "percent", percent: percent / 10, ...base, fixed: true };
+    }
+    return { kind: "percent", percent, ...base };
+  }
   m = COUNTER.exec(s);
   if (m) {
     const have = parseNumber(m[1]!);
@@ -230,15 +243,19 @@ const titleCase = (s: string) =>
     .replace(/(^|[\s/])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase())
     .replace(/\s+/g, " ");
 
-const MONTHS = "JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC";
+// English and French month names ("Nov 26, 2026", "26 nov. 2026"); MAR covers MARS.
+const MONTHS = "JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|FEV|AVR|MAI|JUIN|JUIL|AOUT";
 const DATE = new RegExp(
-  String.raw`\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{1,2} (${MONTHS})[A-Z]* \d{4}\b|\b(${MONTHS})[A-Z]* \d{1,2},? \d{4}\b`,
+  String.raw`\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{1,2}(ER)? (${MONTHS})[A-Z]*\.? \d{4}\b|\b(${MONTHS})[A-Z]*\.? \d{1,2},? \d{4}\b`,
 );
-/** An earned trophy's card says so, or gives the day it was earned. */
+/** An earned trophy's card says so (Earned, Unlocked; Obtenu, Débloqué), or gives the day. */
 const earnedMark = (raw: string) => {
   const n = normalize(raw);
-  if (/\bNOT EARNED\b|\bLOCKED\b/.test(n)) return false;
-  return /\bEARNED\b|\bUNLOCKED\b/.test(n) || DATE.test(raw.toUpperCase());
+  if (/\bNOT EARNED\b|\bLOCKED\b|\b(NON|PAS) OBTENU|\bVERROUILLE/.test(n)) return false;
+  return (
+    /\bEARNED\b|\bUNLOCKED\b|\bOBTENUE?\b|\bDEBLOQUEE?\b/.test(n) ||
+    DATE.test(plain(raw).toUpperCase())
+  );
 };
 
 const amount = (line: Line, n: number) =>
@@ -368,20 +385,22 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
     const rowText = row.boxes.map((b) => b.text).join("  ");
     const rowNorm = normalize(rowText);
     // "PROGRESS / STATS"; Tesseract may read the slash as a bar.
-    if (!subject && /^PROGRESS [A-Z]/.test(rowNorm) && /[/|]/.test(rowText)) {
+    if (!subject && /^PROGRESS(ION)? [A-Z]/.test(rowNorm) && /[/|]/.test(rowText)) {
       const title = row.boxes.find((b) => /PROGRESS/i.test(b.text))?.text ?? rowText;
       subject = titleCase(title.replace(/\s*[/|]\s*/, " / "));
     }
-    if (/\bTROPH(Y|IES)\b|\bACHIEVEMENTS?\b/.test(rowNorm)) trophyScreen = true;
+    if (/\bTROPH(Y|IES|EES?)\b|\bACHIEVEMENTS?\b|\bSUCCES\b/.test(rowNorm)) trophyScreen = true;
 
     row.boxes.forEach((box, i) => {
-      const own = split(box.text);
+      // "Progression à 100 %", the French title, ends in what looks like a value: kept whole.
+      const french100 = /^PROGRESSION A 100 ?%$/.test(normalize(box.text));
+      const own = french100 ? { label: box.text, value: null } : split(box.text);
       const label = normalize(own.value ? own.label : box.text);
       if (!label) return;
       const near = own.value ? { value: own.value, box } : valueNear(row, i);
       const seen = near && near.box !== box ? `${box.text} ${near.box.text}` : box.text;
 
-      if (/^(100% )?COMPLETION$/.test(label) && near?.value.kind === "percent") {
+      if ((french100 || /^(100% )?COMPLETION$/.test(label)) && near?.value.kind === "percent") {
         notes.push(`The game shows ${near.value.percent}% overall.`);
         subject ??= "100% Completion";
         return;

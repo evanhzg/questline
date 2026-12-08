@@ -99,6 +99,64 @@ describe("real slips", () => {
   });
 });
 
+// The owner plays in French. Boxes as Tesseract read them on an iPhone photo of the TV (2026-12-08),
+// prepared as a photo (cut to the screen, top-hat), on the Jason et Lucia page.
+describe("the French game", () => {
+  const page = (...more: OcrBox[]): OcrScreen => ({
+    width: 2560,
+    height: 1920,
+    lines: [
+      { text: "PROGRESSION | STATISTIQUES", x: 332, y: 804, w: 422, h: 52 },
+      { text: "PROGRESSION PARTENAIRE", x: 1249, y: 990, w: 353, h: 41 },
+      { text: "TEMPS DE JEU", x: 1245, y: 1126, w: 169, h: 47 },
+      { text: "08:42:50", x: 2112, y: 1159, w: 120, h: 30 },
+      { text: "VÉHICULES REMARQUABLES TROUVÉS", x: 1236, y: 1312, w: 420, h: 50 },
+      { text: "0 / 266", x: 2128, y: 1350, w: 110, h: 30 },
+      ...more,
+    ],
+  });
+
+  it("names the page, and notes the story's share, a lost point put back", () => {
+    const r = readScreen(
+      page(
+        { text: "PROGRESSION DANS L'HISTOIRE", x: 1247, y: 1062, w: 366, h: 50 },
+        { text: "188%", x: 2137, y: 1097, w: 79, h: 27 },
+      ),
+    )!;
+    expect(r.subject).toBe("Progression / Statistiques");
+    expect(r.fields).toEqual([]);
+    expect(r.notes).toEqual(["Story: 18.8% done."]);
+  });
+
+  it("reads the story done, with or without accents and the apostrophe", () => {
+    for (const name of ["PROGRESSION DANS L’HISTOIRE", "PROGRESSION DANS LHISTOIRE"]) {
+      const s = page({ text: name, x: 1247, y: 1062, w: 366, h: 50 }, box("100.0 %", 2137, 1097));
+      expect(field(s, ref.line("story"))).toMatchObject({ done: true, sure: true });
+    }
+  });
+
+  it("finds nothing on a stats page without the story", () => {
+    expect(readScreen(page())).toBeNull();
+  });
+
+  it("takes the game's overall figure from Progression à 100 %", () => {
+    const s = page(box("Progression à 100 %", 300, 979), box("18,9 %", 900, 979));
+    expect(readScreen(s)!.notes).toEqual(["The game shows 18.9% overall."]);
+  });
+
+  it("reads French words for done, and French dates on a trophy card", () => {
+    expect(parseValue("TERMINÉ")).toMatchObject({ kind: "complete" });
+    const list = screen(
+      box("Trophées", 100, 100),
+      box("Pest Control", 400, 300),
+      box("Obtenu le 26 nov. 2026", 400, 360),
+      box("Sneakthief", 400, 600),
+      box("Non obtenu", 400, 660),
+    );
+    expect(readScreen(list)!.fields.map((f) => f.ref)).toEqual([ref.trophy("pest-control")]);
+  });
+});
+
 // What tesseract.js 7 read, with the browser's settings (grey, inverted, sparse text, lines cut at
 // wide gaps), on two images: a GTA-style Progress / Stats page drawn for the test, and the one real
 // photo of the game's Progress / Stats page found online, with 100% Completion still locked.
@@ -149,6 +207,13 @@ describe("values", () => {
     expect(parseValue("57.6%")).toMatchObject({ kind: "percent", percent: 57.6 });
     expect(parseValue("Stunts")).toBeNull();
     expect(parseValue("0/0")).toBeNull();
+  });
+
+  it("puts back the point of a share, which the game always writes with one decimal", () => {
+    expect(parseValue("188%")).toMatchObject({ kind: "percent", percent: 18.8, fixed: true });
+    expect(parseValue("1000 %")).toMatchObject({ kind: "percent", percent: 100, fixed: true });
+    expect(parseValue("100%")).toMatchObject({ kind: "percent", percent: 100, fixed: false });
+    expect(parseValue("60.6 %")).toMatchObject({ kind: "percent", percent: 60.6, fixed: false });
   });
 
   it("puts back digits OCR took for letters, and says so", () => {

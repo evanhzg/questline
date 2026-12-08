@@ -7,6 +7,7 @@
 import { useRef, useState } from "react";
 import type { Worker } from "tesseract.js";
 import { OCR_BASE } from "@/lib/ocr-version";
+import { findScreen, preparePhoto, prepareScreenshot } from "@/lib/prepare-screen";
 
 type Box = { text: string; x: number; y: number; w: number; h: number };
 type Screen = { width: number; height: number; lines: Box[] };
@@ -29,32 +30,46 @@ async function sha256(buf: ArrayBuffer): Promise<string> {
 /** The width to read at: 4K comes down to 2560, and small images go up so their text is tall enough. */
 const readWidth = (w: number) => (w > 2560 || w < 1000 ? 2560 : w < 1600 ? 1920 : w);
 
+/** An iPhone photo as it lands on a PC; only Safari opens these. */
+const isHeic = (f: File) => /^image\/hei[cf]/.test(f.type) || /\.hei[cf]$/i.test(f.name);
+
+/** Where the screen is: the TV in a photo, found on a copy 320 pixels wide; or the whole image. */
+function screenArea(bitmap: ImageBitmap) {
+  const w = 320;
+  const h = Math.max(1, Math.round((bitmap.height * w) / bitmap.width));
+  const small = document.createElement("canvas");
+  small.width = w;
+  small.height = h;
+  const ctx = small.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  const found = findScreen(ctx.getImageData(0, 0, w, h).data, w, h);
+  const r = found ?? { x: 0, y: 0, w: 1, h: 1 };
+  return {
+    photo: found !== null,
+    x: r.x * bitmap.width,
+    y: r.y * bitmap.height,
+    w: r.w * bitmap.width,
+    h: r.h * bitmap.height,
+  };
+}
+
 /**
- * The screenshot made easier to read: at readWidth, in grey, and turned to dark text on light when the
- * screen is mostly dark. The grey is each pixel's lowest channel, not its brightness: the game writes
- * white or pale grey on pink and purple, which brightness alone barely tells apart, but white is high
- * in every channel and the background is not. Checked on real screenshots (task 2.4).
+ * The screenshot or photo made easier to read: cut to the screen, at readWidth, as dark text on
+ * white, prepared as a photo when a TV was found in it (see prepare-screen.ts). Checked on the
+ * owner's screenshots and phone photos (2.4.1, 2.4.2).
  */
 async function prepare(file: File): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file);
-  const scale = readWidth(bitmap.width) / bitmap.width;
+  const area = screenArea(bitmap);
+  const scale = readWidth(area.w) / area.w;
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
+  canvas.width = Math.round(area.w * scale);
+  canvas.height = Math.round(area.h * scale);
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, area.x, area.y, area.w, area.h, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const px = img.data;
-  let sum = 0;
-  for (let i = 0; i < px.length; i += 4) {
-    const grey = Math.min(px[i]!, px[i + 1]!, px[i + 2]!);
-    px[i] = px[i + 1] = px[i + 2] = grey;
-    sum += grey;
-  }
-  if (sum / (px.length / 4) < 128) {
-    for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = 255 - px[i]!;
-  }
+  (area.photo ? preparePhoto : prepareScreenshot)(img.data, canvas.width, canvas.height);
   ctx.putImageData(img, 0, 0);
   return canvas;
 }
@@ -130,7 +145,7 @@ export function ScreenshotReader() {
     setFiles((all) => all.map((f) => (f.key === key ? { ...f, ...change } : f)));
 
   const readAll = async (list: File[]) => {
-    const images = list.filter((f) => f.type.startsWith("image/"));
+    const images = list.filter((f) => f.type.startsWith("image/") || isHeic(f));
     if (!images.length || busy) return;
     setBusy(true);
     const batch = images.map((f, i) => ({
@@ -163,7 +178,11 @@ export function ScreenshotReader() {
         } catch (e) {
           update(state.key, {
             outcome: "failed",
-            why: e instanceof Error ? e.message : "Unknown error.",
+            why: isHeic(file)
+              ? "This browser cannot open iPhone HEIC photos: pick them from Photos on the iPhone, or save them as JPEG."
+              : e instanceof Error
+                ? e.message
+                : "Unknown error.",
           });
         }
       }
@@ -208,8 +227,9 @@ export function ScreenshotReader() {
         </button>
         <p className="help">
           PS5 screenshots of Progress, Stats, 100% Completion or the trophy list: pick them from
-          Photos or a USB drive, or drop them here. They are read on this device and only the text
-          is sent. The first time, the reader downloads about 7 MB.
+          Photos or a USB drive, or drop them here. A photo of the TV works too: fill the frame with
+          the screen, hold it straight and avoid glare. They are read on this device and only the
+          text is sent. The first time, the reader downloads about 7 MB.
         </p>
         <input
           ref={input}
