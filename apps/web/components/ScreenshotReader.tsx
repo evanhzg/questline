@@ -26,14 +26,18 @@ async function sha256(buf: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** The width to read at: 4K comes down to 2560, and small images go up so their text is tall enough. */
+const readWidth = (w: number) => (w > 2560 || w < 1000 ? 2560 : w < 1600 ? 1920 : w);
+
 /**
- * The screenshot made easier to read: about 1920 to 2560 pixels wide, in grey, and turned to dark text
- * on light when the screen is mostly dark, as the game's menus are.
+ * The screenshot made easier to read: at readWidth, in grey, and turned to dark text on light when the
+ * screen is mostly dark. The grey is each pixel's lowest channel, not its brightness: the game writes
+ * white or pale grey on pink and purple, which brightness alone barely tells apart, but white is high
+ * in every channel and the background is not. Checked on real screenshots (task 2.4).
  */
 async function prepare(file: File): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file);
-  const scale =
-    bitmap.width > 2560 ? 2560 / bitmap.width : bitmap.width < 1600 ? 1920 / bitmap.width : 1;
+  const scale = readWidth(bitmap.width) / bitmap.width;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
@@ -44,7 +48,7 @@ async function prepare(file: File): Promise<HTMLCanvasElement> {
   const px = img.data;
   let sum = 0;
   for (let i = 0; i < px.length; i += 4) {
-    const grey = 0.299 * px[i]! + 0.587 * px[i + 1]! + 0.114 * px[i + 2]!;
+    const grey = Math.min(px[i]!, px[i + 1]!, px[i + 2]!);
     px[i] = px[i + 1] = px[i + 2] = grey;
     sum += grey;
   }
