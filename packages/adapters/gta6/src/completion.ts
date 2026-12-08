@@ -16,7 +16,13 @@ export type Completion = {
   lines: LineProgress[];
 };
 
-/** Points a line earns: its weight times the share of its target reached, capped at its weight. */
+/** The highest a line's counter goes: all that exist, or a generous bound when no total is known. */
+export const maxCount = (line: Line): number =>
+  line.unit === "story"
+    ? line.target
+    : (line.total ?? (line.unit === "dollars" ? 100_000_000 : 100_000));
+
+/** Points a line earns:its weight times the share of its target reached, capped at its weight. */
 export function linePoints(line: Line, have: number): number {
   if (line.unit === "story") return have >= line.target ? line.weight : 0;
   return line.weight * Math.min(1, Math.max(0, have) / line.target);

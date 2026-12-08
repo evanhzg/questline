@@ -44,11 +44,11 @@ Weeks 3 to 4. Camo grind for MW4 and Warzone, with the AI camo strategist. 5 of 
 
 ## P2 GTA 6 tracker
 
-Weeks 5 to 6. Every completion in GTA 6: story, missions, vehicles, animals and the rest. 2 of 5 steps done.
+Weeks 5 to 6. Every completion in GTA 6: story, missions, vehicles, animals and the rest. 3 of 5 steps done.
 
 - [x] **2.1** GTA 6 knowledge pack: every completion category (The in-game 100% checklist (35 lines with their weights) and the 55 trophies)
 - [x] **2.2** Completion page: progress per category and overall (The 35 lines with their points, and the trophies)
-- [ ] **2.3** Manual input: tap, counters, search and filters
+- [x] **2.3** Manual input: tap, counters, search and filters (Tap to mark, step or type a count, search, filters and keys)
 - [ ] **2.4** Reading your screenshots (Screens and official APIs only; never game memory)
 - [ ] **2.5** What to do next: a route to 100% (The AI's suggestions arrive as proposals)
 
