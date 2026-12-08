@@ -1543,6 +1543,76 @@ kbd {
   }
 }
 
+/* ---------- completion lines: mark, name, figures (GTA 6) ---------- */
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lines > li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 160px;
+  gap: 4px 12px;
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.line-main b,
+.line-main small,
+.spoiler b,
+.spoiler summary small {
+  display: block;
+}
+.line-main small,
+.spoiler summary small,
+.line-figures small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--faint);
+}
+.lines > li.done .line-main b {
+  color: var(--green);
+}
+.line-figures {
+  grid-column: 3;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  text-align: right;
+}
+.line-figures .meter {
+  width: 100%;
+}
+.spoiler summary {
+  cursor: pointer;
+  list-style: none;
+}
+.spoiler summary::-webkit-details-marker {
+  display: none;
+}
+.spoiler summary b {
+  color: var(--muted);
+}
+.spoiler summary:hover b {
+  color: var(--green);
+}
+/* Once open, the real name and requirement stand where the placeholder was. */
+.spoiler[open] summary {
+  display: none;
+}
+@media (max-width: 600px) {
+  .lines > li {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .line-figures {
+    grid-column: 2;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    gap: 10px;
+  }
+}
+
 /* ---------- roadmap, from docs/roadmap.json ---------- */
 .rm-legend {
   display: flex;

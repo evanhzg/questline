@@ -1,6 +1,6 @@
 // Rules only, no AI: the 100% figure from the player's counters, overall and per group, and which lines
 // are done. Lines give partial credit (see PARTIAL_CREDIT in data.ts); the story counts once it is done.
-import { GROUPS, LINES, type GroupId, type Line } from "./data";
+import { GROUPS, LINES, TROPHIES, type GroupId, type Line, type Trophy } from "./data";
 
 export type LineProgress = {
   id: string;
@@ -43,4 +43,32 @@ export function completion(
   }
   const percent = max ? Math.floor((points / max) * 1000) / 10 : 0;
   return { percent, groups, lines: out };
+}
+
+const LONG_ROAD = "a-long-road";
+const PLATINUM = "vice-got-a-price";
+/** Their counter is only part of the requirement: a mission still follows it. */
+const NEEDS_MORE = new Set(["this-was-no-boat-accident"]);
+
+/**
+ * The trophies a player has: those marked by hand, plus those the counters prove. A trophy that shares
+ * a line's counter is earned at its own target; the story done means every story trophy, as none can
+ * be missed; A Long Road follows 100%, and the Platinum follows the other 54.
+ */
+export function earnedTrophies(
+  counters: Readonly<Record<string, number>>,
+  marked: Iterable<string> = [],
+  trophies: Trophy[] = TROPHIES,
+): Set<string> {
+  const earned = new Set(marked);
+  const { percent, lines } = completion(counters);
+  const storyDone = lines.some((l) => l.id === "story" && l.done);
+  for (const t of trophies) {
+    const shared =
+      !NEEDS_MORE.has(t.id) && t.counts && (counters[t.counts.line] ?? 0) >= t.counts.target;
+    if (shared || (storyDone && t.chapter)) earned.add(t.id);
+  }
+  if (percent === 100) earned.add(LONG_ROAD);
+  if (trophies.every((t) => t.id === PLATINUM || earned.has(t.id))) earned.add(PLATINUM);
+  return earned;
 }

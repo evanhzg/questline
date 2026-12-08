@@ -177,8 +177,8 @@
           "kind": "step",
           "id": "2.2",
           "title": "Completion page: progress per category and overall",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "The 35 lines with their points, and the trophies"
         },
         {
           "kind": "step",

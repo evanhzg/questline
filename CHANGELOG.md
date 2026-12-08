@@ -7,6 +7,17 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 2.2.0
+
+GTA 6 completion page, task 2.2. It shows your progress; marking it comes with 2.3, so it reads 0% until then.
+
+- **New page** `/gta6`, in the menu and on the phone's bottom bar (Planner moves under More). The overall figure and the three groups on top.
+- **Checklist**: the 35 lines in the game's order (owner's choice), each with your count, its target, a bar and the points it earns.
+- **Trophies**, in a second tab (owner's choice), by grade. Trophies hidden in game stay hidden until you tap them (owner's choice).
+- Some trophies follow from your counters: those sharing a line's counter, the story trophies once the story is done, A Long Road at 100% and the Platinum with the other 54. This Was No Boat Accident is left to a mark, since a mission follows its counter.
+- Home shows your real GTA 6 figure.
+- No database change: a line's count is the `counter` of its progress row.
+
 ## 2.1.1
 
 Full redesign of the site, from the owner's mockups, before task 2.2. The look is now "Cartographic": dark moss and parchment, serif titles, cut corners and hairlines (`docs/DESIGN.md`).

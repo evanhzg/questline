@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { completion, earnedTrophies, LINES, TROPHIES } from "@questline/gta6";
+import { gta6State } from "@/lib/gta6";
 import { buildGraph, evaluate, GATES, ref, WEAPONS } from "@questline/mw4";
 import { camoState, packLoaded } from "@/lib/camos";
 import { db } from "@/lib/db";
@@ -36,12 +38,16 @@ export default async function Home({
   searchParams: Promise<{ module?: string }>;
 }) {
   const { accountId, socketToken } = await signedIn();
-  const [tasks, proposals, camoPack, camos] = await Promise.all([
+  const [tasks, proposals, camoPack, camos, gta] = await Promise.all([
     listTasks(db(), accountId),
     pendingProposals(db(), accountId),
     packLoaded(db()),
     camoState(db(), accountId),
+    gta6State(db(), accountId),
   ]);
+  const gtaResult = completion(gta.counters);
+  const gtaLines = gtaResult.lines.filter((l) => l.done).length;
+  const trophies = earnedTrophies(gta.counters, gta.trophies).size;
   const { module: wanted } = await searchParams;
   const picked = MODULES.find((m) => m.id === wanted)?.id ?? "";
 
@@ -153,11 +159,15 @@ export default async function Home({
         </p>
       </Link>
       <div className="minor-objectives">
-        <Link href="/progress?phase=p2">
-          <span className="eyebrow amber">35 lines · 55 trophies</span>
+        <Link href="/gta6">
+          <span className="eyebrow amber">
+            {gtaLines} / {LINES.length} lines
+          </span>
           <h3>GTA 6 to 100%</h3>
-          <Meter n={0} of={1} tone="amber" />
-          <p>The checklist is loaded. Tracking arrives with the completion page, step 2.2.</p>
+          <Meter n={gtaResult.percent} of={100} tone="amber" />
+          <p>
+            {gtaResult.percent}% complete, {trophies} of {TROPHIES.length} trophies.
+          </p>
         </Link>
         <Link href="/todo">
           <span className="eyebrow">

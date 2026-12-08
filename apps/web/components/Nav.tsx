@@ -8,6 +8,7 @@ import { Icon, type IconName } from "./Icon";
 const PAGES: { href: string; label: string; icon: IconName; preview?: boolean }[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/todo", label: "Quests", icon: "quests" },
+  { href: "/gta6", label: "GTA 6", icon: "gta6" },
   { href: "/camos", label: "Camos", icon: "camos" },
   { href: "/planner", label: "Planner", icon: "planner", preview: true },
   { href: "/coach", label: "Coach", icon: "coach", preview: true },
