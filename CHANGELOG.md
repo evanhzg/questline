@@ -7,6 +7,17 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 2.4.1
+
+Screenshot reading tuned on real GTA 6 screenshots sent by the owner. 2.4.0 had only seen a drawn page and one photo, and lost most values on a real one.
+
+- **Checked on six real screenshots**, kept as test fixtures: the 100% Completion list (all 9 lines in view read and sure, and the game's 60.6%), a small Jason & Lucia page (the story), an achievements list (all 7 earned trophies and "32 of 55"), two vehicle grids and a gang page (nothing, as they hold no checklist line; "1 / 24" on a grid is the cursor).
+- **Reading the image**: the game writes white and pale grey on pink and purple, so the reader takes each pixel's lowest colour channel rather than its brightness, and enlarges small images to 2560 pixels. This brought back the values the first try lost.
+- **Real names**: the list's names end in Completed, Fully Completed or Cleared ("Bank Jobs Fully Completed"), and the story is a share ("100.0 %"); both are read now.
+- **Thin slashes**: a slash that vanishes ("5" and "50"), reads as a bar, or reads as a 1 ("0/17" for "0 / 7") is handled, the last left for a check. Amounts written "189 916 $" are read.
+- **Trophies**: the card reaches the Unlocked line, which sits about five name heights below the name. The list's total is shown, and an earned trophy whose name is not in the pack is noted.
+- English screens only: one sample was in French, which the parser does not read.
+
 ## 2.4.0
 
 Reading your GTA 6 screenshots, task 2.4. The game is on PS5, so the screenshot is read in your browser (owner's choice) and only its text goes to Questline. The image never leaves your device.

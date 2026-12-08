@@ -39,11 +39,15 @@ export type ScreenReading = {
   notes: string[];
 };
 
-/** Upper case, "&" as AND, apostrophes and stars dropped, anything else not a letter or digit as one space. */
+/**
+ * Upper case, "&" as AND, a bar as I (Tesseract's usual slip: "Bad Luck, | Guess"), apostrophes and
+ * stars dropped, anything else not a letter or digit as one space.
+ */
 export const normalize = (s: string) =>
   s
     .toUpperCase()
     .replace(/&/g, " AND ")
+    .replace(/\|/g, "I")
     .replace(/['’`*]/g, "")
     .replace(/[^A-Z0-9%]+/g, " ")
     .trim();
@@ -114,6 +118,18 @@ function find<T>(label: string, list: Named<T>[]): { item: T; exact: boolean } |
   return near ? { item: near, exact: false } : null;
 }
 
+// The real 100% Completion list adds a word to most names: "Optional Tasks Completed", "Gang
+// Operations Cleared", "Bank Jobs Fully Completed" (seen 2026-12-08).
+const QUALIFIER = / (FULLY COMPLETED|COMPLETED|CLEARED|FOUND|COLLECTED|DONE)$/;
+
+/** A checklist line by its name, with or without the word the list adds after it. */
+function findLine(label: string) {
+  return (
+    find(label, lineNames) ??
+    (QUALIFIER.test(label) ? find(label.replace(QUALIFIER, ""), lineNames) : null)
+  );
+}
+
 // Values ----------------------------------------------------------------------------------------
 
 type Value =
@@ -123,7 +139,9 @@ type Value =
   | { kind: "percent"; percent: number };
 type Read = Value & { text: string; /** OCR letters were taken for digits. */ fixed: boolean };
 
-const NUM = String.raw`\$?\s?\d[\d.,]*\s?[KM]?`;
+// A number: digits with commas or dots, or groups of three after a space ("189 916", as the French
+// screens write it), with a $ before and a K or M after.
+const NUM = String.raw`\$?\s?\d(?:[\d.,]|\s(?=\d{3}\b))*\s?[KM]?`;
 const COUNTER = new RegExp(`^(${NUM})\\s*(?:/|OF)\\s*(${NUM})$`);
 const SINGLE = new RegExp(`^(${NUM})$`);
 const PERCENT = /^(\d{1,3}(?:[.,]\d{1,2})?)\s?%$/;
@@ -143,7 +161,13 @@ export function parseNumber(raw: string): number {
 
 /** A value as the game might write it, or null. Letters OCR mistakes for digits are put right. */
 export function parseValue(text: string): Read | null {
-  const upper = text.trim().toUpperCase();
+  const upper = text
+    .trim()
+    .toUpperCase()
+    // A bar between two numbers is the slash, as the game draws it thin: "$21,860 | $100,000".
+    .replace(/(\d)\s*\|\s*(?=\$?\s?\d)/g, "$1 / ")
+    // The amount before the currency sign, as in French ("189 916 $"); Tesseract may read § for $.
+    .replace(/^(\d[\d.,\s]*?)\s*[$§]$/, "$$$1");
   // Inside anything with a digit: O for 0, I l | for 1.
   const s = upper.replace(/[\dOIL|$.,]+/g, (t) =>
     /\d/.test(t) ? t.replace(/O/g, "0").replace(/[IL|]/g, "1") : t,
@@ -169,12 +193,15 @@ export function parseValue(text: string): Read | null {
   return null;
 }
 
-/** A box that is a name followed by its value, as Tesseract often joins them: the two parts. */
+/**
+ * A box that is a name followed by its value, as Tesseract often joins them: the two parts. A word
+ * such as "Completed" at the end is part of the name ("Optional Tasks Completed"), never the value.
+ */
 function split(text: string): { label: string; value: Read | null } {
   const words = text.trim().split(/\s+/);
   for (let k = Math.min(5, words.length - 1); k >= 1; k--) {
     const value = parseValue(words.slice(-k).join(" "));
-    if (value) return { label: words.slice(0, -k).join(" "), value };
+    if (value && value.kind !== "complete") return { label: words.slice(0, -k).join(" "), value };
   }
   return { label: text, value: null };
 }
@@ -245,7 +272,30 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
     if (right && right.x - (box.x + box.w) <= screen.width * 0.8) {
       const value = parseValue(right.text);
       // Another name in between means the value belongs to it.
-      return value ? { value, box: right } : null;
+      if (!value) return null;
+      // "5 / 50" with its thin slash lost: two numbers side by side are a counter.
+      const next = row.boxes[i + 2];
+      const of =
+        next && next.x - (right.x + right.w) <= Math.max(right.h, 12) * 4 && parseValue(next.text);
+      if (value.kind === "single" && of && of.kind === "single" && of.have > 0) {
+        const joined = {
+          ...right,
+          text: `${right.text} / ${next.text}`,
+          w: next.x + next.w - right.x,
+        };
+        return {
+          value: {
+            kind: "counter",
+            have: value.have,
+            of: of.have,
+            dollars: value.dollars || of.dollars,
+            text: joined.text,
+            fixed: value.fixed || of.fixed,
+          },
+          box: joined,
+        };
+      }
+      return { value, box: right };
     }
     const at = all.indexOf(row);
     for (const below of all.slice(at + 1, at + 2)) {
@@ -260,14 +310,18 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
   const lineField = (line: Line, exact: boolean, value: Read, seen: string) => {
     const base = { ref: ref.line(line.id), title: line.name, seen };
     const sure = exact && !value.fixed;
-    if (value.kind === "percent") {
-      notes.push(`${line.name}: the screen shows ${value.percent}%, not a count.`);
+    if (line.unit === "story") {
+      // The real list writes it as a share: "Story Completion 100.0 %".
+      const finished =
+        value.kind === "complete" ||
+        (value.kind === "counter" && value.have >= value.of) ||
+        (value.kind === "percent" && value.percent >= 100);
+      if (finished) add({ ...base, done: true, sure });
+      else if (value.kind === "percent") notes.push(`Story: ${value.percent}% done.`);
       return;
     }
-    if (line.unit === "story") {
-      const finished =
-        value.kind === "complete" || (value.kind === "counter" && value.have >= value.of);
-      if (finished) add({ ...base, done: true, sure });
+    if (value.kind === "percent") {
+      notes.push(`${line.name}: the screen shows ${value.percent}%, not a count.`);
       return;
     }
     if (value.kind === "complete") {
@@ -281,7 +335,13 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
       return;
     }
     const known = [line.target, line.total].filter((n): n is number => n !== undefined);
-    const fits = known.includes(value.of);
+    let fits = known.includes(value.of);
+    // The list draws "/ 7" thin and dim, and Tesseract may read "/17": the pack's total after a 1.
+    const dim = String(value.of);
+    if (!fits && dim.startsWith("1") && known.includes(Number(dim.slice(1)))) {
+      add({ ...base, count, target: line.target, sure: false });
+      return;
+    }
     if (!fits) {
       notes.push(
         `${line.name}: the screen counts to ${amount(line, value.of)}, the pack to ${known
@@ -301,6 +361,8 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
 
   let subject: string | undefined;
   let trophyScreen = false;
+  /** The "Unlocked" lines of trophies found, so the others can be noted. */
+  const marksUsed = new Set<OcrBox>();
 
   all.forEach((row, r) => {
     const rowText = row.boxes.map((b) => b.text).join("  ");
@@ -310,7 +372,7 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
       const title = row.boxes.find((b) => /PROGRESS/i.test(b.text))?.text ?? rowText;
       subject = titleCase(title.replace(/\s*[/|]\s*/, " / "));
     }
-    if (/\bTROPH(Y|IES)\b/.test(rowNorm)) trophyScreen = true;
+    if (/\bTROPH(Y|IES)\b|\bACHIEVEMENTS?\b/.test(rowNorm)) trophyScreen = true;
 
     row.boxes.forEach((box, i) => {
       const own = split(box.text);
@@ -324,7 +386,7 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
         subject ??= "100% Completion";
         return;
       }
-      const line = find(label, lineNames);
+      const line = findLine(label);
       if (line) {
         if (near) lineField(line.item, line.exact, near.value, seen);
         return;
@@ -334,12 +396,15 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
     });
   });
 
-  /** A trophy's card: its name, then its text, a date or "Earned", and a counter for some. */
+  /**
+   * A trophy's card: its name, then its text on a line or two, a date or "Unlocked", and a counter for
+   * some. On the real list the date sits about five name heights below the name.
+   */
   function readTrophy(t: Trophy, exact: boolean, name: OcrBox, at: number) {
     trophyScreen = true;
     const card: OcrBox[] = [];
-    for (const row of all.slice(at, at + 4)) {
-      if (row.mid - all[at]!.mid > name.h * 4) break;
+    for (const row of all.slice(at, at + 8)) {
+      if (row.mid - all[at]!.mid > name.h * 7) break;
       for (const b of row.boxes) {
         if (b === name) continue;
         if (b.x < name.x - screen.width * 0.05 || b.x > name.x + screen.width * 0.6) continue;
@@ -351,8 +416,10 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
     finish();
 
     function finish() {
-      const seen = [name.text, ...card.map((b) => b.text)].join(" · ");
-      if (card.some((b) => earnedMark(b.text))) {
+      const mark = card.find((b) => earnedMark(b.text));
+      if (mark) {
+        marksUsed.add(mark);
+        const seen = `${name.text} · ${mark.text}`;
         add({ ref: ref.trophy(t.id), title: t.name, done: true, sure: exact, seen });
       }
       // A trophy that shares a line's counter shows that counter: "120/250" for Cunning Stunts.
@@ -371,6 +438,33 @@ export function readScreen(screen: OcrScreen): ScreenReading | null {
         });
         break;
       }
+    }
+  }
+
+  if (trophyScreen) {
+    const boxes = all.flatMap((r) => r.boxes);
+    // "32 of 55" at the top of the list.
+    for (const b of boxes) {
+      const v = parseValue(b.text);
+      if (v?.kind === "counter" && v.of === TROPHIES.length) {
+        notes.push(`The list shows ${v.have} of ${v.of} trophies earned.`);
+        break;
+      }
+    }
+    // An earned card whose name is not one of the pack's: the name is the card's first line, the
+    // top of the column of text above its date.
+    let after = -1;
+    for (const mark of boxes.filter((b) => earnedMark(b.text))) {
+      if (!marksUsed.has(mark)) {
+        const title = boxes
+          .filter(
+            (b) => b.y > after && b.y < mark.y && Math.abs(b.x - mark.x) <= screen.width * 0.03,
+          )
+          .sort((a, b) => a.y - b.y)[0];
+        if (title)
+          notes.push(`“${title.text}” is earned but is not a trophy of the pack. Check the name.`);
+      }
+      after = mark.y;
     }
   }
 

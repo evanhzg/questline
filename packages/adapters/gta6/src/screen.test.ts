@@ -1,8 +1,103 @@
 import { describe, expect, it } from "vitest";
 import drawnStats from "./fixtures/drawn-stats.json";
 import lockedPhoto from "./fixtures/photo-stats-locked.json";
+import achievements from "./fixtures/real-achievements.json";
+import completionList from "./fixtures/real-completion-list.json";
+import gangsFrench from "./fixtures/real-gangs-french.json";
+import partnerSmall from "./fixtures/real-partner-small.json";
+import muscleCars from "./fixtures/real-vehicles-muscle.json";
+import sedans from "./fixtures/real-vehicles-sedans.json";
 import { ref } from "./graph";
 import { parseNumber, parseValue, readScreen, type OcrBox, type OcrScreen } from "./screen";
+
+// Real screenshots from the owner (2026-12-08), read by tesseract.js 7 with the browser's settings:
+// lowest channel as grey, inverted, sparse text, lines cut at wide gaps, small images upscaled.
+const summary = (s: OcrScreen) =>
+  readScreen(s)?.fields.map((f) => [f.ref, f.count ?? f.done, f.sure]);
+
+describe("real screenshots", () => {
+  it("reads the 100% Completion list, whose names end in Completed or Cleared", () => {
+    expect(summary(completionList)).toEqual([
+      [ref.line("story"), true, true],
+      [ref.line("optional-tasks"), 60, true],
+      [ref.line("gang-operations"), 1, true],
+      [ref.line("bank-jobs"), 3, true],
+      [ref.line("payday-loan-jobs"), 0, true],
+      [ref.line("smash-n-grabs"), 2, true],
+      [ref.line("stick-ups"), 5, true],
+      [ref.line("narcotics-fenced"), 16_000, true],
+      [ref.line("jewelry-fenced"), 21_860, true],
+    ]);
+    expect(readScreen(completionList)!.notes).toEqual(["The game shows 60.6% overall."]);
+  });
+
+  it("reads the story from a small Jason & Lucia page, and nothing that is not a line", () => {
+    expect(summary(partnerSmall)).toEqual([[ref.line("story"), true, true]]);
+  });
+
+  it("reads the earned trophies of an achievements list, and its total", () => {
+    const r = readScreen(achievements)!;
+    expect(r.subject).toBe("Trophies");
+    expect(r.fields.every((f) => f.done && f.sure)).toBe(true);
+    expect(r.fields.map((f) => f.ref)).toEqual(
+      [
+        "pest-control",
+        "sneakthief",
+        "bad-luck-i-guess",
+        "treat-yo-self",
+        "dime-on-the-dollar",
+        "lets-go-bowling",
+        "in-the-beginning",
+      ].map(ref.trophy),
+    );
+    expect(r.notes).toEqual(["The list shows 32 of 55 trophies earned."]);
+  });
+
+  it("finds nothing on vehicle grids (1 / 24 is the cursor) or a gang's page", () => {
+    expect(readScreen(muscleCars)).toBeNull();
+    expect(readScreen(sedans)).toBeNull();
+    expect(readScreen(gangsFrench)).toBeNull();
+  });
+});
+
+describe("real slips", () => {
+  it("reads a bar between numbers as the slash, and a trailing currency", () => {
+    expect(parseValue("$21,860 | $100,000")).toMatchObject({
+      have: 21_860,
+      of: 100_000,
+      fixed: false,
+    });
+    expect(parseValue("189 916 $")).toMatchObject({ kind: "single", have: 189_916, dollars: true });
+    expect(parseValue("189 916 §")).toMatchObject({ have: 189_916, dollars: true });
+  });
+
+  it("joins two numbers whose slash was lost", () => {
+    const page = screen(
+      box("STICK UPS FULLY COMPLETED", 900, 780),
+      box("5", 1806, 787, 26, 20),
+      box("50", 1848, 788, 26, 30),
+    );
+    expect(field(page, ref.line("stick-ups"))).toMatchObject({ count: 5, sure: true });
+  });
+
+  it("takes /17 for a dim / 7, but leaves it for a check", () => {
+    const page = screen(box("PAYDAY LOAN JOBS FULLY COMPLETED", 900, 660), box("0/17", 1800, 660));
+    expect(field(page, ref.line("payday-loan-jobs"))).toMatchObject({ count: 0, sure: false });
+    expect(readScreen(page)!.notes).toEqual([]);
+  });
+
+  it("notes an earned trophy that is not in the pack", () => {
+    const list = screen(
+      box("Achievements", 100, 100),
+      box("Brand New Trophy", 400, 300),
+      box("Do something new.", 400, 360),
+      box("Unlocked Nov 26, 2026", 400, 420),
+    );
+    expect(readScreen(list)!.notes).toEqual([
+      "“Brand New Trophy” is earned but is not a trophy of the pack. Check the name.",
+    ]);
+  });
+});
 
 // What tesseract.js 7 read, with the browser's settings (grey, inverted, sparse text, lines cut at
 // wide gaps), on two images: a GTA-style Progress / Stats page drawn for the test, and the one real
