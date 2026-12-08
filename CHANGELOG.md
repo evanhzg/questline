@@ -7,6 +7,18 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 2.3.0
+
+Manual input for GTA 6, task 2.3. You can now put your real progress in.
+
+- **Mark**: tap a line's square to mark it done; tap again to undo, and your earlier count comes back.
+- **Count**: tap a line to open it (owner's choice), then use the step buttons or type the number the game shows (owner's choice). Dollar lines step by $1,000, $10,000 and $50,000. A count can go past the target, up to what exists.
+- **Trophies**: tap the square to mark one. Those your counters already prove are locked.
+- **Search and filters**: by name, then All, Not done, Started or Done, and a switch to order lines by the completion points still to earn (owner's choice). Search never turns up a hidden trophy you have not earned.
+- **Keys**: `/` search, `j` `k` line, `Enter` open, `1` `5` `0` add, `-` take back, `Esc` close.
+- Changes show live on your other screens, and two screens counting at once both count.
+- No database change.
+
 ## 2.2.0
 
 GTA 6 completion page, task 2.2. It shows your progress; marking it comes with 2.3, so it reads 0% until then.

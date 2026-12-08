@@ -184,8 +184,8 @@
           "kind": "step",
           "id": "2.3",
           "title": "Manual input: tap, counters, search and filters",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Tap to mark, step or type a count, search, filters and keys"
         },
         {
           "kind": "step",
