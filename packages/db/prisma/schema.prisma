@@ -240,10 +240,10 @@ model Reading {
   account    Account       @relation(fields: [accountId], references: [id])
   deviceId   String?
   device     Device?       @relation(fields: [deviceId], references: [id])
-  game       String // "mw4"
-  source     String // "hotkey" or "steam"
+  game       String // "mw4" or "gta6"
+  source     String // "hotkey" or "steam" (desktop agent), "upload" (read in the browser)
   imageHash  String // SHA-256 of the screenshot: one screen is read once
-  subject    String // what the screen is about, for MW4 a weapon id
+  subject    String // what the screen is about: for MW4 the weapon, for GTA 6 the page
   fields     Json // ReadField[] from the game adapter
   notes      Json          @default("[]")
   screen     Json // the OCR text and positions, to check a reading against
