@@ -7,6 +7,16 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 2.4.2
+
+Phone photos of the TV, and the French game. The owner reads GTA 6 on a PS5 that is not theirs, so they cannot take screenshots: they photograph the TV with the iPhone. And their game is in French (friends may play in English).
+
+- **Photos of the TV**: the reader finds the bright screen in the dark room and cuts the photo to it, then keeps only thin bright strokes, the text (a white top-hat: glare, the scrollbar and the washed-out pink go), scaled by the brightest text nearby so faint and bright rows come out alike. On the owner's six photos, recognized words went from almost none to 55 of 81, mostly names; small values are read less often, as the photo blurs them. Screenshots, where no TV is found, are prepared exactly as in 2.4.1 and read the same.
+- **Tip on `/gta6`**: fill the frame with the screen, hold it straight, avoid glare. An iPhone HEIC photo dropped on a PC now says to pick it from Photos on the iPhone or save it as JPEG, instead of a decoding error.
+- **French**: accents are ignored when matching; the page "Progression / Statistiques", the story ("Progression dans l'histoire") and the overall figure ("Progression à 100 %") are read; trophy lists titled Trophées or Succès, cards marked Obtenu or Débloqué, French dates ("26 nov. 2026"), and Terminé for done.
+- **Not yet in French**: the other 34 lines' names. The owner's 100% list is locked until the story is done, and the French guides could not be read; a guessed name would only miss, so none were added. Trophy names on a French PS5 are French too, so earned trophies there are noted as not in the pack, for a check.
+- A share whose point was lost ("188%" for "18.8 %", the game always writes one decimal) is put back and left for a check.
+
 ## 2.4.1
 
 Screenshot reading tuned on real GTA 6 screenshots sent by the owner. 2.4.0 had only seen a drawn page and one photo, and lost most values on a real one.
