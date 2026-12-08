@@ -61,10 +61,13 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource/marcellus':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/source-sans-3':
+      '@fontsource/crimson-pro':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/pt-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/spline-sans-mono':
         specifier: ^5.3.1
         version: 5.3.1
       '@questline/ai':
@@ -399,11 +402,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource/marcellus@5.3.0':
-    resolution: {integrity: sha512-cMnanjpiPIC7Rq4GXIA/Zal5WLSoDV5Mc681tMkWsWfKHXnRnLGlhuGeBnLF6HrqtFkiSdiuy4NCSPfOrz266w==}
+  '@fontsource/crimson-pro@5.3.1':
+    resolution: {integrity: sha512-8BWpPLZ05un+zPJFj1x85TBY/3jfdZMOtjNCqItpIjOhQ11i4dT+pzvNm7G7eVA3TqtAxEbsQKxiIWPiqmgvmg==}
 
-  '@fontsource/source-sans-3@5.3.1':
-    resolution: {integrity: sha512-O3YxvbotUOgYI2Zx0bBcEMNjnwitRf9P2+9pd54sMoux1NHrdXnMwZusw2P78lFhEzOPN4glOEQmX0ASaS68uA==}
+  '@fontsource/pt-sans@5.3.1':
+    resolution: {integrity: sha512-lP/x+zYRxN6xv1JmADS/XAJfRSPGnDa21MtUsE6/+x7PsHjZC1kk/4xL9xnvP93GG0bJffYoU5INJ+t4148AoA==}
+
+  '@fontsource/spline-sans-mono@5.3.1':
+    resolution: {integrity: sha512-kGJcjGXhQKNucQFak0HWIxjFynoc6dRHb9TOzzSdRYdOXsH3/dWxGnLQHk+iobY1VL1g4gezux6tpyIOBn8g3w==}
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -2278,9 +2284,11 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource/marcellus@5.3.0': {}
+  '@fontsource/crimson-pro@5.3.1': {}
 
-  '@fontsource/source-sans-3@5.3.1': {}
+  '@fontsource/pt-sans@5.3.1': {}
+
+  '@fontsource/spline-sans-mono@5.3.1': {}
 
   '@hono/node-server@2.1.11(hono@4.13.23)':
     dependencies:

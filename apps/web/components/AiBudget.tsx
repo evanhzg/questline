@@ -16,9 +16,20 @@ interface Budget {
   queued: number;
   awaitingApproval: number;
   running: number;
+  recent: { id: string; job: string; outcome: string; at: string }[];
 }
 
 const MODE = { normal: "Normal", lean: "Lean", paused: "Claude paused" } as const;
+const OUTCOME: Record<string, [label: string, tone: string]> = {
+  QUEUED: ["Queued", ""],
+  AWAITING_APPROVAL: ["Wait", "next"],
+  RUNNING: ["Running", "next"],
+  OK: ["OK", "on"],
+  FAILED: ["Failed", "warn"],
+  WAITING_FOR_USER: ["Wait", "next"],
+  SKIPPED_BY_GOVERNOR: ["Skipped", ""],
+  CANCELLED: ["Cancelled", ""],
+};
 /** The runner's queue changes without a signal to the web app, so look again now and then. */
 const POLL_MS = 60_000;
 
@@ -29,22 +40,24 @@ const when = (iso: string | null) =>
     : "unknown";
 function age(iso: string | null) {
   if (!iso) return "never";
-  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-  return min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`;
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (min < 1) return "just now";
+  if (min < 60) return `${min}m ago`;
+  return min < 60 * 48 ? `${Math.round(min / 60)}h ago` : `${Math.round(min / 1440)}d ago`;
 }
 
-/** The "AI budget": the governor's mode, both Pro windows and what the runner has queued. */
-export function AiBudget({ socketToken }: { socketToken: string }) {
+/** The rail, the top bar and the live rail all show the budget: those asking at once share one request. */
+let inFlight: Promise<Budget | null> | null = null;
+const fetchBudget = () =>
+  (inFlight ??= fetch("/api/ai/budget", { cache: "no-store" })
+    .then((r) => (r.ok ? (r.json() as Promise<Budget>) : null))
+    .catch(() => null)
+    .finally(() => (inFlight = null)));
+
+function useBudget(socketToken: string) {
   const [b, setB] = useState<Budget | null>(null);
 
-  const load = useCallback(
-    () =>
-      fetch("/api/ai/budget", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((v: Budget | null) => v && setB(v))
-        .catch(() => {}),
-    [],
-  );
+  const load = useCallback(() => fetchBudget().then((v) => v && setB(v)), []);
 
   useEffect(() => {
     void load();
@@ -59,10 +72,11 @@ export function AiBudget({ socketToken }: { socketToken: string }) {
     };
   }, [socketToken, load]);
 
-  if (!b) return null;
-  const waiting = b.awaitingApproval > 0;
-  const jobs = b.running + b.queued;
-  const title = [
+  return b;
+}
+
+const describe = (b: Budget) =>
+  [
     `AI budget: ${MODE[b.mode]} (${b.reason})`,
     `Week ${pct(b.weekPct)} used, ${pct(b.passedPct)} of it passed; resets ${when(b.weekResetsAt)}`,
     `5-hour window ${pct(b.fiveHourPct)}${b.fiveHourResetsAt ? `; resets ${when(b.fiveHourResetsAt)}` : ""}`,
@@ -70,18 +84,89 @@ export function AiBudget({ socketToken }: { socketToken: string }) {
     `${b.running} running, ${b.queued} queued, ${b.awaitingApproval} waiting for your OK`,
   ].join("\n");
 
+/** One line of the budget, for the widths that have no live rail. */
+export function BudgetChip({ socketToken }: { socketToken: string }) {
+  const b = useBudget(socketToken);
+  if (!b) return null;
+  const title = describe(b);
+  const waiting = b.awaitingApproval > 0;
   return (
-    <span className={`budget ${b.mode}${b.stale ? " stale" : ""}`} title={title} aria-label={title}>
-      <span className="dot" aria-hidden />
-      <span className="mode">{MODE[b.mode]}</span>
-      <span className="nums">
-        week {pct(b.weekPct)} · 5 h {pct(b.fiveHourPct)}
-      </span>
-      {waiting ? (
-        <span className="ask">{b.awaitingApproval} waiting for you</span>
-      ) : jobs > 0 ? (
-        <span className="jobs">{jobs} queued</span>
-      ) : null}
+    <span
+      className={`budget-chip ${waiting ? "ask" : b.mode}`}
+      title={title}
+      role="status"
+      aria-label={title}
+    >
+      {waiting ? `AI · ${b.awaitingApproval} waiting` : `AI · week ${pct(b.weekPct)}`}
     </span>
+  );
+}
+
+function Quota({ label, value, tone }: { label: string; value: number | null; tone?: string }) {
+  return (
+    <div className="quota">
+      <p>
+        <span>{label}</span>
+        <span className="mono">{pct(value)}</span>
+      </p>
+      <div className={`meter ${tone ?? ""}`} aria-hidden="true">
+        <b style={{ width: `${Math.min(100, value ?? 0)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** The live rail's AI runner: the governor's mode, both usage windows and the run ledger. */
+export function AiRunner({ socketToken }: { socketToken: string }) {
+  const b = useBudget(socketToken);
+  return (
+    <section>
+      <div className="live-head">
+        <h2>AI runner</h2>
+        {b && (
+          <span
+            className={`tag ${b.mode === "normal" ? "on" : b.mode === "lean" ? "boxed" : "warn"}`}
+            title={describe(b)}
+          >
+            {MODE[b.mode]}
+          </span>
+        )}
+      </div>
+      {b ? (
+        <>
+          <Quota label="5-hour window" value={b.fiveHourPct} />
+          <Quota label="Week" value={b.weekPct} tone="amber" />
+          {b.awaitingApproval > 0 ? (
+            <p className="live-note warn">{b.awaitingApproval} waiting for your OK</p>
+          ) : (
+            <p className="live-note">
+              {b.readAt ? `Read ${age(b.readAt)}` : "No usage reading yet"}
+              {b.running + b.queued > 0 && ` · ${b.running + b.queued} queued`}
+            </p>
+          )}
+          <h3 style={{ marginTop: 14 }}>Recent ledger</h3>
+          {b.recent.length === 0 ? (
+            <p className="live-note">No AI runs yet.</p>
+          ) : (
+            <ul className="ledger">
+              {b.recent.map((r) => {
+                const [label, tone] = OUTCOME[r.outcome] ?? [r.outcome, ""];
+                return (
+                  <li key={r.id}>
+                    <span>
+                      {r.job.replaceAll("_", " ")}
+                      <small>{age(r.at)}</small>
+                    </span>
+                    <span className={`tag ${tone}`}>{label}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="live-note">Loading the AI budget.</p>
+      )}
+    </section>
   );
 }

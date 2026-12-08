@@ -1,0 +1,85 @@
+import { signedIn } from "@/lib/page";
+import { PageHead } from "@/components/PageHead";
+import { PreviewNote } from "@/components/Preview";
+import { Shell } from "@/components/Shell";
+import { ThemeToggle } from "@/components/ThemeToggle";
+
+export const dynamic = "force-dynamic";
+
+const GROUPS = [
+  {
+    title: "General",
+    rows: [
+      ["Start page", "Where Questline opens.", "Home"],
+      ["Time and dates", "Time zone and format.", "24-hour"],
+      ["Notifications", "Block reminders and approvals.", "Off"],
+    ],
+  },
+  {
+    title: "AI",
+    rows: [
+      ["Providers", "Sign-in status of each AI.", "Check"],
+      ["Jobs", "Model and effort for each job, or off.", "Manage"],
+      ["Budgets", "Limits and what needs your approval.", "Manage"],
+    ],
+  },
+  {
+    title: "Account",
+    rows: [
+      ["Devices and tokens", "What can post to your account.", "Manage"],
+      ["Your data", "Export it or delete it.", "Export"],
+    ],
+  },
+] as const;
+
+export default async function Settings() {
+  const { accountId, socketToken } = await signedIn();
+  return (
+    <Shell accountId={accountId} socketToken={socketToken}>
+      <PageHead kicker="Per account" title="Your" accent="settings" />
+      <div className="section-head">
+        <h2>
+          <em>Appearance</em>
+        </h2>
+      </div>
+      <div className="setting">
+        <span>
+          <b>Theme</b>
+          <small>Moss or parchment, kept in this browser.</small>
+        </span>
+        <ThemeToggle />
+      </div>
+      {/* A phone has no rail, so sign out lives here too. */}
+      <div className="setting">
+        <span>
+          <b>Session</b>
+          <small>Signed in with Steam.</small>
+        </span>
+        <form action="/api/auth/logout" method="post">
+          <button className="btn ghost">Sign out</button>
+        </form>
+      </div>
+      <PreviewNote phase="p4" />
+      {GROUPS.map((g) => (
+        <section key={g.title}>
+          <div className="section-head">
+            <h2>
+              <em>{g.title}</em>
+            </h2>
+          </div>
+          {g.rows.map(([name, about, action]) => (
+            <div className="setting" key={name}>
+              <span>
+                <b>{name}</b>
+                <small>{about}</small>
+              </span>
+              <button className="btn ghost" disabled>
+                {action}
+              </button>
+            </div>
+          ))}
+        </section>
+      ))}
+    </Shell>
+  );
+}

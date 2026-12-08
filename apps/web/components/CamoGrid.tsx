@@ -25,10 +25,16 @@ import {
 import type { Counts } from "@/lib/camos";
 import type { PendingReading } from "@/lib/readings";
 import { openSocket } from "@/lib/socket";
+import { Mark, type MarkKind } from "./Mark";
 import { Readings } from "./Readings";
 
 const MODE_LABEL: Record<Mode, string> = { mp: "Multiplayer", dmz: "DMZ", wz: "Warzone" };
 const STATE_LABEL = { done: "done", open: "open", locked: "locked" } as const;
+const MARK: Record<NodeState["state"], MarkKind> = {
+  done: "done",
+  open: "todo",
+  locked: "locked",
+};
 
 type States = Map<string, NodeState>;
 type Toggle = (r: string, done: boolean) => void;
@@ -38,29 +44,6 @@ type Add = (r: string, mode: Mode, delta: number) => void;
 
 const STEPS = [-1, 1, 5, 10];
 const STEP_KEYS: Record<string, number> = { "1": 1, "5": 5, "0": 10, "-": -1 };
-
-function Mark({ state }: { state: NodeState["state"] }) {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      {state === "done" && (
-        <>
-          <circle cx="10" cy="10" r="8" style={{ fill: "var(--gold)" }} />
-          <path
-            d="M6.2 10.3 L8.8 12.9 L13.8 7.4"
-            stroke="#14212e"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      )}
-      {state === "open" && (
-        <circle cx="10" cy="10" r="7" style={{ stroke: "var(--ink)" }} strokeWidth="1.6" />
-      )}
-      {state === "locked" && <circle cx="10" cy="10" r="2.5" style={{ fill: "var(--faint)" }} />}
-    </svg>
-  );
-}
 
 /** A camo as a button: tap to mark it, tap again to undo. */
 function Camo({
@@ -89,7 +72,7 @@ function Camo({
       title={done ? "Tap to undo" : "Tap to mark done"}
       onClick={() => toggle(id, !done)}
     >
-      <Mark state={state} />
+      <Mark kind={MARK[state]} />
       {!compact && (
         <span>
           <b>{label}</b>
@@ -363,34 +346,40 @@ export function CamoGrid({
   return (
     <>
       <Readings initial={readings} socketToken={socketToken} done={done} counts={counts} />
-      <p className="summary">
-        Gold {golds}/{WEAPONS.length}. Platinum {plat?.have}/{GATES.harmonicBreak.count}. Harmonic
-        Break {hb?.have}/{GATES.endgame.count}. Divergence{" "}
-        {states.get(ref.divergence)?.state === "done" ? "unlocked" : "locked"}.
-      </p>
+      <dl className="stats">
+        {[
+          ["Gold", `${golds} / ${WEAPONS.length}`, "green"],
+          ["Platinum", `${plat?.have} / ${GATES.harmonicBreak.count}`, ""],
+          ["Harmonic Break", `${hb?.have} / ${GATES.endgame.count}`, ""],
+          [
+            "Divergence",
+            states.get(ref.divergence)?.state === "done" ? "Unlocked" : "Locked",
+            "amber",
+          ],
+        ].map(([label, value, tone]) => (
+          <div className="stat" key={label}>
+            <dt>{label}</dt>
+            <dd className={tone}>{value}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="camo-bar">
-        <div className="filters" role="group" aria-label="Game mode for challenge text">
+        <div className="tabs" role="group" aria-label="Game mode for challenge text">
           {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              className="chip"
-              aria-pressed={mode === m}
-              onClick={() => pickMode(m)}
-            >
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => pickMode(m)}>
               {MODE_LABEL[m]}
             </button>
           ))}
         </div>
         <p className="camo-key" aria-hidden="true">
           <span>
-            <Mark state="done" /> done
+            <Mark kind="done" /> done
           </span>
           <span>
-            <Mark state="open" /> open
+            <Mark kind="todo" /> open
           </span>
           <span>
-            <Mark state="locked" /> locked
+            <Mark kind="locked" /> locked
           </span>
         </p>
       </div>
@@ -408,7 +397,7 @@ export function CamoGrid({
           {error}
         </p>
       )}
-      <div className="camo-list">
+      <div>
         <table className="matrix">
           <thead>
             <tr>
@@ -497,7 +486,11 @@ export function CamoGrid({
           })}
         </table>
       </div>
-      <h2>Mastery</h2>
+      <div className="section-head">
+        <h2>
+          <em>Mastery</em>
+        </h2>
+      </div>
       <p className="help">
         Opens once {GATES.endgame.count} weapons have Harmonic Break ({hb?.have} so far).
       </p>

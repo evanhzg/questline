@@ -31,6 +31,15 @@ export const listTasks = (db: Db, accountId: string, status?: string) =>
     tx.task.findMany({
       where: { accountId, ...(status ? { status: status as never } : {}) },
       orderBy: [{ status: "asc" }, { priority: "desc" }, { createdAt: "desc" }],
+      // The AI's latest comment shows under the task in the list.
+      include: {
+        comments: {
+          where: { author: "AI" },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { body: true },
+        },
+      },
     }),
   );
 

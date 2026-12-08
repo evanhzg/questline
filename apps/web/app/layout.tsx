@@ -1,8 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/source-sans-3/400.css";
-import "@fontsource/source-sans-3/600.css";
-import "@fontsource/source-sans-3/700.css";
-import "@fontsource/marcellus/400.css";
+import "@fontsource/crimson-pro/400.css";
+import "@fontsource/crimson-pro/600.css";
+import "@fontsource/crimson-pro/700.css";
+import "@fontsource/crimson-pro/400-italic.css";
+import "@fontsource/crimson-pro/600-italic.css";
+import "@fontsource/pt-sans/400.css";
+import "@fontsource/pt-sans/700.css";
+import "@fontsource/spline-sans-mono/500.css";
+import "@fontsource/spline-sans-mono/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,15 +19,16 @@ export const metadata: Metadata = {
   },
   manifest: "/icons/site.webmanifest",
 };
-export const viewport: Viewport = { themeColor: "#0f1b27" };
+export const viewport: Viewport = { themeColor: "#101410", viewportFit: "cover" };
 
-const THEME_SCRIPT = `try{var t=localStorage.getItem("ql-theme");if(t!=="light"&&t!=="navy")t=matchMedia("(prefers-color-scheme: dark)").matches?"navy":"light";document.documentElement.dataset.theme=t}catch(e){}`;
+// "light" is what the parchment theme was called before 2.1.1.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("ql-theme");document.documentElement.dataset.theme=t==="parchment"||t==="light"?"parchment":"moss"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Sets the theme before the first paint, so there is no flash: your choice, else the system's. */}
+        {/* Sets the theme before the first paint, so there is no flash: your choice, else moss. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>{children}</body>
