@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Mark, type MarkKind } from "./Mark";
+import { PageHead } from "./PageHead";
 import { Proposals, type ProposalView } from "./Proposals";
 import { openSocket } from "@/lib/socket";
 
@@ -16,6 +18,8 @@ interface Task {
   priority: number;
   dueAt: string | null;
   updatedAt: string;
+  /** The AI's latest comment, if it left one. */
+  comments?: { body: string }[];
 }
 interface Comment {
   id: string;
@@ -47,6 +51,20 @@ const NEXT: Record<Status, Status> = {
   DONE: "TODO",
   SKIPPED: "TODO",
   BLOCKED: "DOING",
+};
+const MARK: Record<Status, MarkKind> = {
+  TODO: "todo",
+  DOING: "doing",
+  DONE: "done",
+  SKIPPED: "dashed",
+  BLOCKED: "blocked",
+};
+const TAG: Record<Status, [label: string, tone: string]> = {
+  TODO: ["Queued", ""],
+  DOING: ["Active", "on"],
+  DONE: ["Done", ""],
+  SKIPPED: ["Skipped", ""],
+  BLOCKED: ["Blocked", "warn"],
 };
 /** Open work first, finished work last. */
 const RANK: Record<Status, number> = { DOING: 0, TODO: 1, BLOCKED: 2, DONE: 3, SKIPPED: 4 };
@@ -101,7 +119,7 @@ async function call<T>(url: string, method = "GET", body?: unknown): Promise<T> 
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
-/** The marker on the route. Each state has its own shape, so status reads without colour. */
+/** The check box: a click moves the task on. */
 function Waypoint({
   status,
   title,
@@ -119,68 +137,7 @@ function Waypoint({
       aria-label={`${title}: ${STATUS_LABEL[status].toLowerCase()}. Mark as ${next}`}
       title={`${STATUS_LABEL[status]}. Click to mark as ${next}`}
     >
-      <svg viewBox="0 0 20 20" aria-hidden="true" fill="none">
-        {status === "TODO" && (
-          <circle
-            cx="10"
-            cy="10"
-            r="7"
-            style={{ fill: "var(--surface)", stroke: "var(--ink)" }}
-            strokeWidth="1.6"
-          />
-        )}
-        {status === "DOING" && (
-          <>
-            <circle
-              cx="10"
-              cy="10"
-              r="7"
-              style={{ fill: "var(--surface)", stroke: "var(--teal)" }}
-              strokeWidth="1.6"
-            />
-            <path d="M10 3.8 A6.2 6.2 0 0 1 10 16.2 Z" style={{ fill: "var(--teal)" }} />
-          </>
-        )}
-        {status === "DONE" && (
-          <>
-            <circle cx="10" cy="10" r="8" style={{ fill: "var(--gold)" }} />
-            <path
-              d="M6.2 10.3 L8.8 12.9 L13.8 7.4"
-              stroke="#14212e"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </>
-        )}
-        {status === "SKIPPED" && (
-          <circle
-            cx="10"
-            cy="10"
-            r="7"
-            style={{ stroke: "var(--faint)" }}
-            strokeWidth="1.6"
-            strokeDasharray="2.6 2.6"
-          />
-        )}
-        {status === "BLOCKED" && (
-          <>
-            <circle
-              cx="10"
-              cy="10"
-              r="7"
-              style={{ fill: "var(--surface)", stroke: "var(--red)" }}
-              strokeWidth="1.6"
-            />
-            <path
-              d="M6.5 13.5 L13.5 6.5"
-              style={{ stroke: "var(--red)" }}
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </>
-        )}
-      </svg>
+      <Mark kind={MARK[status]} />
     </button>
   );
 }
@@ -257,7 +214,7 @@ function Detail({
   };
 
   return (
-    <aside className="drawer" aria-label="Task details">
+    <aside className="drawer" aria-label="Quest details">
       <div className="drawer-head">
         <h2>{task.title}</h2>
         <button className="quiet" onClick={onClose} aria-label="Close details">
@@ -298,7 +255,7 @@ function Detail({
             ))}
             {comments.length === 0 && <li className="meta">No comments yet.</li>}
           </ul>
-          <div className="bar">
+          <div className="add-bar">
             <input
               type="text"
               aria-label="New comment"
@@ -307,7 +264,9 @@ function Detail({
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void send()}
             />
-            <button onClick={() => void send()}>Post comment</button>
+            <button className="btn ghost" onClick={() => void send()}>
+              Post comment
+            </button>
           </div>
         </section>
         <section>
@@ -327,10 +286,10 @@ function Detail({
           <button
             className="quiet danger"
             onClick={() =>
-              window.confirm("Delete this task? Its comments go with it.") && onDelete()
+              window.confirm("Delete this quest? Its comments go with it.") && onDelete()
             }
           >
-            Delete task
+            Delete quest
           </button>
         </p>
       </div>
@@ -425,11 +384,13 @@ export function TodoTable({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const openCount = count("TODO") + count("DOING") + count("BLOCKED");
+
   const moveFocus = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const el = e.target as HTMLInputElement;
-    if (el.getAttribute("aria-label") !== "Task") return;
-    const all = Array.from(document.querySelectorAll<HTMLInputElement>("td.title input"));
+    if (el.getAttribute("aria-label") !== "Quest") return;
+    const all = Array.from(document.querySelectorAll<HTMLInputElement>(".quest-title input"));
     const next = all[all.indexOf(el) + (e.key === "ArrowDown" ? 1 : -1)];
     if (next) {
       e.preventDefault();
@@ -444,168 +405,161 @@ export function TodoTable({
 
   return (
     <>
-      <h1>Tasks</h1>
-      <p className="summary">
-        {tasks.length === 0
-          ? "Nothing planned yet."
-          : `${count("TODO")} to do, ${count("DOING")} doing, ${count("DONE")} done.${minutesLeft ? ` About ${fmt(minutesLeft)} of work left.` : ""}`}
-      </p>
-      <Proposals initial={proposals} socketToken={socketToken} onAdded={() => void reload()} />
-      <div className="bar">
-        <input
-          ref={newRef}
-          type="text"
-          aria-label="New task"
-          value={title}
-          placeholder="What is the next task?"
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void add()}
-        />
-        <button className="btn" onClick={() => void add()}>
-          Add task
+      <PageHead
+        kicker={`${openCount} open · ${count("DONE")} done${minutesLeft ? ` · ${fmt(minutesLeft)} left` : ""}`}
+        title="Quests &"
+        accent="proposals"
+      >
+        <button className="btn" onClick={() => newRef.current?.focus()}>
+          + New quest
         </button>
-      </div>
-      <div className="filters" role="group" aria-label="Filter by status">
+      </PageHead>
+      <div className="tabs" role="group" aria-label="Filter by status">
         {chips.map((c) => (
-          <button
-            key={c.label}
-            className="chip"
-            aria-pressed={filter === c.key}
-            onClick={() => setFilter(c.key)}
-          >
+          <button key={c.label} aria-pressed={filter === c.key} onClick={() => setFilter(c.key)}>
             {c.label} <span className="n">{c.n}</span>
           </button>
         ))}
+      </div>
+      <Proposals initial={proposals} socketToken={socketToken} onAdded={() => void reload()} />
+      <div className="add-bar">
+        <input
+          ref={newRef}
+          type="text"
+          aria-label="New quest"
+          value={title}
+          placeholder="What is the next quest?"
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && void add()}
+        />
+        <button className="btn ghost" onClick={() => void add()}>
+          Add quest
+        </button>
       </div>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <div className={`workspace${openTask ? " with-drawer" : ""}`}>
-        <div className="list">
-          <table onKeyDown={moveFocus}>
-            <thead>
-              <tr>
-                <th className="c-stop">
-                  <span style={{ position: "absolute", left: -9999 }}>Status</span>
-                </th>
-                <th>Task</th>
-                <th className="c-game">Game</th>
-                <th className="c-project">Project</th>
-                <th className="c-est">Estimate</th>
-                <th className="c-prio">Priority</th>
-                <th className="c-due">Due</th>
-                <th className="c-act" />
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((t, i) => {
-                const classes = [
-                  "row",
-                  t.status.toLowerCase(),
-                  open === t.id ? "open" : "",
-                  i === 0 ? "first" : "",
-                  i === shown.length - 1 ? "last" : "",
-                  shown[i - 1]?.status === "DONE" ? "from-done" : "",
-                ].join(" ");
-                return (
-                  <tr key={t.id} className={classes}>
-                    <td className="stop">
-                      <Waypoint
-                        status={t.status}
-                        title={t.title}
-                        onClick={() => void patch(t.id, { status: NEXT[t.status] })}
-                      />
-                    </td>
-                    <td className="title">
-                      <Cell
-                        label="Task"
-                        value={t.title}
-                        onSave={(v) => void patch(t.id, { title: v })}
-                      />
-                    </td>
-                    <td className="game" data-label="Game">
-                      <Cell
-                        label="Game"
-                        value={t.gameKey}
-                        placeholder="none"
-                        onSave={(v) => void patch(t.id, { gameKey: v.trim() || null })}
-                      />
-                    </td>
-                    <td className="project" data-label="Project">
-                      <Cell
-                        label="Project"
-                        value={t.project}
-                        placeholder="none"
-                        onSave={(v) => void patch(t.id, { project: v.trim() || null })}
-                      />
-                    </td>
-                    <td className="est num" data-label="Estimate (min)">
-                      <Cell
-                        label="Estimate in minutes"
-                        type="number"
-                        value={t.estimateMin}
-                        placeholder="min"
-                        onSave={(v) =>
-                          void patch(t.id, { estimateMin: v === "" ? null : Number(v) })
-                        }
-                      />
-                    </td>
-                    <td className="prio num" data-label="Priority">
-                      <Cell
-                        label="Priority"
-                        type="number"
-                        value={t.priority}
-                        onSave={(v) => void patch(t.id, { priority: Number(v) || 0 })}
-                      />
-                    </td>
-                    <td className="due" data-label="Due">
-                      <Cell
-                        label="Due date"
-                        type="date"
-                        placeholder="no date"
-                        value={t.dueAt ? t.dueAt.slice(0, 10) : null}
-                        onSave={(v) => void patch(t.id, { dueAt: v ? `${v}T00:00:00.000Z` : null })}
-                      />
-                    </td>
-                    <td className="act">
-                      <button
-                        className="quiet"
-                        aria-expanded={open === t.id}
-                        onClick={() => setOpen(open === t.id ? null : t.id)}
-                      >
-                        Details
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {shown.length === 0 && (
-            <p className="empty">
-              {filter
-                ? "No tasks with this status."
-                : "Add your first task above. Finished tasks light up the route in gold."}
-            </p>
-          )}
-        </div>
-        {openTask && (
-          <>
-            <div className="scrim" onClick={() => setOpen(null)} />
-            <Detail
-              task={openTask}
-              tick={tick}
-              onPatch={(f) => void patch(openTask.id, f)}
-              onDelete={() => void remove(openTask.id)}
-              onClose={() => setOpen(null)}
-            />
-          </>
-        )}
+      <div className="section-head">
+        <h2>
+          Your <em>list</em>
+        </h2>
+        <span className="mono">
+          {shown.length} {shown.length === 1 ? "item" : "items"}
+        </span>
       </div>
+      <ul className="quests" onKeyDown={moveFocus}>
+        {shown.map((t) => {
+          const [tag, tone] = TAG[t.status];
+          const note = t.comments?.[0]?.body;
+          return (
+            <li
+              key={t.id}
+              className={`quest ${t.status.toLowerCase()}${open === t.id ? " open" : ""}`}
+            >
+              <Waypoint
+                status={t.status}
+                title={t.title}
+                onClick={() => void patch(t.id, { status: NEXT[t.status] })}
+              />
+              <div style={{ minWidth: 0 }}>
+                <div className="quest-title">
+                  <Cell
+                    label="Quest"
+                    value={t.title}
+                    onSave={(v) => void patch(t.id, { title: v })}
+                  />
+                </div>
+                <div className="quest-meta">
+                  <label>
+                    Game
+                    <Cell
+                      label="Game"
+                      value={t.gameKey}
+                      placeholder="none"
+                      onSave={(v) => void patch(t.id, { gameKey: v.trim() || null })}
+                    />
+                  </label>
+                  <label>
+                    Project
+                    <Cell
+                      label="Project"
+                      value={t.project}
+                      placeholder="none"
+                      onSave={(v) => void patch(t.id, { project: v.trim() || null })}
+                    />
+                  </label>
+                  <label>
+                    Min
+                    <Cell
+                      label="Estimate in minutes"
+                      type="number"
+                      value={t.estimateMin}
+                      placeholder="–"
+                      onSave={(v) => void patch(t.id, { estimateMin: v === "" ? null : Number(v) })}
+                    />
+                  </label>
+                  <label>
+                    Priority
+                    <Cell
+                      label="Priority"
+                      type="number"
+                      value={t.priority}
+                      onSave={(v) => void patch(t.id, { priority: Number(v) || 0 })}
+                    />
+                  </label>
+                  <label>
+                    Due
+                    <Cell
+                      label="Due date"
+                      type="date"
+                      placeholder="no date"
+                      value={t.dueAt ? t.dueAt.slice(0, 10) : null}
+                      onSave={(v) => void patch(t.id, { dueAt: v ? `${v}T00:00:00.000Z` : null })}
+                    />
+                  </label>
+                </div>
+                {note && (
+                  <p className="quest-note">
+                    <b>AI COMMENT</b>
+                    <span>{note}</span>
+                  </p>
+                )}
+              </div>
+              <div className="quest-side">
+                <span className={`tag ${tone}`}>{tag}</span>
+                <button
+                  className="quiet"
+                  aria-expanded={open === t.id}
+                  onClick={() => setOpen(open === t.id ? null : t.id)}
+                >
+                  Details
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {shown.length === 0 && (
+        <p className="empty">
+          {filter ? "No quests with this status." : "Add your first quest above."}
+        </p>
+      )}
+      {openTask && (
+        <>
+          <div className="scrim" onClick={() => setOpen(null)} />
+          <Detail
+            task={openTask}
+            tick={tick}
+            onPatch={(f) => void patch(openTask.id, f)}
+            onDelete={() => void remove(openTask.id)}
+            onClose={() => setOpen(null)}
+          />
+        </>
+      )}
       <p className="hint">
-        <kbd>n</kbd> new task, <kbd>↑</kbd> <kbd>↓</kbd> move between titles, <kbd>Esc</kbd> close
+        <kbd>n</kbd> new quest, <kbd>↑</kbd> <kbd>↓</kbd> move between titles, <kbd>Esc</kbd> close
         details.
       </p>
     </>

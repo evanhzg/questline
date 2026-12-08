@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { asAccount } from "@questline/db";
-import { db } from "@/lib/db";
-import { Mast } from "@/components/Mast";
-import { currentAccountId } from "@/lib/session";
+import { Mark, type MarkKind } from "@/components/Mark";
+import { PageHead } from "@/components/PageHead";
+import { Shell } from "@/components/Shell";
+import { signedIn } from "@/lib/page";
 import {
   currentPhase,
   doneCount,
@@ -18,67 +17,14 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Same shapes as the task list's markers, so a status reads the same everywhere. */
-function Mark({ status }: { status: StepStatus }) {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      {status === "done" && (
-        <>
-          <circle cx="10" cy="10" r="8" style={{ fill: "var(--gold)" }} />
-          <path
-            d="M6.2 10.3 L8.8 12.9 L13.8 7.4"
-            stroke="#14212e"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      )}
-      {status === "doing" && (
-        <>
-          <circle
-            cx="10"
-            cy="10"
-            r="7"
-            style={{ fill: "var(--surface)", stroke: "var(--teal)" }}
-            strokeWidth="1.6"
-          />
-          <path d="M10 3.8 A6.2 6.2 0 0 1 10 16.2 Z" style={{ fill: "var(--teal)" }} />
-        </>
-      )}
-      {status === "waiting" && (
-        <circle
-          cx="10"
-          cy="10"
-          r="7"
-          style={{ stroke: "var(--faint)" }}
-          strokeWidth="1.6"
-          strokeDasharray="2.6 2.6"
-        />
-      )}
-      {status === "standby" && (
-        <>
-          <circle cx="10" cy="10" r="7" style={{ stroke: "var(--faint)" }} strokeWidth="1.6" />
-          <path
-            d="M8.3 7 V13 M11.7 7 V13"
-            style={{ stroke: "var(--faint)" }}
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </>
-      )}
-      {status === "planned" && (
-        <circle
-          cx="10"
-          cy="10"
-          r="7"
-          style={{ fill: "var(--surface)", stroke: "var(--ink)" }}
-          strokeWidth="1.6"
-        />
-      )}
-    </svg>
-  );
-}
+/** Same shapes as the quest list's marks, so a status reads the same everywhere. */
+const MARK: Record<StepStatus, MarkKind> = {
+  done: "done",
+  doing: "doing",
+  waiting: "dashed",
+  standby: "paused",
+  planned: "todo",
+};
 
 const STATUS_TEXT: Record<StepStatus, string> = {
   done: "Done",
@@ -104,13 +50,13 @@ function Overview({ current }: { current: Phase | undefined }) {
             <span className="top">
               <span className="nm">
                 {p.name}
-                {p === current && <span className="rm-chip doing">Current</span>}
+                {p === current && <span className="tag boxed">Current</span>}
               </span>
               <span className="wk">{p.weeks}</span>
             </span>
             <span className="bl">{p.blurb}</span>
             <span
-              className="rm-bar"
+              className="meter"
               role="progressbar"
               aria-label={`${p.name}: ${d} of ${n} steps done`}
               aria-valuemin={0}
@@ -144,7 +90,7 @@ function PhaseDetail({ phase }: { phase: Phase }) {
           {phase.weeks}. {phase.blurb}
         </p>
       </div>
-      <div className="rm-card">
+      <div>
         {phase.items.map((i) =>
           i.kind === "line" ? (
             <div key={i.label} className={`rm-line ${i.level} ${i.state}`}>
@@ -155,13 +101,13 @@ function PhaseDetail({ phase }: { phase: Phase }) {
             </div>
           ) : (
             <div key={i.id} className={`rm-step ${i.status}`}>
-              <Mark status={i.status} />
+              <Mark kind={MARK[i.status]} />
               <span className="num">{i.id}</span>
               <span className="t">
                 <span className="sr-only">{STATUS_TEXT[i.status]}: </span>
                 {i.title}
                 {(i.status === "doing" || i.status === "waiting" || i.status === "standby") && (
-                  <span className={`rm-chip ${i.status}`} aria-hidden="true">
+                  <span className="tag boxed" aria-hidden="true">
                     {STATUS_TEXT[i.status]}
                   </span>
                 )}
@@ -180,63 +126,58 @@ export default async function Progress({
 }: {
   searchParams: Promise<{ phase?: string }>;
 }) {
-  const accountId = await currentAccountId();
-  if (!accountId) redirect("/login");
-  const account = await asAccount(db(), accountId, (tx) =>
-    tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { displayName: true } }),
-  );
+  const { accountId, socketToken } = await signedIn();
   const { phase: wanted } = await searchParams;
   const shown = roadmap.phases.find((p) => p.id === wanted);
   const cur = currentPhase(roadmap);
   const all = totals(roadmap);
 
   return (
-    <>
-      <Mast current="progress" name={account.displayName} />
-      <main className="page prog">
-        <h1>Roadmap</h1>
-        <p className="summary">
-          {cur
-            ? `${cur.started ? "Now" : "Next"}: ${cur.phase.name}, ${doneCount(cur.phase)} of ${steps(cur.phase).length} steps done. `
-            : "Every phase is done. "}
-          All phases: {all.done} of {all.total}. Each phase ends on a green line: what you can use
-          once it is reached. Updated {roadmap.updated}.
-        </p>
-        <nav className="rm-tabs" aria-label="Phases">
-          <Link href="/progress" aria-current={shown ? undefined : "page"}>
-            Overview
+    <Shell accountId={accountId} socketToken={socketToken}>
+      <PageHead
+        kicker={`${all.done} of ${all.total} steps · updated ${roadmap.updated}`}
+        title="The"
+        accent="roadmap"
+      />
+      <p className="summary">
+        {cur
+          ? `${cur.started ? "Now" : "Next"}: ${cur.phase.name}, ${doneCount(cur.phase)} of ${steps(cur.phase).length} steps done. `
+          : "Every phase is done. "}
+        Each phase ends on a green line: what you can use once it is reached.
+      </p>
+      <nav className="tabs" aria-label="Phases">
+        <Link href="/progress" aria-current={shown ? undefined : "page"}>
+          Overview
+        </Link>
+        {roadmap.phases.map((p) => (
+          <Link
+            key={p.id}
+            href={`/progress?phase=${p.id}`}
+            aria-current={p === shown ? "page" : undefined}
+            className={p === cur?.phase ? "cur" : undefined}
+            title={p.name}
+          >
+            {p.id.toUpperCase()}
           </Link>
-          {roadmap.phases.map((p) => (
-            <Link
-              key={p.id}
-              href={`/progress?phase=${p.id}`}
-              aria-current={p === shown ? "page" : undefined}
-              className={p === cur?.phase ? "cur" : undefined}
-              title={p.name}
-            >
-              {p.id.toUpperCase()}
-            </Link>
-          ))}
-        </nav>
-        <div className="rm-legend" aria-hidden="true">
-          {(["done", "doing", "waiting", "standby", "planned"] as const).map((s) => (
-            <span key={s}>
-              <Mark status={s} />
-              {s === "waiting" ? "Waiting (you, or the reset)" : STATUS_TEXT[s]}
-            </span>
-          ))}
-          <span>
-            <i />
-            Usable milestone, reached
+        ))}
+      </nav>
+      <div className="rm-legend" aria-hidden="true">
+        {(["done", "doing", "waiting", "standby", "planned"] as const).map((x) => (
+          <span key={x}>
+            <Mark kind={MARK[x]} />
+            {x === "waiting" ? "Waiting (you, or the reset)" : STATUS_TEXT[x]}
           </span>
-          <span>
-            <i className="p" />
-            Not reached yet
-          </span>
-        </div>
-        {shown ? <PhaseDetail phase={shown} /> : <Overview current={cur?.phase} />}
-        <p className="foot">Questline {process.env.QUESTLINE_RELEASE}</p>
-      </main>
-    </>
+        ))}
+        <span>
+          <i />
+          Usable milestone, reached
+        </span>
+        <span>
+          <i className="p" />
+          Not reached yet
+        </span>
+      </div>
+      {shown ? <PhaseDetail phase={shown} /> : <Overview current={cur?.phase} />}
+    </Shell>
   );
 }

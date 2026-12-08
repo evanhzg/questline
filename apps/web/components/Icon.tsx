@@ -1,0 +1,28 @@
+const PATHS = {
+  home: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Zm3 4.5-1.8 4.2L7 13l1.8-4.2Z",
+  quests: "M3 5.5 4.5 7 7 4.5M3 12.5 4.5 14 7 11.5M10 6h7M10 13h7",
+  camos: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0-1.5v4m0 7v4M1.5 10h4m9 0h4",
+  planner: "M3.5 4.5h13v12h-13Zm0 4h13M7 2.5v4m6-4v4",
+  coach: "M3 14l4-4 3 2.5L16.5 6M12.5 6h4v4",
+  roadmap: "M5 17.5V3m0 .5h10l-2.5 3.5L15 10.5H5",
+  friends:
+    "M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 7c0-3 2-4.5 5-4.5s5 1.5 5 4.5m0-7a2.7 2.7 0 0 0 0-5.4M14 12.2c2.2.4 3.5 1.8 3.5 4.3",
+  settings: "M3 6h8m4 0h2M3 14h2m4 0h8M13 4v4M7 12v4",
+  more: "M4 10h.5m5.25 0h.5m5.25 0h.5",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d={PATHS[name]}
+        stroke="currentColor"
+        strokeWidth={name === "more" ? 3 : 1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

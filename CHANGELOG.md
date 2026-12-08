@@ -7,6 +7,18 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 2.1.1
+
+Full redesign of the site, from the owner's mockups, before task 2.2. The look is now "Cartographic": dark moss and parchment, serif titles, cut corners and hairlines (`docs/DESIGN.md`).
+
+- **New layout**: a menu on the left, the page in the middle, and on wide screens a live column with the AI budget, the last three AI runs and the current phase. On a phone, a top bar and a bottom bar with a More menu.
+- **New Home**, now the start page: proposals waiting for you, your next quests (filterable by module) and your objectives. It shows only real data; there is no planner preview on it yet.
+- **Tasks are now called Quests** on screen. The table is a checklist: edit in place as before, with square marks and the AI's latest comment under its quest.
+- **Camos, Roadmap and sign-in** restyled. Camo totals are shown as figure blocks.
+- **Preview screens** for Planner, Coach, Friends and Settings (owner's choice): example data, labelled as such, with their buttons off. Only the theme switch and sign out work, in Settings.
+- **Themes**: moss is the default and no longer follows your system; parchment replaces the light theme, and navy is gone (owner's choice). A saved light choice becomes parchment.
+- New fonts: Crimson Pro, PT Sans, Spline Sans Mono, served from the site.
+
 ## 2.1.0
 
 GTA 6 knowledge pack, task 2.1. Questline now knows what 100% means in GTA 6. Nothing shows on the site yet: the completion page is 2.2.

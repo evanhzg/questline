@@ -108,7 +108,9 @@ export function Readings({
 
   return (
     <section className="readings" aria-label="Screen readings to check">
-      <h2>From your screen</h2>
+      <h2>
+        From your <em>screen</em>
+      </h2>
       <p className="help">
         Read by the desktop agent. Tick what matches the game, then apply; unsure fields are left
         unticked.

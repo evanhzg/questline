@@ -167,7 +167,7 @@ function Card({
           disabled={busy || ticked.length === 0 || !ticked.every(valid)}
           onClick={accept}
         >
-          Add {ticked.length} {ticked.length === 1 ? "task" : "tasks"}
+          Add {ticked.length} {ticked.length === 1 ? "quest" : "quests"}
         </button>
         <input
           type="text"
@@ -247,7 +247,9 @@ export function Proposals({
   if (proposals.length === 0 && !error) return null;
   return (
     <section className="proposals" aria-label="Suggested by the AI">
-      <h2>Suggested by the AI</h2>
+      <h2>
+        Waiting for <em>your review</em>
+      </h2>
       {error && (
         <p className="error" role="alert">
           {error}

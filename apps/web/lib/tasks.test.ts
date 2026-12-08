@@ -67,6 +67,25 @@ describe.skipIf(!process.env.DATABASE_URL)("tasks against Postgres", () => {
     expect((await listTasks(db, a)).find((x) => x.id === t.id)?.title).toBe("Private");
   });
 
+  it("lists only the AI's latest comment with a task", async () => {
+    const t = await createTask(db, a, { title: "Commented" });
+    const say = (author: "AI" | "USER", body: string, second: number) =>
+      admin.comment.create({
+        data: {
+          accountId: a,
+          taskId: t.id,
+          author,
+          body,
+          createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, second)),
+        },
+      });
+    await say("AI", "older", 1);
+    await say("AI", "newer", 2);
+    await say("USER", "mine", 3);
+    const listed = (await listTasks(db, a)).find((x) => x.id === t.id);
+    expect(listed?.comments).toEqual([{ body: "newer" }]);
+  });
+
   it("stores comments, and deleting a task removes them but keeps the history", async () => {
     const t = await createTask(db, a, { title: "With comments" });
     await addComment(db, a, t.id, "first");

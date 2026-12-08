@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const messages: Record<string, string> = {
@@ -18,10 +17,13 @@ export default async function Login({
     <main className="gate">
       <ThemeToggle className="gate-theme" />
       <div className="gate-art">
-        <img src="/logo.svg" alt="Questline" />
+        <span className="seal" role="img" aria-label="Questline compass" />
       </div>
       <div className="gate-form">
-        <h1>Sign in to Questline</h1>
+        <p className="kicker">Invite only</p>
+        <h1>
+          Sign in to <em>Questline</em>
+        </h1>
         <p>Track your progress across games and projects, and pick up where you left off.</p>
         {error && (
           <p className="error" role="alert">
@@ -31,7 +33,7 @@ export default async function Login({
         <a className="btn" href={href}>
           Sign in with Steam
         </a>
-        <p className="help">Questline is invite-only. Version {process.env.QUESTLINE_RELEASE}.</p>
+        <p className="help">Version {process.env.QUESTLINE_RELEASE}</p>
       </div>
     </main>
   );
