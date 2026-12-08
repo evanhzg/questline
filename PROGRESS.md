@@ -32,6 +32,18 @@ Models and efforts follow the plan's rule ("Working within your Pro plan"): Opus
 | 1.5 | Proposals screen: accept or reject what the AI suggests         | Sonnet 5.5 | medium | done (this PR): a panel above the task list, tick and edit before adding (owner's choices), reject with an optional reason (1.5.0). Also fixes the pack-loading race that kept CI red since 1.3                                                                                                                          | 83 / 85               |
 | 1.6 | Camo strategist (weekly AI plan)                                | Opus 5.5   | high   | standby (owner, 2026-12-07): MW4 is not on this PC; COD resumes when it is                                                                                                                                                                                                                                               |                       |
 
+## Phase 2
+
+GTA 6 completion tracker. Models and efforts follow the same rule as Phase 1; the owner can change them.
+
+| #   | Task                                                  | Model      | Effort | Status  | Week % before / after |
+| --- | ----------------------------------------------------- | ---------- | ------ | ------- | --------------------- |
+| 2.1 | GTA 6 knowledge pack: every completion category       | Opus 5.5   | high   | planned |                       |
+| 2.2 | Completion page: progress per category and overall    | Sonnet 5.5 | medium | planned |                       |
+| 2.3 | Manual input: tap, counters, search and filters       | Sonnet 5.5 | medium | planned |                       |
+| 2.4 | Reading your screenshots (screens only; never memory) | Opus 5.5   | high   | planned |                       |
+| 2.5 | What to do next: a route to 100%, as proposals        | Opus 5.5   | high   | planned |                       |
+
 ## Roadmap upkeep
 
 The overview of all phases is `docs/roadmap.json`. After a task or a milestone changes, edit that file, then run `pnpm roadmap`: it rewrites `docs/ROADMAP.md` and the roadmap block in the README. `pnpm roadmap:check` fails if they are out of date. Phase statuses must match the tables above.
@@ -46,7 +58,7 @@ Phase 0 is complete: built, reviewed, and both halves of the gate passed (the ow
 
 Owner, once 0.11.1 is deployed: run `deploy/ai-user.sh` ("Move to the AI user" in `deploy/README.md`), and schedule `deploy/pull-backups.sh` on your PC ("Backups"). CI is on since 2026-12-07, secret scan included (0.11.4).
 
-Phase 1 started on 2026-12-07, before the reset, on the owner's call: 1.1, the MW4 knowledge pack, is done. Owner: in game, check the three gates (what a locked Platinum, Harmonic Break and Divergence say) and JOKR's class. 1.2, the camo grid, is done too. 1.3, manual input, is done: counters per mode and keyboard shortcuts. 1.4, screen reading through the desktop agent, is done. COD is on standby (owner, 2026-12-07): MW4 is not on this PC, so the check of 1.4 on real camo screens and 1.6, the camo strategist, wait until it is. Then: set up the agent (`desktop/README.md`), read a few real camo screens, and send the `~/.questline/ocr.jsonl` lines of any it misreads, since the parser has only seen a drawn camo screen. 1.5, the proposals screen, is done: the AI's suggested tasks wait above the task list. Next is Phase 2, the planner, while Phase 1 waits.
+Phase 1 started on 2026-12-07, before the reset, on the owner's call: 1.1, the MW4 knowledge pack, is done. Owner: in game, check the three gates (what a locked Platinum, Harmonic Break and Divergence say) and JOKR's class. 1.2, the camo grid, is done too. 1.3, manual input, is done: counters per mode and keyboard shortcuts. 1.4, screen reading through the desktop agent, is done. COD is on standby (owner, 2026-12-07): MW4 is not on this PC, so the check of 1.4 on real camo screens and 1.6, the camo strategist, wait until it is. Then: set up the agent (`desktop/README.md`), read a few real camo screens, and send the `~/.questline/ocr.jsonl` lines of any it misreads, since the parser has only seen a drawn camo screen. 1.5, the proposals screen, is done: the AI's suggested tasks wait above the task list. Next is Phase 2, the GTA 6 tracker (added by the owner on 2026-12-08, before the planner), starting with 2.1 after the reset.
 
 ## Done
 
