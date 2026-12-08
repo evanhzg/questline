@@ -32,7 +32,7 @@ Updated 2026-12-08. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMA
 | --- | --- | --- | --- |
 | P0 Foundations | Weeks 1 to 2 | 11 of 11 | 🟢 Reached: a task edited on your phone shows live on the PC, and a test AI run lands in the ledger |
 | P1 COD tracker | Weeks 3 to 4 | 5 of 6 | ⚪ Not yet: First usable version: your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals |
-| **P2 GTA 6 tracker** | Weeks 5 to 6 | 3 of 5 | ⚪ Not yet: your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next |
+| **P2 GTA 6 tracker** | Weeks 5 to 6 | 4 of 5 | ⚪ Not yet: your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next |
 | P3 Planner | Weeks 7 to 8 | 0 of 7 | ⚪ Not yet: a full week is planned around your work and events, and check-ins re-pack the day |
 | P4 Settings and customisation | Week 9 | 0 of 5 | ⚪ Not yet: you change how the site looks and which AI does each job, with no server edit |
 | P5 CS2 | Weeks 10 to 11 | 0 of 4 | ⚪ Not yet: matches arrive on their own after each game, and the first weekly report names two focus areas |

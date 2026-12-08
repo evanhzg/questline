@@ -1,10 +1,22 @@
-// Screen readings: the desktop agent reads a game screen and sends the text here. The server parses
-// it with the game adapter, so a device can only ever send text, never a camo reference, and the
-// result waits on /camos until the player applies the fields they tick, or dismisses it.
+// Screen readings: something on the player's side reads a game screen and sends only its text here —
+// the desktop agent for MW4, the browser for GTA 6 screenshots. The server parses it with the game
+// adapter, so a device or a page can only ever send text, never a reference to what it changes, and
+// the result waits on the game's page until the player applies the fields they tick, or dismisses it.
 import { z } from "zod";
 import { asAccount, Prisma, type Db } from "@questline/db";
-import { readScreen, type ReadField } from "@questline/mw4";
+import { readScreen as readGta6, type ReadField as Gta6Field } from "@questline/gta6";
+import { readScreen as readMw4, type ReadField as Mw4Field } from "@questline/mw4";
 import { mark, setCount } from "./camos";
+import { applyGta6 } from "./gta6";
+
+export const GAMES = ["mw4", "gta6"] as const;
+export type Game = (typeof GAMES)[number];
+
+/** The `?game=` of a request, MW4 when there is none, or null when it names no game. */
+export function gameParam(req: Request): Game | null {
+  const asked = new URL(req.url).searchParams.get("game") ?? "mw4";
+  return (GAMES as readonly string[]).includes(asked) ? (asked as Game) : null;
+}
 
 const box = {
   text: z.string().max(300),
@@ -13,30 +25,52 @@ const box = {
   w: z.number().int().min(0).max(20_000),
   h: z.number().int().min(0).max(20_000),
 };
+const size = {
+  width: z.number().int().min(1).max(20_000),
+  height: z.number().int().min(1).max(20_000),
+};
+const shot = {
+  imageHash: z.string().regex(/^[0-9a-f]{64}$/),
+  capturedAt: z.iso.datetime(),
+};
 
-/** What the agent posts: where the screen came from and the text read on it. No image. */
-export const readingInput = z
-  .object({
-    game: z.literal("mw4"),
-    source: z.enum(["hotkey", "steam"]),
-    imageHash: z.string().regex(/^[0-9a-f]{64}$/),
-    capturedAt: z.iso.datetime(),
-    screen: z
-      .object({
-        width: z.number().int().min(1).max(20_000),
-        height: z.number().int().min(1).max(20_000),
-        lines: z.array(z.object(box).strict()).max(500),
-        counters: z
-          .array(
-            z
-              .object({ ...box, conf: z.number().min(-1).max(100).optional(), sure: z.boolean() })
-              .strict(),
-          )
-          .max(200),
-      })
-      .strict(),
-  })
-  .strict();
+/** What is posted: where the screen came from and the text read on it. No image. */
+export const readingInput = z.discriminatedUnion("game", [
+  // The desktop agent, on the gaming PC.
+  z
+    .object({
+      game: z.literal("mw4"),
+      source: z.enum(["hotkey", "steam"]),
+      ...shot,
+      screen: z
+        .object({
+          ...size,
+          lines: z.array(z.object(box).strict()).max(500),
+          counters: z
+            .array(
+              z
+                .object({
+                  ...box,
+                  conf: z.number().min(-1).max(100).optional(),
+                  sure: z.boolean(),
+                })
+                .strict(),
+            )
+            .max(200),
+        })
+        .strict(),
+    })
+    .strict(),
+  // A PS5 screenshot read in the player's browser on /gta6.
+  z
+    .object({
+      game: z.literal("gta6"),
+      source: z.literal("upload"),
+      ...shot,
+      screen: z.object({ ...size, lines: z.array(z.object(box).strict()).max(500) }).strict(),
+    })
+    .strict(),
+]);
 export type ReadingInput = z.infer<typeof readingInput>;
 
 export const decisionInput = z.union([
@@ -46,8 +80,12 @@ export const decisionInput = z.union([
   z.object({ action: z.literal("dismiss") }).strict(),
 ]);
 
+/** A field from either game: MW4's carry a mode, GTA 6's do not. */
+export type ReadField = Mw4Field | Gta6Field;
+
 export type PendingReading = {
   id: string;
+  game: Game;
   subject: string;
   source: string;
   capturedAt: string;
@@ -55,18 +93,34 @@ export type PendingReading = {
   notes: string[];
 };
 
+const SKIPPED: Record<Game, string> = {
+  mw4: "not a camo screen",
+  gta6: "nothing about GTA 6 progress",
+};
+
+/** The game adapter's reading of a screen, or null if the screen is not one it knows. */
+function parse(
+  input: ReadingInput,
+): { subject: string; fields: ReadField[]; notes: string[] } | null {
+  if (input.game === "mw4") {
+    const r = readMw4(input.screen);
+    return r && { subject: r.weaponName, fields: r.fields, notes: r.notes };
+  }
+  return readGta6(input.screen);
+}
+
 /**
- * Stores what a screen says, if it is a camo screen. The same screenshot twice is stored once.
- * Returns the reading's id, or why there is none.
+ * Stores what a screen says, if the game's adapter finds anything on it. The same screenshot twice is
+ * stored once. Returns the reading's id, or why there is none.
  */
 export async function recordReading(
   db: Db,
   accountId: string,
   deviceId: string | null,
   input: ReadingInput,
-): Promise<{ id: string; created: boolean } | { skipped: "not a camo screen" }> {
-  const reading = readScreen(input.screen);
-  if (!reading) return { skipped: "not a camo screen" };
+): Promise<{ id: string; created: boolean } | { skipped: string }> {
+  const reading = parse(input);
+  if (!reading) return { skipped: SKIPPED[input.game] };
   const known = () =>
     asAccount(db, accountId, (tx) =>
       tx.reading.findUnique({
@@ -85,7 +139,7 @@ export async function recordReading(
           game: input.game,
           source: input.source,
           imageHash: input.imageHash,
-          subject: reading.weaponName,
+          subject: reading.subject,
           fields: reading.fields,
           notes: reading.notes,
           screen: input.screen,
@@ -103,11 +157,15 @@ export async function recordReading(
   }
 }
 
-/** Readings waiting for the player, newest first. */
-export const pendingReadings = (db: Db, accountId: string): Promise<PendingReading[]> =>
+/** One game's readings waiting for the player, newest first. */
+export const pendingReadings = (
+  db: Db,
+  accountId: string,
+  game: Game = "mw4",
+): Promise<PendingReading[]> =>
   asAccount(db, accountId, async (tx) => {
     const rows = await tx.reading.findMany({
-      where: { accountId, status: "PENDING" },
+      where: { accountId, game, status: "PENDING" },
       orderBy: { createdAt: "desc" },
       take: 20,
       select: {
@@ -121,6 +179,7 @@ export const pendingReadings = (db: Db, accountId: string): Promise<PendingReadi
     });
     return rows.map((r) => ({
       ...r,
+      game,
       capturedAt: r.capturedAt.toISOString(),
       fields: r.fields as ReadField[],
       notes: r.notes as string[],
@@ -148,21 +207,30 @@ export async function applyReading(
       },
     });
     if (!closed.count) return null;
-    const { fields } = await tx.reading.findUniqueOrThrow({
+    const { fields, game } = await tx.reading.findUniqueOrThrow({
       where: { id },
-      select: { fields: true },
+      select: { fields: true, game: true },
     });
     const all = fields as ReadField[];
     const changed: string[] = [];
     for (const i of new Set(picks)) {
       const f = all[i];
       if (!f) continue;
-      const ids =
-        f.mode !== undefined && f.count !== undefined
-          ? await setCount(tx, accountId, f.ref, f.mode, f.count, "ocr")
-          : f.done
-            ? await mark(tx, accountId, f.ref, true, "ocr")
-            : null;
+      let ids: string[] | null = null;
+      if (game === "gta6") {
+        const input =
+          f.count !== undefined
+            ? { ref: f.ref, count: f.count }
+            : f.done
+              ? { ref: f.ref, done: true }
+              : null;
+        const node = input && (await applyGta6(tx, accountId, input, "ocr"));
+        ids = node ? [node] : null;
+      } else if ("mode" in f && f.mode !== undefined && f.count !== undefined) {
+        ids = await setCount(tx, accountId, f.ref, f.mode, f.count, "ocr");
+      } else if (f.done) {
+        ids = await mark(tx, accountId, f.ref, true, "ocr");
+      }
       if (ids) changed.push(...ids);
     }
     return changed;

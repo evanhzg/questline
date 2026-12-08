@@ -26,7 +26,7 @@ import type { Counts } from "@/lib/camos";
 import type { PendingReading } from "@/lib/readings";
 import { openSocket } from "@/lib/socket";
 import { Mark, type MarkKind } from "./Mark";
-import { Readings } from "./Readings";
+import { describeCamo, Readings } from "./Readings";
 
 const MODE_LABEL: Record<Mode, string> = { mp: "Multiplayer", dmz: "DMZ", wz: "Warzone" };
 const STATE_LABEL = { done: "done", open: "open", locked: "locked" } as const;
@@ -345,7 +345,13 @@ export function CamoGrid({
 
   return (
     <>
-      <Readings initial={readings} socketToken={socketToken} done={done} counts={counts} />
+      <Readings
+        game="mw4"
+        initial={readings}
+        socketToken={socketToken}
+        describe={describeCamo(done, counts)}
+        intro="Read by the desktop agent."
+      />
       <dl className="stats">
         {[
           ["Gold", `${golds} / ${WEAPONS.length}`, "green"],

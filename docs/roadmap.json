@@ -191,8 +191,8 @@
           "kind": "step",
           "id": "2.4",
           "title": "Reading your screenshots",
-          "status": "planned",
-          "note": "Screens and official APIs only; never game memory"
+          "status": "done",
+          "note": "Read in your browser, only the text is sent; never game memory"
         },
         {
           "kind": "step",

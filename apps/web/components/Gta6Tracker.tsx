@@ -19,8 +19,11 @@ import {
   type LineProgress,
   type Trophy,
 } from "@questline/gta6";
+import type { PendingReading } from "@/lib/readings";
 import { openSocket } from "@/lib/socket";
 import { Mark } from "./Mark";
+import { Readings, type Describe } from "./Readings";
+import { ScreenshotReader } from "./ScreenshotReader";
 
 export type Gta6State = { counters: Record<string, number>; trophies: string[] };
 type Change = { ref: string } & ({ delta: number } | { count: number } | { done: boolean });
@@ -40,6 +43,34 @@ const amount = (line: Line, n: number) =>
   line.unit === "dollars" ? money(n) : n.toLocaleString("en-US");
 /** Points to one decimal, rounded down so a line never shows full before it is. */
 const points = (n: number) => String(Math.floor(n * 10 + 1e-9) / 10);
+
+const LINE_REF = ref.line("");
+const TROPHY_REF = ref.trophy("");
+const lineById = new Map(LINES.map((l) => [l.id, l]));
+
+/** What a field read from a screenshot would change, against the counters and trophies now. */
+const describeGta6 =
+  (counters: Record<string, number>, earned: Set<string>): Describe =>
+  (f) => {
+    const same = { changes: false, lower: false };
+    if (f.ref.startsWith(TROPHY_REF)) {
+      return earned.has(f.ref.slice(TROPHY_REF.length))
+        ? { text: "earned, already earned", ...same }
+        : { text: "earned", changes: true, lower: false };
+    }
+    const line = lineById.get(f.ref.slice(LINE_REF.length));
+    if (!line) return { text: "not in the pack", ...same };
+    const have = counters[line.id] ?? 0;
+    if (f.count !== undefined) {
+      const read = `${amount(line, f.count)} / ${amount(line, line.target)}`;
+      if (f.count === have) return { text: `${read}, as now`, ...same };
+      return { text: `${read}, now ${amount(line, have)}`, changes: true, lower: f.count < have };
+    }
+    const word = line.unit === "story" ? "finished" : "done";
+    return have >= line.target
+      ? { text: `${word}, already ${word}`, ...same }
+      : { text: word, changes: true, lower: false };
+  };
 
 const passes = (filter: Filter, done: boolean, started: boolean) =>
   filter === "all" ||
@@ -263,10 +294,13 @@ function TrophyRow({
 
 export function Gta6Tracker({
   initial,
+  readings,
   tab,
   socketToken,
 }: {
   initial: Gta6State;
+  /** Screenshots read and waiting for a decision. */
+  readings: PendingReading[];
   tab: "checklist" | "trophies";
   socketToken: string;
 }) {
@@ -388,6 +422,14 @@ export function Gta6Tracker({
 
   return (
     <>
+      <ScreenshotReader />
+      <Readings
+        game="gta6"
+        initial={readings}
+        socketToken={socketToken}
+        describe={describeGta6(state.counters, earned)}
+        intro="Read from your screenshots."
+      />
       <dl className="stats">
         <div className="stat">
           <dt>Completion</dt>

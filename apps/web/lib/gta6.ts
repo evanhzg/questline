@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { asAccount, type Db } from "@questline/db";
 import { LINES, maxCount, PACK_VERSION, ref, TROPHIES } from "@questline/gta6";
+import type { Tx } from "./camos";
 
 const inPack = { pack: { gameKey: "gta6", version: PACK_VERSION } };
 const LINE_REF = ref.line("");
@@ -51,17 +52,26 @@ export const gta6PackLoaded = async (db: Db) => (await db.node.count({ where: in
  * Applies one input. Returns the node id that changed, or null if there is no such line or trophy, or
  * a trophy was given a number.
  */
-export async function setGta6(db: Db, accountId: string, input: Gta6Input): Promise<string | null> {
+export const setGta6 = (db: Db, accountId: string, input: Gta6Input): Promise<string | null> =>
+  asAccount(db, accountId, (tx) => applyGta6(tx, accountId, input));
+
+/** setGta6 inside a transaction already open, such as a screen reading's; `source` is kept on the row. */
+export async function applyGta6(
+  tx: Tx,
+  accountId: string,
+  input: Gta6Input,
+  source: "manual" | "ocr" = "manual",
+): Promise<string | null> {
   const line = lines.get(input.ref);
   if (!line && !("done" in input && trophyRefs.has(input.ref))) return null;
-  return asAccount(db, accountId, async (tx) => {
+  {
     const node = await tx.node.findFirst({
       where: { ...inPack, packRef: input.ref },
       select: { id: true },
     });
     if (!node) return null;
     await tx.progress.createMany({
-      data: [{ accountId, nodeId: node.id, state: "open", source: "manual" }],
+      data: [{ accountId, nodeId: node.id, state: "open", source }],
       skipDuplicates: true,
     });
     const where = { accountId, nodeId: node.id };
@@ -70,7 +80,7 @@ export async function setGta6(db: Db, accountId: string, input: Gta6Input): Prom
       const done = "done" in input && input.done;
       await tx.progress.updateMany({
         where,
-        data: { state: done ? "done" : "open", source: "manual" },
+        data: { state: done ? "done" : "open", source },
       });
     } else if ("delta" in input) {
       const max = maxCount(line);
@@ -80,7 +90,7 @@ export async function setGta6(db: Db, accountId: string, input: Gta6Input): Prom
         UPDATE "Progress" AS p SET
           "counter" = n.value,
           "state" = CASE WHEN n.value >= ${line.target}::int THEN 'done' ELSE 'open' END,
-          "source" = 'manual',
+          "source" = ${source},
           "updatedAt" = (now() AT TIME ZONE 'UTC')
         FROM (
           SELECT "id", LEAST(${max}::int, GREATEST(0,
@@ -95,18 +105,18 @@ export async function setGta6(db: Db, accountId: string, input: Gta6Input): Prom
       const counter = Math.min(maxCount(line), input.count);
       await tx.progress.updateMany({
         where,
-        data: { counter, state: counter >= line.target ? "done" : "open", source: "manual" },
+        data: { counter, state: counter >= line.target ? "done" : "open", source },
       });
     } else if (input.done) {
       // The counter is kept, so undoing a mistaken tap gives back what was counted.
-      await tx.progress.updateMany({ where, data: { state: "done", source: "manual" } });
+      await tx.progress.updateMany({ where, data: { state: "done", source } });
     } else {
       await tx.progress.updateMany({
         where: { ...where, counter: { gte: line.target } },
         data: { counter: 0 },
       });
-      await tx.progress.updateMany({ where, data: { state: "open", source: "manual" } });
+      await tx.progress.updateMany({ where, data: { state: "open", source } });
     }
     return node.id;
-  });
+  }
 }

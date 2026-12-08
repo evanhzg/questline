@@ -646,6 +646,13 @@ Inputs are manual first, then screenshots and official APIs. Never game memory.
 - Sources: six post-launch checklist guides that agree on all 35 lines. Two of them leave out a total, and they disagree on the story's mission count (91 or 109), so the story line is simply "finish the story". The trophy list has one full source, and a second confirms the grade split and 5 trophies, so the trophies carry a lower confidence. Partial credit per line is assumed until the in-game figure confirms it.
 - **Platforms**: PS5 and Xbox Series X|S since 2026-11-19, with no PC version announced, so the desktop agent cannot capture the game. The owner plays on PS5: 2.4 reads PS5 screenshots shared from the PlayStation App on the phone, or copied to a USB drive.
 
+### Screenshot reading (built in task 2.4, 2026-12-08)
+
+- The owner's iPhone saves screenshots from the PlayStation App to Photos; Read screenshots on `/gta6` picks them (or files from a USB drive on the PC, or dropped ones). iPhone web apps cannot be a share target, so there is no Share to Questline.
+- Tesseract runs in the browser, served by Questline (no CDN); only the text and its positions are sent, and the server's parser (`packages/adapters/gta6/src/screen.ts`) decides what it means. Readings wait on `/gta6` for the player's ticks, as MW4's do on `/camos`.
+- It reads the 100% Completion list, the Progress and Stats pages, and the PS5 trophy list. Item-level pages (each vehicle or animal) give their counters only, until the pack has item lists.
+- No real screenshot of these menus existed when it was built: the one real photo (Progress / Stats, locked) and Tesseract's output of a drawn GTA-style page set the rules. Misread screens are fixed from "Copy what was read".
+
 ## Settings and customisation
 
 Added on 2026-12-08 as Phase 4. One place to change the experience without editing the server: appearance and start page, the games shown, time zone and formats, notifications, devices and tokens, and data export and delete. AI management covers providers and their sign-in status, the model and effort for each job, turning jobs off, budgets, limits and approvals, and the AI subscriptions with their limits and renewal dates. Settings are per account, and secrets are never shown back. Questline takes no payments.

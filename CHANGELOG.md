@@ -7,6 +7,18 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 2.4.0
+
+Reading your GTA 6 screenshots, task 2.4. The game is on PS5, so the screenshot is read in your browser (owner's choice) and only its text goes to Questline. The image never leaves your device.
+
+- **Read screenshots** on `/gta6`: pick them from Photos on the iPhone (owner's choice: save them there from the PlayStation App), pick them from a USB drive on the PC, or drop them on the box. Several at once work. Each file says what happened: read, already read, nothing found, or why it failed.
+- **What it reads** (owner's choice): the 100% Completion list, the Progress and Stats pages, the Vehicles, Weapons and Animals pages' counters, and the PS5 trophy list. A line is found by its name, and its value beside it or just under it: `12/50`, `12 of 50`, `$45,000 / $100,000`, a lone number, or Complete. A trophy counts as earned only when its card says Earned or gives a date, and a trophy's counter (Cunning Stunts, 120/250) feeds its line.
+- **Review**, as on `/camos`: readings wait under From your screen. Sure fields come ticked; unsure ones, and anything lower than what you have, wait for your tick. Nothing changes until you apply. A total that differs from the pack is kept for a check and noted (a Jason or Lucia tab may show one character's share), and the game's own overall figure is shown when the screen has it.
+- **No CDN**: Tesseract (tesseract.js 7) and its English model are served by Questline under `/ocr/…`, cached for good. The first time, the browser downloads about 7 MB.
+- **Checked on real OCR**: no real 100% Completion screenshot existed yet, so the parser was checked on Tesseract's own output of a GTA-style page drawn for the test (every line read) and of the one real Progress / Stats photo found online (locked, nothing read). Tesseract's default layout joined the page's two columns and dropped rows, so the reader uses sparse-text mode and cuts lines at wide gaps. "Copy what was read" on each file gives the text to send if a screen is misread.
+- Item lists (each vehicle or animal) are not tracked: the pack does not have them yet (2.1).
+- No database migration. The `Reading` table now also holds GTA 6 readings (`game` "gta6", `source` "upload").
+
 ## 2.3.0
 
 Manual input for GTA 6, task 2.3. You can now put your real progress in.
