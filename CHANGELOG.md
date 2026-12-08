@@ -15,8 +15,14 @@ Reading your GTA 6 screenshots, task 2.4. The game is on PS5, so the screenshot 
 - **What it reads** (owner's choice): the 100% Completion list, the Progress and Stats pages, the Vehicles, Weapons and Animals pages' counters, and the PS5 trophy list. A line is found by its name, and its value beside it or just under it: `12/50`, `12 of 50`, `$45,000 / $100,000`, a lone number, or Complete. A trophy counts as earned only when its card says Earned or gives a date, and a trophy's counter (Cunning Stunts, 120/250) feeds its line.
 - **Review**, as on `/camos`: readings wait under From your screen. Sure fields come ticked; unsure ones, and anything lower than what you have, wait for your tick. Nothing changes until you apply. A total that differs from the pack is kept for a check and noted (a Jason or Lucia tab may show one character's share), and the game's own overall figure is shown when the screen has it.
 - **No CDN**: Tesseract (tesseract.js 7) and its English model are served by Questline under `/ocr/…`, cached for good. The first time, the browser downloads about 7 MB.
-- **Checked on real OCR**: no real 100% Completion screenshot existed yet, so the parser was checked on Tesseract's own output of a GTA-style page drawn for the test (every line read) and of the one real Progress / Stats photo found online (locked, nothing read). Tesseract's default layout joined the page's two columns and dropped rows, so the reader uses sparse-text mode and cuts lines at wide gaps. "Copy what was read" on each file gives the text to send if a screen is misread.
-- Item lists (each vehicle or animal) are not tracked: the pack does not have them yet (2.1).
+- **Tuned on real screenshots** sent by the owner: the 100% Completion list (all 9 lines in view read, and the game's 60.6%), a small Jason & Lucia page (the story), an achievements list (all 7 earned trophies and "32 of 55"), two vehicle grids and a gang page (nothing, as they hold no checklist line). What they changed:
+  - The real list's names end in Completed, Fully Completed or Cleared ("Bank Jobs Fully Completed"), and the story is a share ("100.0 %").
+  - The game writes white and pale grey on pink and purple, so the reader takes each pixel's lowest colour channel rather than its brightness; small images are enlarged to 2560 pixels. This brought back the values the first try lost.
+  - The thin slash may vanish ("5" and "50") or read as a bar or a 1 ("0/17" for "0 / 7"); all three are handled, the last left for a check.
+  - Tesseract's default layout joined the page's two columns and dropped rows, so the reader uses sparse-text mode and cuts lines at wide gaps.
+- "Copy what was read" on each file gives the text to send if a screen is misread.
+- Item lists (each vehicle or animal) are not tracked: the vehicle grids show no found or missing mark to read, and the pack has no item lists yet (2.1). A gang's page counts one gang, so it is not read either.
+- English screens only: one sample was in French, which the parser does not read.
 - No database migration. The `Reading` table now also holds GTA 6 readings (`game` "gta6", `source` "upload").
 
 ## 2.3.0

@@ -650,8 +650,8 @@ Inputs are manual first, then screenshots and official APIs. Never game memory.
 
 - The owner's iPhone saves screenshots from the PlayStation App to Photos; Read screenshots on `/gta6` picks them (or files from a USB drive on the PC, or dropped ones). iPhone web apps cannot be a share target, so there is no Share to Questline.
 - Tesseract runs in the browser, served by Questline (no CDN); only the text and its positions are sent, and the server's parser (`packages/adapters/gta6/src/screen.ts`) decides what it means. Readings wait on `/gta6` for the player's ticks, as MW4's do on `/camos`.
-- It reads the 100% Completion list, the Progress and Stats pages, and the PS5 trophy list. Item-level pages (each vehicle or animal) give their counters only, until the pack has item lists.
-- No real screenshot of these menus existed when it was built: the one real photo (Progress / Stats, locked) and Tesseract's output of a drawn GTA-style page set the rules. Misread screens are fixed from "Copy what was read".
+- It reads the 100% Completion list, the Progress and Stats pages, and the trophy or achievements list. The real vehicle grids show no found or missing mark, and a gang's page counts one gang, so neither feeds a line; item-level tracking waits for item lists in the pack.
+- Tuned on the owner's real screenshots (2026-12-08), kept as test fixtures: the real names end in Completed or Cleared, the story is a share, and the text is white on pink, so the reader greys by each pixel's lowest channel. English screens only. Misread screens are fixed from "Copy what was read".
 
 ## Settings and customisation
 
