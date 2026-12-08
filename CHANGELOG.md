@@ -7,6 +7,17 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 2.1.0
+
+GTA 6 knowledge pack, task 2.1. Questline now knows what 100% means in GTA 6. Nothing shows on the site yet: the completion page is 2.2.
+
+- **New package** `@questline/gta6` (`packages/adapters/gta6`), loaded into the database on each deploy like the MW4 pack.
+- **The 100% checklist**: the game's own 35 lines in its 3 groups (Story and Tasks, Exploration and Activities, Discovery), each with its target, its total when known, and its weight. The weights add up to 100, and the story alone is 50. Read from six post-launch guides that agree on every line.
+- **The 55 trophies**, with grade, hidden or not, and chapter. The story trophies run in chapter order, A Long Road waits for 100%, and the Platinum waits for the other 54. A trophy that shares a counter with a line (Cunning Stunts: 250 stunts) points at it.
+- **The 100% figure**, overall and per group, from your counters. A half-done line is assumed to count in part; check this against the game.
+- Owner's choices: the checklist lines and trophies, not every single item (each flamingo, vehicle or animal); those can come in a later pack version. The game is on PS5 and Xbox only, so the desktop agent cannot capture it; you play on PS5, so screenshot reading (2.4) will take PS5 screenshots from your phone or a USB drive.
+- To check in game: the story's mission count (guides say 91 or 109), the Smash 'n' Grab and WAiNK totals, and the Chapter 2 trophy's name, which the trophy source masks.
+
 ## 1.5.1
 
 Plan change, on the owner's call. Nothing new is built.

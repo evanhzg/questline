@@ -636,7 +636,15 @@ This fits the existing phases: accounts and privacy in phase 0, friends' own AI 
 
 Added on 2026-12-08 as Phase 2. The goal is every completion the game has: the main story, missions per group and type, side activities, vehicles, animals, collectibles, properties and achievements. The list of categories and their items comes from sources checked when the pack is built (2.1), each with a confidence, as for MW4; the game's own screens are the authority.
 
-Inputs are manual first, then screenshots and official APIs. Never game memory. The game is expected to be on consoles only, so the desktop agent cannot capture it: check this in 2.1, and plan 2.4 around console or phone screenshots.
+Inputs are manual first, then screenshots and official APIs. Never game memory.
+
+### Knowledge pack `gta6-completion` (built in task 2.1, 2026-12-08)
+
+- **The 100% checklist**: the in-game list under Progress > Stats > 100% Completion, which opens once the story ends. 35 lines in 3 groups: Story and Tasks (12), Exploration and Activities (20), Discovery (3). Each line has its target, its total when known, and its weight; the weights add up to 100 (story 50, optional tasks 6, gang operations 3, nine lines at 2, the other 23 at 1). Most lines ask for part of a list, for example 100 of 125 Cocaine Flamingos.
+- **The 55 trophies** (1 Platinum, 2 Gold, 6 Silver, 46 Bronze), the same on Xbox as achievements. Story trophies run in chapter order, and A Long Road waits for 100%. A trophy that shares a line's counter (Cunning Stunts: 250 of the 397 stunts) points at that line, so one counter feeds both.
+- Itemised lists (each flamingo, the 277 vehicles, the 255 animals) are not in the pack: the owner's choice, so the pack holds what the guides agree on. A later pack version can add them.
+- Sources: six post-launch checklist guides that agree on all 35 lines. Two of them leave out a total, and they disagree on the story's mission count (91 or 109), so the story line is simply "finish the story". The trophy list has one full source, and a second confirms the grade split and 5 trophies, so the trophies carry a lower confidence. Partial credit per line is assumed until the in-game figure confirms it.
+- **Platforms**: PS5 and Xbox Series X|S since 2026-11-19, with no PC version announced, so the desktop agent cannot capture the game. The owner plays on PS5: 2.4 reads PS5 screenshots shared from the PlayStation App on the phone, or copied to a USB drive.
 
 ## Settings and customisation
 
