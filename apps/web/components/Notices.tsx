@@ -57,6 +57,7 @@ export function Notices() {
           <span>
             <b>{n.title}</b>
             <small>{n.body}</small>
+            {n.kind === "end" && <a href="/planner">Check in</a>}
           </span>
           <button
             className="quiet"

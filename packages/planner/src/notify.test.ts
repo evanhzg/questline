@@ -44,8 +44,26 @@ describe("dueNotices", () => {
       dueNotices([block()], at("18:58"), { ...DEFAULT_NOTIFY, leadMin: 0 }, "UTC", none),
     ).toEqual([]);
   });
-  it("skips blocks that are over, done, or have no task", () => {
-    expect(dueNotices([block()], at("20:05"), DEFAULT_NOTIFY, "UTC", none)).toEqual([]);
+  it("asks for the check-in once the block ends, for an hour, unless answered", () => {
+    const d = dueNotices(
+      [block({ checkIn: "How many longshots?" })],
+      at("20:05"),
+      DEFAULT_NOTIFY,
+      "UTC",
+      none,
+    );
+    expect(d.map((n) => [n.kind, n.title, n.body])).toEqual([
+      ["end", "How did Gold SMG go?", "How many longshots?"],
+    ]);
+    expect(dueNotices([block()], at("20:05"), DEFAULT_NOTIFY, "UTC", new Set(["b1|end"]))).toEqual(
+      [],
+    );
+    expect(
+      dueNotices([block({ checkedAt: at("20:02") })], at("20:05"), DEFAULT_NOTIFY, "UTC", none),
+    ).toEqual([]);
+    expect(dueNotices([block()], at("21:30"), DEFAULT_NOTIFY, "UTC", none)).toEqual([]);
+  });
+  it("skips blocks that are done or have no task", () => {
     expect(
       dueNotices([block({ status: "DONE" })], at("19:10"), DEFAULT_NOTIFY, "UTC", none),
     ).toEqual([]);

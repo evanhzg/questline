@@ -1,3 +1,4 @@
+import { CheckIns } from "@/components/CheckIns";
 import { PageHead } from "@/components/PageHead";
 import { Planner, type PlannerTab } from "@/components/Planner";
 import { Shell } from "@/components/Shell";
@@ -20,6 +21,7 @@ export default async function PlannerPage({
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="Your time, half-hour by half-hour" title="Weekly" accent="planner" />
+      <CheckIns socketToken={socketToken} tz={state.tz} />
       <Planner
         initial={state}
         tab={TABS.includes(tab as PlannerTab) ? (tab as PlannerTab) : "week"}

@@ -214,7 +214,7 @@ export async function packPlan(db: Db, accountId: string, now = new Date()): Pro
     );
     const kept = existing.filter((b) => !replaceable.includes(b));
     // Time spent: blocks done or under way, and a planned one that has started and not ended.
-    // A planned block that ended counts for nothing until check-ins (3.6) say how it went.
+    // A planned block that ended counts for nothing until its check-in (3.6) says how it went.
     const spent = new Map<string, number>();
     for (const b of kept) {
       const going = b.status === "PLANNED" && b.endsAt.getTime() > now.getTime();

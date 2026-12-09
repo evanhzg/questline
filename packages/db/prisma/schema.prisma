@@ -520,6 +520,10 @@ model Block {
   successCriterion String?
   checkIn          String?
   status           BlockStatus @default(PLANNED)
+  /// The check-in (3.6): when it was answered, the minutes really done, and a note.
+  checkedAt        DateTime?
+  doneMin          Int?
+  checkNote        String?
 }
 
 /// The secret link that publishes an account's plan as an ICS feed (3.2). Only a hash is kept.

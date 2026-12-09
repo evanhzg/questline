@@ -254,8 +254,8 @@
           "kind": "step",
           "id": "3.6",
           "title": "Check-ins",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "A notice and a card when a block ends: done, partly or skipped; the plan is made again from now"
         },
         {
           "kind": "step",
