@@ -19,6 +19,8 @@ import { claudeProvider } from "./claude";
 import { localExecutor, prepareWorkdir } from "./exec";
 import { JOBS } from "./jobs";
 import { GOAL_JOB, nightly, type NightlyDeps, type NightlyState } from "./nightly";
+import { notifyTick } from "./notify";
+import { prismaNotify } from "./notify-send";
 import { executorInfo, remoteExecutor } from "./remote";
 import { hasRunFor, ownerAccountId, prismaStore, queueRun } from "./store";
 import { tick, type WorkerDeps } from "./worker";
@@ -101,6 +103,7 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     log,
   };
   const nightlyState: NightlyState = { doneFor: null };
+  const notifyDeps = prismaNotify(db, accountId, env, log);
   let stopping = false;
   for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => (stopping = true));
   log(`runner started for account ${accountId}`);
@@ -110,6 +113,12 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await nightly(nightlyDeps, nightlyState, new Date());
     } catch (err) {
       log(`nightly re-plan failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      // Block notifications need no AI either.
+      await notifyTick(notifyDeps, new Date());
+    } catch (err) {
+      log(`notifications failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       const now = await refresh();

@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.5.0
+
+Notifications: each task block announces itself, with its goal.
+
+- **A heads-up and a start** (owner's choice: both, with a setting): the runner sends a heads-up 0, 5, 10 or 15 minutes before a block (default 5; 0 is start only) and a notice at its start that gives the goal. Each notice is sent once: its record, one per block and kind, is written before anything is sent. A notice is only sent while its block is not over, so a runner that was down all evening does not flood you. Work and breaks are not announced.
+- **Three channels** (owner's choice: all three): toasts on any open page (every 20 s while the page is visible, seen once across tabs), Web Push to the devices you subscribe on `/settings` (works with the tab closed; a dead subscription is dropped), and ntfy through a server and topic of your choice. One channel failing does not stop the others.
+- **Settings > Notifications** replaces the placeholder: heads-up, the three channels, Use this device / Stop here, and a **Test** button: Add test quests puts three random quests with goals on today's plan, starting just after the heads-up would fire, built from templates for your games (no model is called; marked as test data, `project: notification-test`). Remove them clears the quests, blocks and notices.
+- **Setup**: Web Push needs a VAPID key pair in `/etc/questline/questline.env` (`deploy/README.md`, Notifications); `deploy/set-env.sh` hides the private key. No keys, no push: toasts and ntfy still work.
+- New tables `PushSubscription` and `Notice`, and `Account.notify` (migration `0010_notifications`, with row-level security). `@questline/planner/notify` holds the settings and the rule for what is due; the runner's `notifyTick` runs in the worker loop beside the nightly pass.
+- Not yet run with real push keys or on a phone.
+
 ## 3.4.1
 
 Everything free by default, and controls for how the planner spreads your tasks. A design change in the area of the planner (3.1 to 3.4), no change to the plan.

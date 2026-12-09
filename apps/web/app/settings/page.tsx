@@ -1,6 +1,7 @@
 import { signedIn } from "@/lib/page";
 import { PageHead } from "@/components/PageHead";
 import { PreviewNote } from "@/components/Preview";
+import { NotifySettings } from "@/components/NotifySettings";
 import { Shell } from "@/components/Shell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -12,7 +13,6 @@ const GROUPS = [
     rows: [
       ["Start page", "Where Questline opens.", "Home"],
       ["Time and dates", "Time zone and format.", "24-hour"],
-      ["Notifications", "Block reminders and approvals.", "Off"],
     ],
   },
   {
@@ -59,6 +59,14 @@ export default async function Settings() {
           <button className="btn ghost">Sign out</button>
         </form>
       </div>
+      <section>
+        <div className="section-head">
+          <h2>
+            <em>Notifications</em>
+          </h2>
+        </div>
+        <NotifySettings />
+      </section>
       <PreviewNote phase="p4" />
       {GROUPS.map((g) => (
         <section key={g.title}>

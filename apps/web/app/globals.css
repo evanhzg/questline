@@ -1976,6 +1976,48 @@ kbd {
   cursor: default;
 }
 
+.setting .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.setting input {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* ---------- toasts (block notifications) ---------- */
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 72px;
+  z-index: 50;
+  display: grid;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+}
+.toast {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel, var(--bg));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+.toast small {
+  display: block;
+  color: var(--muted);
+}
+
 /* ---------- sign in ---------- */
 .gate {
   position: relative;

@@ -247,8 +247,8 @@
           "kind": "step",
           "id": "3.5",
           "title": "Notifications",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Heads-up and start notice per block; in-app, Web Push and ntfy; a Test button with random coherent quests"
         },
         {
           "kind": "step",
