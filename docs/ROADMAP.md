@@ -70,9 +70,9 @@ Weeks 7 to 8. Your day and week, built around your work and events. 7 of 7 steps
 
 ## P4 Settings and customisation
 
-Week 9. Make the site yours, and manage the AI from it. 0 of 5 steps done.
+Week 9. Make the site yours, and manage the AI from it. 1 of 5 steps done.
 
-- [ ] **4.1** Settings page: theme, start page, games shown, time zone and formats
+- [x] **4.1** Settings page: theme, start page, games shown, time zone and formats (v4.1.0) (Saved on your account: theme, start page, games shown, time zone, clock and date order)
 - [ ] **4.2** AI management: providers, sign-in status, model and effort per job, on and off
 - [ ] **4.3** AI usage: budget, limits and approvals
 - [ ] **4.4** Subscriptions: your AI plans, their limits and renewal dates

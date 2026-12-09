@@ -19,11 +19,11 @@ const PAGES: { href: string; label: string; icon: IconName; preview?: boolean }[
 /** A phone's bar holds four pages; the rest open from More. */
 const ON_BAR = 4;
 
-export function RailNav({ waiting }: { waiting: number }) {
+export function RailNav({ waiting, hidden = [] }: { waiting: number; hidden?: string[] }) {
   const path = usePathname();
   return (
     <nav className="rail-nav" aria-label="Pages">
-      {PAGES.map((p) => (
+      {PAGES.filter((p) => !hidden.includes(p.href)).map((p) => (
         <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined}>
           <Icon name={p.icon} />
           {p.label}
@@ -39,12 +39,13 @@ export function RailNav({ waiting }: { waiting: number }) {
   );
 }
 
-export function BottomNav() {
+export function BottomNav({ hidden = [] }: { hidden?: string[] }) {
   const path = usePathname();
-  const rest = PAGES.slice(ON_BAR);
+  const shown = PAGES.filter((p) => !hidden.includes(p.href));
+  const rest = shown.slice(ON_BAR);
   return (
     <nav className="bottom-nav" aria-label="Pages">
-      {PAGES.slice(0, ON_BAR).map((p) => (
+      {shown.slice(0, ON_BAR).map((p) => (
         <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined}>
           <Icon name={p.icon} />
           {p.label}

@@ -282,8 +282,8 @@
           "kind": "step",
           "id": "4.1",
           "title": "Settings page: theme, start page, games shown, time zone and formats",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Saved on your account: theme, start page, games shown, time zone, clock and date order"
         },
         {
           "kind": "step",

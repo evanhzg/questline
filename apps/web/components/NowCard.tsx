@@ -3,14 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { NowBlock, NowState } from "@questline/planner/now";
-import { hhmm, wallClock } from "@questline/planner/time";
 import { openSocket } from "@/lib/socket";
 import { CheckInCard } from "./CheckIns";
-
-const clock = (iso: string, tz: string) => {
-  const w = wallClock(new Date(iso), tz);
-  return hhmm(w.hour * 60 + w.minute);
-};
+import { useFormat } from "./Prefs";
 
 /** "42 min", "1 h 05", or "under a minute". */
 function left(ms: number): string {
@@ -36,6 +31,7 @@ export function NowCard({
   socketToken: string;
   big?: boolean;
 }) {
+  const { clock } = useFormat();
   const [state, setState] = useState(initial);
   const [now, setNow] = useState(() => new Date(initial.at).getTime());
   const [finishing, setFinishing] = useState(false);

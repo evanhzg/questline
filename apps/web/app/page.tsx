@@ -10,6 +10,7 @@ import { currentPhase, doneCount, roadmap, steps } from "@/lib/roadmap";
 import { asAccount } from "@questline/db";
 import { loadNow } from "@questline/planner/now";
 import { accountZone } from "@questline/planner/store";
+import { loadPrefs } from "@/lib/prefs";
 import { NowCard } from "@/components/NowCard";
 import { listTasks } from "@/lib/tasks";
 import { HomeProposals, Today } from "@/components/HomeLive";
@@ -42,7 +43,7 @@ export default async function Home({
   searchParams: Promise<{ module?: string }>;
 }) {
   const { accountId, socketToken } = await signedIn();
-  const [tasks, proposals, camoPack, camos, gta, nowState, zone] = await Promise.all([
+  const [tasks, proposals, camoPack, camos, gta, nowState, zone, { prefs }] = await Promise.all([
     listTasks(db(), accountId),
     pendingProposals(db(), accountId),
     packLoaded(db()),
@@ -50,7 +51,10 @@ export default async function Home({
     gta6State(db(), accountId),
     asAccount(db(), accountId, (tx) => loadNow(tx, accountId, new Date())),
     accountZone(db(), accountId),
+    loadPrefs(db(), accountId),
   ]);
+  const showMw4 = !prefs.hiddenGames.includes("mw4");
+  const showGta6 = !prefs.hiddenGames.includes("gta6");
   const gtaResult = completion(gta.counters);
   const gtaLines = gtaResult.lines.filter((l) => l.done).length;
   const trophies = earnedTrophies(gta.counters, gta.trophies).size;
@@ -97,7 +101,9 @@ export default async function Home({
       </PageHead>
       <NowCard initial={nowState} tz={zone.tz} socketToken={socketToken} />
       <nav className="tabs" aria-label="Modules">
-        {MODULES.map((m) => (
+        {MODULES.filter(
+          (m) => !((m.id === "mw4" && !showMw4) || (m.id === "gta6" && !showGta6)),
+        ).map((m) => (
           <Link
             key={m.id}
             href={m.id ? `/?module=${m.id}` : "/"}
@@ -148,34 +154,38 @@ export default async function Home({
         </h2>
         <Link href="/progress">Roadmap →</Link>
       </div>
-      <Link className="objective" href="/camos">
-        <div className="top">
-          <span>
-            <span className="eyebrow">COD MW4</span>
-            <h3>Camo grind</h3>
-          </span>
-          <span className="figure">
-            <b>{golds}</b>/ {WEAPONS.length} Gold
-          </span>
-        </div>
-        <Meter n={golds} of={WEAPONS.length} />
-        <p>
-          {camoPack
-            ? `${platinums} of ${GATES.harmonicBreak.count} Platinums toward Harmonic Break.`
-            : "The camo pack is not loaded on this server yet."}
-        </p>
-      </Link>
-      <div className="minor-objectives">
-        <Link href="/gta6">
-          <span className="eyebrow amber">
-            {gtaLines} / {LINES.length} lines
-          </span>
-          <h3>GTA 6 to 100%</h3>
-          <Meter n={gtaResult.percent} of={100} tone="amber" />
+      {showMw4 && (
+        <Link className="objective" href="/camos">
+          <div className="top">
+            <span>
+              <span className="eyebrow">COD MW4</span>
+              <h3>Camo grind</h3>
+            </span>
+            <span className="figure">
+              <b>{golds}</b>/ {WEAPONS.length} Gold
+            </span>
+          </div>
+          <Meter n={golds} of={WEAPONS.length} />
           <p>
-            {gtaResult.percent}% complete, {trophies} of {TROPHIES.length} trophies.
+            {camoPack
+              ? `${platinums} of ${GATES.harmonicBreak.count} Platinums toward Harmonic Break.`
+              : "The camo pack is not loaded on this server yet."}
           </p>
         </Link>
+      )}
+      <div className="minor-objectives">
+        {showGta6 && (
+          <Link href="/gta6">
+            <span className="eyebrow amber">
+              {gtaLines} / {LINES.length} lines
+            </span>
+            <h3>GTA 6 to 100%</h3>
+            <Meter n={gtaResult.percent} of={100} tone="amber" />
+            <p>
+              {gtaResult.percent}% complete, {trophies} of {TROPHIES.length} trophies.
+            </p>
+          </Link>
+        )}
         <Link href="/todo">
           <span className="eyebrow">
             {projectsDone} / {projects.length} quests

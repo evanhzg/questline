@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 4.1.0
+
+The settings page: how the site looks and where it opens, kept on your account.
+
+- **Kept on the account** (owner's choice), so your phone and PC agree: a `prefs` column on the account (migration 0012), read through `@questline/planner/prefs` (missing or bad fields fall back to the defaults, field by field). `GET` and `PUT /api/prefs` take only the fields they change. The theme is still cached in the browser so the first paint has no flash; the account's choice wins once the page loads, and the rail's toggle saves it too.
+- **Start page**: `/start` sends you to the page you chose. Signing in lands there, and so does the home-screen icon (`start_url` in the web manifest; an app added before 4.1.0 keeps its old address until you add it again). A game you hide cannot be the start page.
+- **Games shown**: COD MW4 and GTA 6 can be turned off. They leave the menu, the module tabs and the objectives on Home; their pages still open by address.
+- **Time zone**: set on `/settings` with the browser's zone one tap away (the planner reads the same field as before).
+- **Clock and dates** (owner's choices: 24-hour or 12-hour, and day, month or year first): the times in the planner's days and blocks, the Now card, check-ins, quest comments and history, proposals, readings and the test-quest notice follow it. Not changed: the painted grids' hour labels and the AI budget tooltip. Week start is not an option: the planner's week starts on Monday.
+- No other change to the planner; the page's other Preview rows (providers, jobs, budgets, devices, data) are tasks 4.2 to 4.5.
+
 ## 3.7.0
 
 The Now card: what you are doing, on any device.
