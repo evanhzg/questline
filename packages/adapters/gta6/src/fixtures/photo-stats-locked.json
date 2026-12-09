@@ -1,0 +1,15 @@
+{
+  "width": 1920,
+  "height": 978,
+  "lines": [
+    { "text": "PROGRESS | STATS", "x": 47, "y": 27, "w": 377, "h": 51 },
+    { "text": "ISIN JASON Luis | ©", "x": 162, "y": 98, "w": 654, "h": 84 },
+    { "text": "FINISH JASON AND LUCIA'S STORY", "x": 1282, "y": 270, "w": 638, "h": 59 },
+    { "text": "C5 Comin", "x": 39, "y": 166, "w": 570, "h": 244 },
+    { "text": "Jason & Lucia", "x": 70, "y": 396, "w": 381, "h": 50 },
+    { "text": "Earnings", "x": 72, "y": 521, "w": 232, "h": 59 },
+    { "text": "Spending", "x": 72, "y": 646, "w": 258, "h": 60 },
+    { "text": "Wanted & Heat", "x": 70, "y": 772, "w": 426, "h": 48 },
+    { "text": "Vehicle Theft &", "x": 70, "y": 896, "w": 434, "h": 47 }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "phases": [
     {
       "id": "p0",
@@ -191,15 +191,15 @@
           "kind": "step",
           "id": "2.4",
           "title": "Reading your screenshots",
-          "status": "planned",
-          "note": "Screens and official APIs only; never game memory"
+          "status": "done",
+          "note": "Read in your browser, only the text is sent; never game memory. Photos and French on standby"
         },
         {
           "kind": "step",
           "id": "2.5",
           "title": "What to do next: a route to 100%",
-          "status": "planned",
-          "note": "The AI's suggestions arrive as proposals"
+          "status": "standby",
+          "note": "On standby (your call): the Planner comes first"
         },
         {
           "kind": "line",
@@ -219,8 +219,8 @@
           "kind": "step",
           "id": "3.1",
           "title": "Availability and ICS import",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Painted weekly template, dates that replace it, read-only ICS calendars"
         },
         {
           "kind": "step",

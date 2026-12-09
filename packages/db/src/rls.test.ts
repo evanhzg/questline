@@ -11,7 +11,7 @@ describe.skipIf(!ready)("row-level security", () => {
   let app: Db;
   let admin: Db;
   const tag = `rls-${Date.now()}`;
-  const ids = { a: "", b: "", taskA: "", taskB: "", runB: "", planA: "" };
+  const ids = { a: "", b: "", taskA: "", taskB: "", runB: "", planA: "", feedB: "" };
 
   beforeAll(async () => {
     app = createDb(process.env.APP_DATABASE_URL);
@@ -44,11 +44,18 @@ describe.skipIf(!ready)("row-level security", () => {
     ids.planA = (
       await admin.dayPlan.create({ data: { accountId: ids.a, day: new Date("2026-12-07") } })
     ).id;
+    ids.feedB = (
+      await admin.calendarFeed.create({
+        data: { accountId: ids.b, name: "B", url: `https://example.com/${tag}.ics` },
+      })
+    ).id;
   });
 
   afterAll(async () => {
     const accountId = { in: [ids.a, ids.b] };
     await admin.dayPlan.deleteMany({ where: { accountId } });
+    await admin.fixedEvent.deleteMany({ where: { accountId } });
+    await admin.calendarFeed.deleteMany({ where: { accountId } });
     await admin.comment.deleteMany({ where: { accountId } });
     await admin.task.deleteMany({ where: { accountId } });
     await admin.aiRun.deleteMany({ where: { accountId } });
@@ -121,6 +128,13 @@ describe.skipIf(!ready)("row-level security", () => {
       asAccount(app, ids.a, (tx) =>
         tx.block.create({
           data: { dayPlanId: ids.planA, taskId: ids.taskB, startsAt: at, endsAt: at, kind: "play" },
+        }),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      asAccount(app, ids.a, (tx) =>
+        tx.fixedEvent.create({
+          data: { accountId: ids.a, feedId: ids.feedB, title: "x", startsAt: at, endsAt: at },
         }),
       ),
     ).rejects.toThrow(/row-level security/);

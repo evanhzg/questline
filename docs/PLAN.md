@@ -90,7 +90,7 @@ Core tables:
 
 | Table | Holds | Key fields |
 | --- | --- | --- |
-| account | You, and invited friends | steam\_id, faceit\_id, leetify\_id, activision\_name, mc\_uuid, ai\_mode, ai\_key (encrypted, optional), ics\_urls |
+| account | You, and invited friends | steam\_id, faceit\_id, leetify\_id, activision\_name, mc\_uuid, ai\_mode, ai\_key (encrypted, optional), time\_zone |
 | share | What a friend may see | owner, friend, scope: availability, a goal or one game's progress |
 | device | Desktop agent, mod, server plugin | token\_hash, kind, last\_seen |
 | knowledge\_pack | Versioned game data | game, version, content (weapons, camos, quests, recipes), sources, confidence |
@@ -104,7 +104,7 @@ Core tables:
 | ai\_run | The AI ledger | job, trigger, provider, model, effort, tokens, duration, outcome |
 | session | Play and work sessions | game or project, start, end, detected\_by, debrief |
 | metric\_snapshot | Evolution series | series, value, at |
-| availability\_rule, fixed\_event | Planner inputs | weekly window or ICS event, kind, hard or soft |
+| availability\_rule, availability\_day, calendar\_feed, fixed\_event | Planner inputs | weekly window (free or work), a date that replaces the week, an ICS feed and its events (all-day and free ones only show) |
 | day\_plan, block | Planner output | start, end, kind, goal, success criterion, status, check-in |
 
 Event pipeline:
@@ -645,6 +645,15 @@ Inputs are manual first, then screenshots and official APIs. Never game memory.
 - Itemised lists (each flamingo, the 277 vehicles, the 255 animals) are not in the pack: the owner's choice, so the pack holds what the guides agree on. A later pack version can add them.
 - Sources: six post-launch checklist guides that agree on all 35 lines. Two of them leave out a total, and they disagree on the story's mission count (91 or 109), so the story line is simply "finish the story". The trophy list has one full source, and a second confirms the grade split and 5 trophies, so the trophies carry a lower confidence. Partial credit per line is assumed until the in-game figure confirms it.
 - **Platforms**: PS5 and Xbox Series X|S since 2026-11-19, with no PC version announced, so the desktop agent cannot capture the game. The owner plays on PS5: 2.4 reads PS5 screenshots shared from the PlayStation App on the phone, or copied to a USB drive.
+
+### Screenshot reading (built in task 2.4, 2026-12-08)
+
+- The owner's iPhone saves screenshots from the PlayStation App to Photos; Read screenshots on `/gta6` picks them (or files from a USB drive on the PC, or dropped ones). iPhone web apps cannot be a share target, so there is no Share to Questline.
+- Tesseract runs in the browser, served by Questline (no CDN); only the text and its positions are sent, and the server's parser (`packages/adapters/gta6/src/screen.ts`) decides what it means. Readings wait on `/gta6` for the player's ticks, as MW4's do on `/camos`.
+- It reads the 100% Completion list, the Progress and Stats pages, and the trophy or achievements list. The real vehicle grids show no found or missing mark, and a gang's page counts one gang, so neither feeds a line; item-level tracking waits for item lists in the pack.
+- Tuned on the owner's real screenshots (2026-12-08), kept as test fixtures: the real names end in Completed or Cleared, the story is a share, and the text is white on pink, so the reader greys by each pixel's lowest channel. Misread screens are fixed from "Copy what was read".
+- Phone photos of the TV (2.4.2): the owner plays on a PS5 that is not theirs, so photos are the main input for them. The reader cuts the photo to the bright screen and keeps thin bright strokes (`apps/web/lib/prepare-screen.ts`); names read well, small values less so.
+- Languages: English, and French for the page, the story, the overall figure and trophy marks. The other lines' French names wait for the owner's Progression à 100 % page, locked until the story is done; guessed names were not added.
 
 ## Settings and customisation
 

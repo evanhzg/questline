@@ -7,6 +7,54 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.1.0
+
+Availability and ICS import, task 3.1: the planner's inputs. `/planner` now shows your real week instead of example data. The half-hour blocks come with the slot packer (3.3).
+
+- **Week**: each day with its windows, its calendar events, and the free time they leave, as a 24-hour strip and a list. Previous and next weeks, and totals for free time, time taken by events, and work.
+- **Template** (owner's choice: paint a grid): seven days of half-hour cells. Pick Free time or Work, then press and drag; a drag that starts on a painted cell erases. Copy Monday to Tuesday–Friday, Clear all, Undo changes, and Save template. On a phone, scroll from the times column; arrows and Space work from the keyboard.
+- **Two kinds** (owner's choice): free time, which the planner fills, and work hours, which are hard and never moved. Sleep, meals and breaks come with the packer (3.3).
+- **A date that differs** (owner's choice: it replaces the day): Change this day paints that date's own windows, or Busy all day, with an optional note. Back to template undoes it. Changed days are tagged.
+- **Calendars**: add an ICS link (https, http or webcal; Google, Outlook and Apple guides on the page). The link is read before it is kept, and never shown back whole. Events are read from a week back to eight weeks ahead, again when you open the planner if over an hour old, or with Read now. A failed read keeps the events it had and says why. Up to 10 calendars.
+- **What blocks time** (owner's choice): timed events take their time out of free windows. All-day events, and events the calendar marks free, only show.
+- **Repeats and zones**: repeating events with excluded and moved dates, cancelled events dropped, IANA zones, Outlook's Windows zone names, and the feed's own zone definitions. Times are read in your time zone, taken from your browser on first open.
+- **Safe fetching**: the server reads a link only if every address it resolves to is public, and connects to the address it checked, on every redirect; 15 s and 5 MB at most.
+- New package `@questline/planner`: time zones, the template and its exceptions, ICS reading and fetching, shared with the planner jobs to come.
+- Database migration `0007_planner_inputs`: the account's time zone, `AvailabilityDay`, `CalendarFeed`, and feed fields on `FixedEvent`, all under row-level security; an event can point only at a feed of its own account. `Account.icsUrls`, never used, is dropped. Deploy runs it.
+
+## 2.4.2
+
+Phone photos of the TV, and the French game. The owner reads GTA 6 on a PS5 that is not theirs, so they cannot take screenshots: they photograph the TV with the iPhone. And their game is in French (friends may play in English).
+
+- **Photos of the TV**: the reader finds the bright screen in the dark room and cuts the photo to it, then keeps only thin bright strokes, the text (a white top-hat: glare, the scrollbar and the washed-out pink go), scaled by the brightest text nearby so faint and bright rows come out alike. On the owner's six photos, recognized words went from almost none to 55 of 81, mostly names; small values are read less often, as the photo blurs them. Screenshots, where no TV is found, are prepared exactly as in 2.4.1 and read the same.
+- **Tip on `/gta6`**: fill the frame with the screen, hold it straight, avoid glare. An iPhone HEIC photo dropped on a PC now says to pick it from Photos on the iPhone or save it as JPEG, instead of a decoding error.
+- **French**: accents are ignored when matching; the page "Progression / Statistiques", the story ("Progression dans l'histoire") and the overall figure ("Progression à 100 %") are read; trophy lists titled Trophées or Succès, cards marked Obtenu or Débloqué, French dates ("26 nov. 2026"), and Terminé for done.
+- **Not yet in French**: the other 34 lines' names. The owner's 100% list is locked until the story is done, and the French guides could not be read; a guessed name would only miss, so none were added. Trophy names on a French PS5 are French too, so earned trophies there are noted as not in the pack, for a check.
+- A share whose point was lost ("188%" for "18.8 %", the game always writes one decimal) is put back and left for a check.
+
+## 2.4.1
+
+Screenshot reading tuned on real GTA 6 screenshots sent by the owner. 2.4.0 had only seen a drawn page and one photo, and lost most values on a real one.
+
+- **Checked on six real screenshots**, kept as test fixtures: the 100% Completion list (all 9 lines in view read and sure, and the game's 60.6%), a small Jason & Lucia page (the story), an achievements list (all 7 earned trophies and "32 of 55"), two vehicle grids and a gang page (nothing, as they hold no checklist line; "1 / 24" on a grid is the cursor).
+- **Reading the image**: the game writes white and pale grey on pink and purple, so the reader takes each pixel's lowest colour channel rather than its brightness, and enlarges small images to 2560 pixels. This brought back the values the first try lost.
+- **Real names**: the list's names end in Completed, Fully Completed or Cleared ("Bank Jobs Fully Completed"), and the story is a share ("100.0 %"); both are read now.
+- **Thin slashes**: a slash that vanishes ("5" and "50"), reads as a bar, or reads as a 1 ("0/17" for "0 / 7") is handled, the last left for a check. Amounts written "189 916 $" are read.
+- **Trophies**: the card reaches the Unlocked line, which sits about five name heights below the name. The list's total is shown, and an earned trophy whose name is not in the pack is noted.
+- English screens only: one sample was in French, which the parser does not read.
+
+## 2.4.0
+
+Reading your GTA 6 screenshots, task 2.4. The game is on PS5, so the screenshot is read in your browser (owner's choice) and only its text goes to Questline. The image never leaves your device.
+
+- **Read screenshots** on `/gta6`: pick them from Photos on the iPhone (owner's choice: save them there from the PlayStation App), pick them from a USB drive on the PC, or drop them on the box. Several at once work. Each file says what happened: read, already read, nothing found, or why it failed.
+- **What it reads** (owner's choice): the 100% Completion list, the Progress and Stats pages, the Vehicles, Weapons and Animals pages' counters, and the PS5 trophy list. A line is found by its name, and its value beside it or just under it: `12/50`, `12 of 50`, `$45,000 / $100,000`, a lone number, or Complete. A trophy counts as earned only when its card says Earned or gives a date, and a trophy's counter (Cunning Stunts, 120/250) feeds its line.
+- **Review**, as on `/camos`: readings wait under From your screen. Sure fields come ticked; unsure ones, and anything lower than what you have, wait for your tick. Nothing changes until you apply. A total that differs from the pack is kept for a check and noted (a Jason or Lucia tab may show one character's share), and the game's own overall figure is shown when the screen has it.
+- **No CDN**: Tesseract (tesseract.js 7) and its English model are served by Questline under `/ocr/…`, cached for good. The first time, the browser downloads about 7 MB.
+- **Checked on real OCR**: no real 100% Completion screenshot existed yet, so the parser was checked on Tesseract's own output of a GTA-style page drawn for the test (every line read) and of the one real Progress / Stats photo found online (locked, nothing read). Tesseract's default layout joined the page's two columns and dropped rows, so the reader uses sparse-text mode and cuts lines at wide gaps. "Copy what was read" on each file gives the text to send if a screen is misread.
+- Item lists (each vehicle or animal) are not tracked: the pack does not have them yet (2.1).
+- No database migration. The `Reading` table now also holds GTA 6 readings (`game` "gta6", `source` "upload").
+
 ## 2.3.0
 
 Manual input for GTA 6, task 2.3. You can now put your real progress in.

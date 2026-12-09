@@ -8,6 +8,11 @@ export interface ServerToClientEvents {
   "progress.changed": (p: { nodeId: string }) => void;
   "reading.changed": (p: { readingId: string }) => void;
   "plan.changed": (p: { day: string }) => void;
+  /** The weekly template, a date's exception, the time zone or a calendar feed changed. */
+  "availability.changed": (p: {
+    what: "template" | "day" | "zone" | "calendars";
+    day?: string;
+  }) => void;
   "proposal.changed": (p: { proposalId: string }) => void;
   "ai.budget": (p: { fiveHourPct: number; weekPct: number; mode: AiBudgetMode }) => void;
 }

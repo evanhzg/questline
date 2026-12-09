@@ -77,8 +77,9 @@ model Account {
   mcUuid         String?
   aiMode         AiMode   @default(RULES_ONLY)
   aiKeyEncrypted String?
-  icsUrls        String[] @default([])
-  isOwner        Boolean  @default(false)
+  /// IANA time zone the planner reads windows in, for example "Europe/Paris". Null: the server's.
+  timezone       String?
+  isOwner       Boolean  @default(false)
   createdAt      DateTime @default(now())
 
   devices       Device[]
@@ -92,6 +93,8 @@ model Account {
   playSessions  PlaySession[]
   metrics       MetricSnapshot[]
   availability  AvailabilityRule[]
+  availDays     AvailabilityDay[]
+  calendars     CalendarFeed[]
   fixedEvents   FixedEvent[]
   dayPlans      DayPlan[]
   usageReadings UsageReading[]
@@ -240,10 +243,10 @@ model Reading {
   account    Account       @relation(fields: [accountId], references: [id])
   deviceId   String?
   device     Device?       @relation(fields: [deviceId], references: [id])
-  game       String // "mw4"
-  source     String // "hotkey" or "steam"
+  game       String // "mw4" or "gta6"
+  source     String // "hotkey" or "steam" (desktop agent), "upload" (read in the browser)
   imageHash  String // SHA-256 of the screenshot: one screen is read once
-  subject    String // what the screen is about, for MW4 a weapon id
+  subject    String // what the screen is about: for MW4 the weapon, for GTA 6 the page
   fields     Json // ReadField[] from the game adapter
   notes      Json          @default("[]")
   screen     Json // the OCR text and positions, to check a reading against
@@ -414,27 +417,68 @@ model MetricSnapshot {
   @@index([accountId, series, at])
 }
 
+/// The weekly template: windows in the account's time zone, painted half-hour by half-hour.
 model AvailabilityRule {
   id        String  @id @default(cuid())
   accountId String
   account   Account @relation(fields: [accountId], references: [id])
-  weekday   Int // 0 to 6
-  startMin  Int // minutes from midnight
-  endMin    Int
-  kind      String // "play" | "work" | "free"
+  weekday   Int // 0 Monday to 6 Sunday
+  startMin  Int // minutes from midnight, a multiple of 30
+  endMin    Int // up to 1440
+  kind      String // "free" (the packer fills it) | "work" (hard, never moved)
+
+  @@index([accountId])
 }
 
-model FixedEvent {
+/// One date that differs from the template: its windows replace the template's for that date.
+/// No windows: busy all day.
+model AvailabilityDay {
   id        String   @id @default(cuid())
   accountId String
   account   Account  @relation(fields: [accountId], references: [id])
+  day       DateTime @db.Date
+  windows   Json     @default("[]") // [{ startMin, endMin, kind }]
+  note      String?
+  updatedAt DateTime @updatedAt
+
+  @@unique([accountId, day])
+}
+
+/// An ICS feed the account subscribes to, read-only. The link is a secret and is never shown back whole.
+model CalendarFeed {
+  id            String    @id @default(cuid())
+  accountId     String
+  account       Account   @relation(fields: [accountId], references: [id])
+  name          String
+  url           String
+  lastFetchedAt DateTime?
+  lastError     String?
+  eventCount    Int       @default(0)
+  createdAt     DateTime  @default(now())
+
+  events FixedEvent[]
+
+  @@unique([accountId, url])
+}
+
+/// A calendar event: one occurrence of an ICS event, replaced on each refresh of its feed.
+/// All-day events keep their dates at UTC midnight (endsAt exclusive) and block nothing.
+model FixedEvent {
+  id        String        @id @default(cuid())
+  accountId String
+  account   Account       @relation(fields: [accountId], references: [id])
+  feedId    String?
+  feed      CalendarFeed? @relation(fields: [feedId], references: [id], onDelete: Cascade)
   title     String
   startsAt  DateTime
   endsAt    DateTime
-  hard      Boolean  @default(true)
-  icsUid    String?
+  allDay    Boolean       @default(false)
+  busy      Boolean       @default(true) // false: the calendar marks it free (TRANSP:TRANSPARENT)
+  hard      Boolean       @default(true)
+  icsUid    String? // the event's UID, and for a repeat the occurrence it stands for
 
-  @@unique([accountId, icsUid])
+  @@unique([feedId, icsUid])
+  @@index([accountId, startsAt])
 }
 
 model DayPlan {
