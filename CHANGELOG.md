@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 4.2.0
+
+AI management on `/settings`: which AI runs, whether it is signed in, and how each job runs.
+
+- **Kept on the account** like 4.1's preferences: an `ai` column for your choices and an `aiStatus` column the runner writes (migration 0013), both read through `@questline/ai` (missing or bad fields fall back to the defaults). `GET` and `PUT /api/ai/settings` take only what they change; a job set to `null` goes back to the plan's table.
+- **Providers**: Claude and Gemini each on or off. A provider turned off is never used: with Claude off its jobs go to Gemini (still asking first where the job asks, and heavy jobs still at night), with Gemini off the runner uses Claude's table, and with both off every job is skipped and the planner packs the day without AI goals.
+- **Sign-in status**, from what the runner last saw, with no extra AI run: signed in after a run that worked, signed out after a run that failed on its sign-in (Claude Code's "Not logged in · Please run /login" and the like are now told apart from limits and other failures), not set up when the executor finds no `agy`, and unknown before any run. The page also says whether the runner is running (it writes every few minutes), whether the AI executor answers, which AI goes first, and until when Gemini is set aside after a failure. Only the shortened error is kept, never a token.
+- **Jobs**: model (Haiku, Sonnet or Opus 5.5; never Fable) and effort (low to xhigh; never max), or off, for each job the runner can run today: the connection test and the nightly goals. The others appear as their tasks build them. A choice changes the normal route; lean and paused modes keep the plan's table but never run heavier than your choice. Opus jobs still ask first until they are measured. A job turned off is skipped with the note "turned off in settings". The ledger's planned route shows your choice.
+- `runner.sh status` prints the settings. Not changed: the provider order still comes from `RUNNER_PREFER` on the server (Gemini first unless it says `claude`); budgets, limits and approvals are 4.3.
+
 ## 4.1.0
 
 The settings page: how the site looks and where it opens, kept on your account.

@@ -45,7 +45,10 @@ export interface ProviderResult {
   limits: RateLimits | null;
   rateLimited: boolean;
   error: string | null;
-  /** Why a Gemini run failed: not signed in, out of quota, or anything else. Null for Claude. */
+  /**
+   * Why a run failed: not signed in, out of quota, or anything else. Null when it did not fail, or was
+   * stopped. The worker sets Gemini aside on any; for Claude it only feeds the sign-in status (4.2).
+   */
   failure: "auth" | "quota" | "other" | null;
 }
 

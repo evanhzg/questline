@@ -15,6 +15,14 @@ import {
 
 const PINNED = new Set<string>(Object.values(MODELS));
 
+/**
+ * Claude Code's words when the plan's sign-in is missing or expired ("Not logged in · Please run
+ * /login", "Invalid API key", "OAuth token has expired", an authentication_error). The settings page
+ * shows Claude as signed out after one (4.2).
+ */
+export const CLAUDE_AUTH =
+  /not logged in|run \/login|invalid api key|oauth token|authentication_error|unauthori[sz]ed/i;
+
 export function claudeArgs(req: ProviderRequest): string[] {
   if (!req.model || !PINNED.has(req.model)) throw new Error(`model ${req.model} is not pinned`);
   const args = [
@@ -152,6 +160,9 @@ export class ClaudeStream {
     } else if (!this.sawResult) {
       r.ok = false;
       r.error = `claude exited with code ${run.code}${run.stderr ? `: ${run.stderr.slice(0, 1000)}` : ""}`;
+    }
+    if (!r.ok && !run.stopped) {
+      r.failure = r.error && CLAUDE_AUTH.test(r.error) ? "auth" : r.rateLimited ? "quota" : "other";
     }
     return r;
   }

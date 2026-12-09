@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
 import { loadPrefs } from "@/lib/prefs";
+import { loadAi } from "@/lib/ai";
+import { AiSettings } from "@/components/AiSettings";
 import { PageHead } from "@/components/PageHead";
 import { PreviewNote } from "@/components/Preview";
 import { NotifySettings } from "@/components/NotifySettings";
@@ -12,12 +14,8 @@ export const dynamic = "force-dynamic";
 
 const GROUPS = [
   {
-    title: "AI",
-    rows: [
-      ["Providers", "Sign-in status of each AI.", "Check"],
-      ["Jobs", "Model and effort for each job, or off.", "Manage"],
-      ["Budgets", "Limits and what needs your approval.", "Manage"],
-    ],
+    title: "AI usage",
+    rows: [["Budgets", "Limits and what needs your approval.", "Manage"]],
   },
   {
     title: "Account",
@@ -30,7 +28,7 @@ const GROUPS = [
 
 export default async function Settings() {
   const { accountId, socketToken } = await signedIn();
-  const view = await loadPrefs(db(), accountId);
+  const [view, ai] = await Promise.all([loadPrefs(db(), accountId), loadAi(db(), accountId)]);
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="Per account" title="Your" accent="settings" />
@@ -64,6 +62,14 @@ export default async function Settings() {
           </h2>
         </div>
         <NotifySettings />
+      </section>
+      <section>
+        <div className="section-head">
+          <h2>
+            <em>AI</em>
+          </h2>
+        </div>
+        <AiSettings initial={ai} />
       </section>
       <PreviewNote phase="p4" />
       {GROUPS.map((g) => (

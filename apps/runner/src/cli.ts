@@ -11,7 +11,7 @@
  */
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { ROUTES, pace } from "@questline/ai";
+import { ROUTES, STATUS_HEARTBEAT_MS, pace } from "@questline/ai";
 import { asAccount, createDb, type Db } from "@questline/db";
 import { accountZone, packPlan } from "@questline/planner/store";
 import { agyProvider } from "./agy";
@@ -72,11 +72,39 @@ async function deps(db: Db, accountId: string) {
   return { d, refresh: async () => null, where: "this process (RUNNER_EXECUTOR is not set)" };
 }
 
+/**
+ * Tells the settings page (4.2) what the runner sees: whether the executor answers, whether agy is set
+ * up, and which provider goes first. Written when it changes, and every few minutes as a sign of life.
+ */
+function statusReporter(d: WorkerDeps) {
+  let last = "";
+  let at = 0;
+  return async (down: string | null) => {
+    const look = {
+      executor: { reachable: !down, error: down },
+      order: d.preferGemini ? ("gemini-first" as const) : ("claude-first" as const),
+      // With the executor down, what it last said about agy still stands.
+      ...(!down && { gemini: { installed: d.geminiAvailable } }),
+    };
+    const key = JSON.stringify(look);
+    if (key === last && Date.now() - at < STATUS_HEARTBEAT_MS) return;
+    try {
+      await d.store.recordStatus({ ...look, seenAt: new Date().toISOString() });
+      last = key;
+      at = Date.now();
+    } catch (err) {
+      log(`could not save the AI status: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+}
+
 async function worker(db: Db, accountId: string, loop: boolean) {
   const { d, refresh, where } = await deps(db, accountId);
+  const report = statusReporter(d);
   log(`AI runs in ${where}`);
   if (!d.mcp) log("RUNNER_MCP_TOKEN is not set: jobs that read Questline will fail");
   let down = await refresh();
+  await report(down);
   if (down) log(`${down}; jobs wait until it answers`);
   else if (!d.geminiAvailable)
     log("agy is not set up: Claude only; Gemini routes fall back to rules");
@@ -124,6 +152,7 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       const now = await refresh();
       if (now !== down) log(now ? `${now}; jobs wait until it answers` : "AI executor is back");
       down = now;
+      await report(down);
       // Right after a run, look again at once: more may be due.
       if (!down && (await tick(d)) === "ran") continue;
     } catch (err) {
@@ -188,6 +217,16 @@ async function status(db: Db, accountId: string) {
   console.log(
     `Mode ${p.mode} (${p.reason}). Week ${num(p.weekPct)} used, ${num(p.passedPct)} passed, resets ${fmt(p.weekResetsAt)}. ` +
       `5-hour ${num(p.fiveHourPct)}. Last reading ${fmt(p.readAt)}${p.stale ? " (stale)" : ""}.`,
+  );
+  const ai = await store.aiSettings();
+  const jobs = Object.entries(ai.jobs).map(
+    ([job, s]) =>
+      `${job} ${s.off ? "off" : [s.model ?? "plan's model", s.effort ?? "plan's effort"].join(" ")}`,
+  );
+  console.log(
+    `Settings: Claude ${ai.providers.claude ? "on" : "off"}, Gemini ${ai.providers.gemini ? "on" : "off"}` +
+      (jobs.length ? `; ${jobs.join(", ")}` : "; every job as the plan's table") +
+      ".",
   );
   const [open, recent] = await asAccount(db, accountId, (tx) =>
     Promise.all([

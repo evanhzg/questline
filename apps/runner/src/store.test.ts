@@ -132,4 +132,31 @@ describe.skipIf(!process.env.DATABASE_URL)("runner store against Postgres", () =
     // Another account's runs are not seen.
     expect(await hasRunFor(db, ids.other, "nightly_plan", "2026-12-10")).toBe(false);
   });
+
+  it("reads the owner's AI settings and keeps the status on their account only (4.2)", async () => {
+    await admin.account.update({
+      where: { id: ids.owner },
+      data: { ai: { providers: { gemini: false }, jobs: { nightly_plan: { model: "opus" } } } },
+    });
+    const store = prismaStore(db, ids.owner);
+    expect(await store.aiSettings()).toEqual({
+      providers: { claude: true, gemini: false },
+      jobs: { nightly_plan: { off: false, model: "opus", effort: null } },
+    });
+    const id = await queueRun(db, ids.owner, "nightly_plan", { day: "2026-12-12" }, "schedule");
+    expect((await admin.aiRun.findUniqueOrThrow({ where: { id } })).model).toBe("claude-opus-5-5");
+
+    await store.recordStatus({ order: "gemini-first", gemini: { installed: true } });
+    await store.recordStatus({ claude: { signedIn: true } });
+    const [mine, theirs] = await Promise.all([
+      admin.account.findUniqueOrThrow({ where: { id: ids.owner } }),
+      admin.account.findUniqueOrThrow({ where: { id: ids.other } }),
+    ]);
+    expect(mine.aiStatus).toMatchObject({
+      order: "gemini-first",
+      gemini: { installed: true },
+      claude: { signedIn: true },
+    });
+    expect(theirs.aiStatus).toEqual({});
+  });
 });

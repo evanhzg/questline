@@ -2,7 +2,18 @@
  * The queue and the ledger are one table: an AiRun row is queued, then claimed, then finished.
  * Every query runs as the owner's account, so row-level security keeps the runner to the owner's runs.
  */
-import { priorityOf, ROUTES, shareOf, type UsageSnapshot } from "@questline/ai";
+import {
+  applyJobSetting,
+  mergeAiStatus,
+  priorityOf,
+  readAiSettings,
+  readAiStatus,
+  ROUTES,
+  shareOf,
+  type AiSettings,
+  type AiStatusPatch,
+  type UsageSnapshot,
+} from "@questline/ai";
 import { asAccount, scoped, type AiOutcome, type Db, type Prisma } from "@questline/db";
 import type { RateLimits } from "./provider";
 
@@ -57,6 +68,10 @@ export interface Store {
   estimatePct(job: string): Promise<number | null>;
   /** Marks runs left RUNNING by a stopped runner as failed. */
   failInterrupted(before: Date): Promise<number>;
+  /** The owner's AI settings from /settings (4.2). */
+  aiSettings(): Promise<AiSettings>;
+  /** Writes what the runner saw of the providers over the stored status (4.2). */
+  recordStatus(patch: AiStatusPatch): Promise<void>;
 }
 
 /** Measurements needed before a job's estimate counts. */
@@ -193,6 +208,29 @@ export function prismaStore(db: Db, accountId: string): Store {
       );
       return count;
     },
+
+    aiSettings: async () =>
+      readAiSettings(
+        (
+          await as((tx) =>
+            tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { ai: true } }),
+          )
+        ).ai,
+      ),
+
+    recordStatus: async (patch) => {
+      await as(async (tx) => {
+        const a = await tx.account.findUniqueOrThrow({
+          where: { id: accountId },
+          select: { aiStatus: true },
+        });
+        const next = mergeAiStatus(readAiStatus(a.aiStatus), patch);
+        await tx.account.update({
+          where: { id: accountId },
+          data: { aiStatus: next as unknown as Prisma.InputJsonValue },
+        });
+      });
+    },
   };
 }
 
@@ -204,11 +242,17 @@ export async function queueRun(
   input: Prisma.InputJsonValue,
   trigger: "user" | "schedule",
 ): Promise<string> {
-  const route = ROUTES[job];
-  if (!route) throw new Error(`no route for job "${job}"`);
-  const planned = route.normal;
-  const run = await asAccount(db, accountId, (tx) =>
-    tx.aiRun.create({
+  const table = ROUTES[job];
+  if (!table) throw new Error(`no route for job "${job}"`);
+  const run = await asAccount(db, accountId, async (tx) => {
+    // The planned route shows the owner's model and effort for the job (4.2), if any.
+    const a = await tx.account.findUniqueOrThrow({
+      where: { id: accountId },
+      select: { ai: true },
+    });
+    const route = applyJobSetting(table, readAiSettings(a.ai).jobs[job]);
+    const planned = route.normal;
+    return tx.aiRun.create({
       data: {
         accountId,
         job,
@@ -224,8 +268,8 @@ export async function queueRun(
         outcome: "QUEUED",
       },
       select: { id: true },
-    }),
-  );
+    });
+  });
   return run.id;
 }
 
