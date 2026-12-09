@@ -11,10 +11,25 @@ export const taskFields = z.object({
   estimateMin: z.number().int().min(0).max(100000).nullable(),
   priority: z.number().int().min(-100).max(100),
   dueAt: z.iso.datetime().nullable(),
+  /** Pins for the planner (3.4.1): the weekdays it may go on (0 Monday; empty: any), and the hours. */
+  planWeekdays: z
+    .array(z.number().int().min(0).max(6))
+    .max(7)
+    .refine((d) => new Set(d).size === d.length, "a weekday is given twice"),
+  planFromMin: z.number().int().min(0).max(1410).multipleOf(30).nullable(),
+  planToMin: z.number().int().min(30).max(1440).multipleOf(30).nullable(),
 });
 
-export const createTaskInput = taskFields.partial().required({ title: true }).strict();
-export const updateTaskInput = taskFields.partial().strict();
+const pinsInOrder = (t: { planFromMin?: number | null; planToMin?: number | null }) =>
+  t.planFromMin == null || t.planToMin == null || t.planFromMin < t.planToMin;
+const PIN_ORDER = { message: "the hours must end after they start", path: ["planToMin"] };
+
+export const createTaskInput = taskFields
+  .partial()
+  .required({ title: true })
+  .strict()
+  .refine(pinsInOrder, PIN_ORDER);
+export const updateTaskInput = taskFields.partial().strict().refine(pinsInOrder, PIN_ORDER);
 export const commentInput = z.object({ body: z.string().trim().min(1).max(5000) }).strict();
 
 export type UpdateTaskInput = z.infer<typeof updateTaskInput>;

@@ -9,6 +9,23 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.4.1
+
+Everything free by default, and controls for how the planner spreads your tasks. A design change in the area of the planner (3.1 to 3.4), no change to the plan.
+
+- **Paint what is taken** (owner's choice): every half-hour is now free unless you paint it. The Template tab paints Work and Unavailable (sleep, meals, anything else); Free (erase) clears. With nothing painted, every play day is free from 10:00 to 23:00, so the planner works before you paint anything. Change this day paints the same way, and Unavailable all day replaces Busy all day.
+- **Your template is converted** (migration `0009_planner_tuning`): what was not painted free becomes Unavailable, work stays work, a busy-all-day date becomes one Unavailable window, and your play hours are set to cover the free time you had painted, so your plan stays the same. Checked by hand on sample data.
+- **Tuning** (owner's choice: all four groups), a new tab on `/planner`, as rows of buttons:
+  - Play hours (with Day 10–23, Evenings 18–24 and Any time) and play days (with Every day, Weekdays and Weekends);
+  - Most tasks a day (default 6 h) and most a game or project a day (3 h), each with No limit;
+  - Break after (90 min, or Never), break length (30 min), and the shortest block worth planning (30 min);
+  - Spread: one task at a time (as before), or a bit of each every day, where each task gets its time over the days it can use.
+    Save and plan saves and re-plans at once; Back to defaults. The Plan bar on Week says the current settings in one line.
+- **Pins on a task** (owner's choice): in its details on the TODO page, "When to plan it" keeps a task to some weekdays and hours (say GTA 6 on weekends, COD after 20:00), inside the play hours. A pin that never fits leaves the task in "did not fit". Pins show in the task's history.
+- New for existing plans: the 6 h daily limit is on by default; set No limit under Tuning to plan as before.
+- Unavailable time shows in each day's strip, not as rows.
+- `@questline/planner`: free windows are derived (`freeWindows`), the packer takes the tuning and pins, and `settings.ts` checks and reads the settings (stored as `Account.planner`). Task pins are `Task.planWeekdays`, `planFromMin` and `planToMin`.
+
 ## 3.4.0
 
 The nightly AI goal pass, task 3.4. Every night the AI turns the packer's plain goals (the task's title) into a concrete goal for each block of the day, with a success criterion and the check-in question to ask when it ends.

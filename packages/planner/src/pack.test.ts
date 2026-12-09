@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveWeek, type PlannerEvent, type Rule, type Window } from "./availability";
+import { freeWindows, resolveWeek, type PlannerEvent, type Rule } from "./availability";
 import { pack, taskOrder, WORK_KIND, type PackTask } from "./pack";
 import { atMinute, hhmm, wallClock } from "./time";
 
@@ -13,10 +13,16 @@ const clock = (d: Date) => {
   return hhmm(w.hour * 60 + w.minute);
 };
 
-const week = (days: Record<number, Window[]>, events: PlannerEvent[] = [], start = MON) => {
-  const rules: Rule[] = Object.entries(days).flatMap(([wd, ws]) =>
-    ws.map((w) => ({ ...w, weekday: Number(wd) })),
-  );
+type W = { startMin: number; endMin: number; kind: "free" | "work" };
+/** A week where the windows given are free or work, and everything else is painted busy. */
+const week = (days: Record<number, W[]>, events: PlannerEvent[] = [], start = MON) => {
+  const rules: Rule[] = [];
+  for (let wd = 0; wd < 7; wd++) {
+    const ws = days[wd] ?? [];
+    for (const w of ws) if (w.kind === "work") rules.push({ ...w, kind: "work", weekday: wd });
+    const taken = ws.map((w) => ({ ...w, kind: "busy" as const }));
+    for (const b of freeWindows(taken, 0, 1440)) rules.push({ ...b, kind: "busy", weekday: wd });
+  }
   return resolveWeek({ start, tz: PARIS, rules, exceptions: [], events });
 };
 
@@ -33,11 +39,14 @@ const task = (o: Partial<PackTask> = {}): PackTask => {
     dueAt: o.dueAt ?? null,
     createdAt: o.createdAt ?? new Date(2026, 0, n),
     spentMin: o.spentMin,
+    weekdays: o.weekdays,
+    fromMin: o.fromMin,
+    toMin: o.toMin,
   };
 };
 
-const free = (from: number, to: number): Window => ({ startMin: from, endMin: to, kind: "free" });
-const work = (from: number, to: number): Window => ({ startMin: from, endMin: to, kind: "work" });
+const free = (from: number, to: number): W => ({ startMin: from, endMin: to, kind: "free" });
+const work = (from: number, to: number): W => ({ startMin: from, endMin: to, kind: "work" });
 const before = new Date("2026-12-13T12:00:00Z");
 const spans = (blocks: { startsAt: Date; endsAt: Date }[]) =>
   blocks.map((b) => `${clock(b.startsAt)}-${clock(b.endsAt)}`);
@@ -204,6 +213,98 @@ describe("pack", () => {
     const r = pack(days, [a], [], { now: before, capPerDayMin: 600, breakAfterMin: 600 });
     const total = r.blocks.reduce((m, b) => m + (b.endsAt.getTime() - b.startsAt.getTime()), 0);
     expect(total / 60_000).toBe(240);
+  });
+});
+
+describe("pack, tuned (3.4.1)", () => {
+  const evening = () =>
+    week({ 0: [free(h(17), h(23))], 1: [free(h(17), h(23))], 2: [free(h(17), h(23))] });
+
+  it("takes a longer break when asked", () => {
+    const a = task({ estimateMin: 180 });
+    const r = pack(week({ 0: [free(h(17), h(23))] }), [a], [], { now: before, breakMin: 60 });
+    expect(spans(r.blocks)).toEqual(["17:00-18:30", "19:30-21:00"]);
+  });
+
+  it("stops a day at its most minutes of tasks", () => {
+    const a = task({ estimateMin: 120, group: "a" });
+    const b = task({ estimateMin: 120, group: "b" });
+    const r = pack(evening(), [a, b], [], { now: before, maxPerDayMin: 120 });
+    expect(r.blocks.filter((x) => x.day === MON).map((x) => x.taskId)).toEqual([a.id, a.id]);
+    expect(spans(r.blocks.filter((x) => x.day === MON))).toEqual(["17:00-18:30", "19:00-19:30"]);
+  });
+
+  it("has no game cap when it is turned off", () => {
+    const a = task({ estimateMin: 300 });
+    const r = pack(week({ 0: [free(h(12), h(23))] }), [a], [], {
+      now: before,
+      capPerDayMin: null,
+      breakAfterMin: 1440,
+    });
+    expect(spans(r.blocks)).toEqual(["12:00-17:00"]);
+  });
+
+  it("starts a block only where it can last the shortest block", () => {
+    // 17:00-18:00 and 19:00-19:30 free: a 60-minute minimum leaves 19:00 empty.
+    const a = task({ estimateMin: 120 });
+    const r = pack(week({ 0: [free(h(17), h(18)), free(h(19), h(19) + 30)] }), [a], [], {
+      now: before,
+      minBlockMin: 60,
+    });
+    expect(spans(r.blocks)).toEqual(["17:00-18:00"]);
+    // The last bit of a task may be shorter.
+    const b = task({ estimateMin: 30 });
+    expect(
+      spans(
+        pack(week({ 0: [free(h(17), h(18))] }), [b], [], { now: before, minBlockMin: 60 }).blocks,
+      ),
+    ).toEqual(["17:00-17:30"]);
+  });
+
+  it("spreads each task over the days with room instead of finishing one first", () => {
+    const a = task({ estimateMin: 180, group: "a", priority: 5 });
+    const b = task({ estimateMin: 90, group: "b" });
+    const focus = pack(evening(), [a, b], [], { now: before });
+    expect(focus.blocks.filter((x) => x.day === MON).map((x) => x.taskId)).toEqual([
+      a.id,
+      a.id,
+      b.id,
+    ]);
+    const spread = pack(evening(), [a, b], [], { now: before, mode: "spread" });
+    // a: 180 min over 3 days, an hour a day; b: 90 over 3, the shortest block a day.
+    const perDay = (day: string, id: string) =>
+      spread.blocks
+        .filter((x) => x.day === day && x.taskId === id)
+        .reduce((m, x) => m + (x.endsAt.getTime() - x.startsAt.getTime()) / 60_000, 0);
+    for (const day of [MON, "2026-12-15", "2026-12-16"]) {
+      expect(perDay(day, a.id)).toBe(60);
+      expect(perDay(day, b.id)).toBe(30);
+    }
+  });
+
+  it("spreads a pinned task over the days it can use", () => {
+    const weekend = task({ estimateMin: 240, weekdays: [5, 6] });
+    const days = week({
+      5: [free(h(10), h(23))],
+      6: [free(h(10), h(23))],
+      0: [free(h(10), h(23))],
+    });
+    const r = pack(days, [weekend], [], { now: before, mode: "spread" });
+    expect(r.unplaced).toEqual([]);
+    expect(new Set(r.blocks.map((b) => b.day))).toEqual(new Set(["2026-12-19", "2026-12-20"]));
+  });
+
+  it("keeps a pinned task to its days and hours", () => {
+    const late = task({ estimateMin: 60, group: "a", priority: 9, fromMin: h(21) });
+    const tuesday = task({ estimateMin: 60, group: "b", priority: 8, weekdays: [1] });
+    const r = pack(evening(), [late, tuesday], [], { now: before });
+    const placed = (id: string) =>
+      r.blocks.filter((x) => x.taskId === id).map((x) => `${x.day} ${clock(x.startsAt)}`);
+    expect(placed(late.id)).toEqual([`${MON} 21:00`]);
+    expect(placed(tuesday.id)).toEqual(["2026-12-15 17:00"]);
+    // A pin that never fits leaves the task unplaced.
+    const never = task({ estimateMin: 60, fromMin: h(6), toMin: h(8) });
+    expect(pack(evening(), [never], [], { now: before }).unplaced[0]?.taskId).toBe(never.id);
   });
 });
 

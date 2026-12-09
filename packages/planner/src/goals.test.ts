@@ -29,8 +29,12 @@ describe.skipIf(!process.env.DATABASE_URL)("block goals against Postgres", () =>
         data: { steamId: `${tag}-a`, displayName: "A", timezone: "Europe/Paris" },
       })
     ).id;
-    await admin.availabilityRule.create({
-      data: { accountId: a, weekday: 2, startMin: 19 * 60, endMin: 21 * 60, kind: "free" },
+    // Wednesdays free 19:00-21:00 only.
+    await admin.availabilityRule.createMany({
+      data: [
+        { accountId: a, weekday: 2, startMin: 0, endMin: 19 * 60, kind: "busy" },
+        { accountId: a, weekday: 2, startMin: 21 * 60, endMin: 24 * 60, kind: "busy" },
+      ],
     });
     task = (
       await admin.task.create({

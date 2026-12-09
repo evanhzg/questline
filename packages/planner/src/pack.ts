@@ -27,6 +27,11 @@ export interface PackTask {
   createdAt: Date;
   /** Minutes already spent in blocks that stay (done or under way). */
   spentMin?: number;
+  /** Pins (3.4.1): the weekdays it may go on (0 Monday; empty or absent: any day)... */
+  weekdays?: readonly number[];
+  /** ...and the hours, in minutes of the day (absent: any time in the play hours). */
+  fromMin?: number | null;
+  toMin?: number | null;
 }
 
 /** A block the packer leaves alone: done, skipped, under way, or already started. */
@@ -35,11 +40,23 @@ export interface KeptBlock {
   endsAt: Date;
 }
 
+/** "focus": a task keeps going until it is done (fewer switches). "spread": a bit of each every day. */
+export type PackMode = "focus" | "spread";
+
 export interface PackOptions {
   /** Only slots that start at or after this are filled. */
   now: Date;
+  /** Minutes of blocks in a row before a break. */
   breakAfterMin?: number;
-  capPerDayMin?: number;
+  /** How long the break is. */
+  breakMin?: number;
+  /** Most minutes one game or project gets in a day; null: no limit. */
+  capPerDayMin?: number | null;
+  /** Most minutes of tasks in a day; null: no limit. */
+  maxPerDayMin?: number | null;
+  /** The shortest block worth planning (a task's last bit may be shorter). */
+  minBlockMin?: number;
+  mode?: PackMode;
   defaultEstimateMin?: number;
   /** The end of the last day planned: a task due before it is a hard demand. */
   until?: Date;
@@ -72,6 +89,9 @@ export interface PackResult {
 
 interface Slot {
   day: string;
+  weekday: number;
+  /** Minute of the day on the account's clock. */
+  min: number;
   start: number;
   end: number;
 }
@@ -110,10 +130,14 @@ export function taskOrder(tasks: readonly PackTask[], horizonEnd: Date): PackTas
  * 1. Slots: each free window in half-hours, less the slots calendar events or kept blocks take,
  *    and less the ones already started.
  * 2. Hard demands: work hours become blocks; tasks due in these days are offered first.
- * 3. Value fill: slot by slot, the task the previous slot had keeps going while it can (fewer
- *    switches), else the first task in order that has time left, is not past its due date, and is
- *    under its game's cap for the day.
- * 4. Breaks: after 90 minutes of blocks in a row the next half-hour stays free.
+ * 3. Value fill, slot by slot. In focus mode the task the previous slot had keeps going while it
+ *    can (fewer switches), else the first task in order that fits. In spread mode each task gets a
+ *    share a day (its time over the days left), and the task with the least time that day goes next.
+ *    A task fits a slot when it has time left, is not past its due date, is pinned to that day and
+ *    hour (or not pinned), and its game is under its cap for the day. A new block starts only where
+ *    it can last the shortest block.
+ * 4. Breaks: after the set minutes of blocks in a row, the next break's worth of slots stays free;
+ *    and a day stops at its most minutes of tasks.
  */
 export function pack(
   days: readonly DayView[],
@@ -123,7 +147,11 @@ export function pack(
 ): PackResult {
   const now = options.now.getTime();
   const breakAfter = options.breakAfterMin ?? BREAK_AFTER_MIN;
-  const cap = options.capPerDayMin ?? CAP_PER_DAY_MIN;
+  const breakSlots = Math.max(1, Math.ceil((options.breakMin ?? SLOT) / SLOT));
+  const cap = options.capPerDayMin === undefined ? CAP_PER_DAY_MIN : options.capPerDayMin;
+  const dayMax = options.maxPerDayMin ?? null;
+  const minSlots = Math.max(1, Math.ceil((options.minBlockMin ?? SLOT) / SLOT));
+  const mode = options.mode ?? "focus";
   const fallback = options.defaultEstimateMin ?? DEFAULT_ESTIMATE_MIN;
   const keptSpans = kept.map((k) => [k.startsAt.getTime(), k.endsAt.getTime()] as const);
   const isKept = (s: number, e: number) => keptSpans.some(([a, b]) => overlaps(s, e, a, b));
@@ -156,7 +184,7 @@ export function pack(
     order.map((t) => [t.id, slotsFor(t.estimateMin ?? fallback) * SLOT - (t.spentMin ?? 0)]),
   );
 
-  for (const d of days) {
+  const daySlots = days.map((d) => {
     const busy = d.events
       .filter(blocksTime)
       .map((e) => [e.startsAt.getTime(), e.endsAt.getTime()] as const);
@@ -164,43 +192,105 @@ export function pack(
     for (const w of d.windows) {
       if (w.kind !== "free") continue;
       const end = w.endsAt.getTime();
-      for (let s = w.startsAt.getTime(); s + SLOT_MS <= end; s += SLOT_MS) {
+      for (
+        let s = w.startsAt.getTime(), m = w.startMin;
+        s + SLOT_MS <= end;
+        s += SLOT_MS, m += SLOT
+      ) {
         const e = s + SLOT_MS;
         if (s < now || isKept(s, e) || busy.some(([a, b]) => overlaps(s, e, a, b))) continue;
-        slots.push({ day: d.day, start: s, end: e });
+        slots.push({ day: d.day, weekday: d.weekday, min: m, start: s, end: e });
       }
     }
-    slots.sort((a, b) => a.start - b.start);
+    return slots.sort((a, b) => a.start - b.start);
+  });
 
-    const used = new Map<string, number>();
+  const pinned = (t: PackTask, s: Slot) =>
+    (!t.weekdays?.length || t.weekdays.includes(s.weekday)) &&
+    (t.fromMin == null || s.min >= t.fromMin) &&
+    (t.toMin == null || s.min + SLOT <= t.toMin);
+
+  // Spread: a task's share a day is its time over the days it can use, in whole slots.
+  const share = new Map(
+    order.map((t) => {
+      const days = Math.max(1, daySlots.filter((x) => x.some((s) => pinned(t, s))).length);
+      const slots = Math.ceil(Math.max(0, left.get(t.id)!) / SLOT / days);
+      return [t.id, Math.max(minSlots, slots) * SLOT];
+    }),
+  );
+
+  for (const slots of daySlots) {
+    const used = new Map<string, number>(); // per game or project
+    const usedTask = new Map<string, number>();
+    let total = 0;
     let run = 0;
     let prevEnd: number | null = null;
     let prev: PackTask | null = null;
-    const fits = (t: PackTask, s: Slot) =>
-      (left.get(t.id) ?? 0) > 0 &&
-      (used.get(t.group) ?? 0) + SLOT <= cap &&
-      // An overdue task has no date left to miss; a task due later must end its block in time.
-      (!t.dueAt || t.dueAt.getTime() <= now || s.end <= t.dueAt.getTime());
+    let rest = 0;
 
-    for (const s of slots) {
+    const dueOk = (t: PackTask, s: Slot) =>
+      // An overdue task has no date left to miss; a task due later must end its block in time.
+      !t.dueAt || t.dueAt.getTime() <= now || s.end <= t.dueAt.getTime();
+    /** True when `t` can take `n` more slots today. */
+    const room = (t: PackTask, n: number) =>
+      (left.get(t.id) ?? 0) > 0 &&
+      (cap === null || (used.get(t.group) ?? 0) + n * SLOT <= cap) &&
+      (dayMax === null || total + n * SLOT <= dayMax) &&
+      (mode === "focus" || (usedTask.get(t.id) ?? 0) + n * SLOT <= share.get(t.id)!);
+    const fits = (t: PackTask, s: Slot) => room(t, 1) && pinned(t, s) && dueOk(t, s);
+    /** A new block of `t` at slots[i] must last the shortest block, in a row and before a break. */
+    const canStart = (t: PackTask, i: number) => {
+      const need = Math.min(minSlots, Math.ceil((left.get(t.id) ?? 0) / SLOT));
+      if (need < 1 || run + need * SLOT > breakAfter || !room(t, need)) return false;
+      for (let j = i; j < i + need; j++) {
+        const s = slots[j];
+        if (!s || !pinned(t, s) || !dueOk(t, s)) return false;
+        if (j > i && slots[j - 1]!.end !== s.start) return false;
+      }
+      return true;
+    };
+
+    for (let i = 0; i < slots.length; i++) {
+      const s = slots[i]!;
+      if (rest > 0) {
+        rest--;
+        prevEnd = null;
+        continue;
+      }
       if (prevEnd !== s.start) {
         run = 0;
         prev = null;
       }
       if (run >= breakAfter) {
-        // The break: this half-hour stays free, and the next one starts a new run.
+        // The break: this slot and the rest of the break stay free; then a new run starts.
+        rest = breakSlots - 1;
         run = 0;
         prev = null;
         prevEnd = null;
         continue;
       }
-      const t: PackTask | undefined = prev && fits(prev, s) ? prev : order.find((x) => fits(x, s));
+      if (dayMax !== null && total + SLOT > dayMax) break;
+      let t: PackTask | undefined;
+      if (prev && fits(prev, s)) t = prev;
+      else {
+        const ready = order.filter((x) => x !== prev && canStart(x, i));
+        t =
+          mode === "spread"
+            ? ready.reduce<PackTask | undefined>(
+                (best, x) =>
+                  !best || (usedTask.get(x.id) ?? 0) < (usedTask.get(best.id) ?? 0) ? x : best,
+                undefined,
+              )
+            : ready[0];
+      }
       if (!t) {
         prevEnd = null;
         continue;
       }
       left.set(t.id, left.get(t.id)! - SLOT);
       used.set(t.group, (used.get(t.group) ?? 0) + SLOT);
+      usedTask.set(t.id, (usedTask.get(t.id) ?? 0) + SLOT);
+      total += SLOT;
       const last = out.at(-1);
       if (prev === t && last && last.taskId === t.id && last.endsAt.getTime() === s.start) {
         last.endsAt = new Date(s.end);

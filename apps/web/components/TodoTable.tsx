@@ -17,6 +17,10 @@ interface Task {
   estimateMin: number | null;
   priority: number;
   dueAt: string | null;
+  /** Planner pins (3.4.1): weekdays (0 Monday; empty: any) and hours, in minutes of the day. */
+  planWeekdays?: number[];
+  planFromMin?: number | null;
+  planToMin?: number | null;
   updatedAt: string;
   /** The AI's latest comment, if it left one. */
   comments?: { body: string }[];
@@ -78,6 +82,9 @@ const FIELD_LABEL: Record<string, string> = {
   estimateMin: "Estimate",
   priority: "Priority",
   dueAt: "Due",
+  planWeekdays: "Planned on",
+  planFromMin: "Planned from",
+  planToMin: "Planned until",
 };
 const WHO: Record<string, string> = {
   USER: "you",
@@ -91,7 +98,15 @@ const fmt = (min: number) =>
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const hhmm = (m: number) =>
+  `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
 function show(key: string, value: unknown): string {
+  if (key === "planWeekdays" && Array.isArray(value))
+    return value.length ? value.map((d) => DAYS[d as number]).join(", ") : "any day";
+  if ((key === "planFromMin" || key === "planToMin") && typeof value === "number")
+    return hhmm(value);
   if (value === null || value === undefined || value === "") return "empty";
   if (key === "status") return STATUS_LABEL[value as Status] ?? String(value);
   if (key === "dueAt") return String(value).slice(0, 10);
@@ -183,6 +198,78 @@ function Cell({
   );
 }
 
+/** Keeps a task to some days and hours in the planner (3.4.1). */
+function Pins({
+  task,
+  onPatch,
+}: {
+  task: Task;
+  onPatch: (fields: Record<string, unknown>) => void;
+}) {
+  const days = task.planWeekdays ?? [];
+  const from = task.planFromMin ?? null;
+  const to = task.planToMin ?? null;
+  const toggle = (d: number) =>
+    onPatch({
+      planWeekdays: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort(),
+    });
+  const half = Array.from({ length: 49 }, (_, i) => i * 30);
+  return (
+    <section className="pins">
+      <h3>When to plan it</h3>
+      <div className="choices" role="group" aria-label="Days the planner may use">
+        {DAYS.map((d, i) => (
+          <button key={d} type="button" aria-pressed={days.includes(i)} onClick={() => toggle(i)}>
+            {d}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-pressed={days.length === 0}
+          onClick={() => onPatch({ planWeekdays: [] })}
+        >
+          Any day
+        </button>
+      </div>
+      <div className="choices">
+        <label>
+          From{" "}
+          <select
+            value={from ?? ""}
+            onChange={(e) =>
+              onPatch({ planFromMin: e.target.value === "" ? null : Number(e.target.value) })
+            }
+          >
+            <option value="">any time</option>
+            {half.slice(0, 48).map((m) => (
+              <option key={m} value={m} disabled={to !== null && m >= to}>
+                {hhmm(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          until{" "}
+          <select
+            value={to ?? ""}
+            onChange={(e) =>
+              onPatch({ planToMin: e.target.value === "" ? null : Number(e.target.value) })
+            }
+          >
+            <option value="">any time</option>
+            {half.slice(1).map((m) => (
+              <option key={m} value={m} disabled={from !== null && m <= from}>
+                {hhmm(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="meta">Inside your play hours on /planner. Empty: any day, any time.</p>
+    </section>
+  );
+}
+
 function Detail({
   task,
   tick,
@@ -242,6 +329,7 @@ function Detail({
             }
           />
         </label>
+        <Pins task={task} onPatch={onPatch} />
         <section>
           <h3>Comments</h3>
           <ul>

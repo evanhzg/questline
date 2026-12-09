@@ -26,6 +26,7 @@
   /* Planner slots: free time, work hours. */
   --slot-free: #3d5c1a;
   --slot-work: #6a4a14;
+  --slot-busy: #3a3f37;
 
   --display: "Crimson Pro", Georgia, serif;
   --font: "PT Sans", system-ui, sans-serif;
@@ -61,6 +62,7 @@
   --scrim: rgba(29, 33, 27, 0.4);
   --slot-free: #b9dc8a;
   --slot-work: #f0cd8c;
+  --slot-busy: #c9c6b8;
 }
 
 * {
@@ -2171,6 +2173,9 @@ kbd {
 .day-strip .slot-free {
   background: var(--green);
 }
+.day-strip .slot-busy {
+  background: var(--slot-busy);
+}
 .day-strip .slot-work {
   background: var(--amber);
 }
@@ -2188,6 +2193,10 @@ kbd {
 }
 .rows > li.slot-free .what b {
   color: var(--green);
+}
+.rows > li.slot-busy .what b {
+  color: var(--muted);
+  font-weight: 400;
 }
 .rows > li.slot-work .what b {
   color: var(--amber);
@@ -2290,6 +2299,9 @@ kbd {
 .swatch.slot-free {
   background: var(--slot-free);
 }
+.swatch.slot-busy {
+  background: var(--slot-busy);
+}
 .swatch.slot-work {
   background: var(--slot-work);
 }
@@ -2341,6 +2353,9 @@ kbd {
 }
 .paint .cell.slot-free {
   background: var(--slot-free);
+}
+.paint .cell.slot-busy {
+  background: var(--slot-busy);
 }
 .paint .cell.slot-work {
   background: var(--slot-work);
@@ -2419,4 +2434,60 @@ kbd {
 
 .plan-feed {
   margin-top: 1.5rem;
+}
+
+/* Tuning (3.4.1): the packer's controls, as rows of buttons */
+.tune {
+  display: grid;
+  gap: 14px;
+  margin: 8px 0 16px;
+}
+.tune .row {
+  display: grid;
+  gap: 6px;
+}
+.tune .row > span:first-child {
+  font: 500 12px/16px var(--mono);
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tune .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.tune .choices button {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.tune .choices button[aria-pressed="true"] {
+  background: var(--slot-free);
+  border-color: var(--green);
+}
+.tune .choices select {
+  padding: 5px 6px;
+}
+.pins .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.pins .choices button {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.pins .choices button[aria-pressed="true"] {
+  background: var(--slot-free);
+  border-color: var(--green);
 }

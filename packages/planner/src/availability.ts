@@ -1,9 +1,15 @@
 // Availability: the weekly template, the dates that replace it, and what calendar events leave free.
 import { addDays, atMinute, DAY_MINUTES, dayAtUtc, utcDay, weekday } from "./time";
 
-/** "free": the packer fills it. "work": your job's hours, hard, never moved. */
-export const KINDS = ["free", "work"] as const;
+/**
+ * What you paint (3.4.1, owner's choice: paint what is taken). "work": your job's hours, hard,
+ * never moved. "busy": unavailable (sleep, meals, anything else). Every half-hour left unpainted is
+ * free, within your play hours and days, and the packer fills it.
+ */
+export const KINDS = ["work", "busy"] as const;
 export type Kind = (typeof KINDS)[number];
+/** A resolved day also has its free windows: what is left unpainted inside the play hours. */
+export type DayKind = Kind | "free";
 
 /** The planner's grain: half-hour slots, 48 a day. */
 export const SLOT = 30;
@@ -46,7 +52,7 @@ export class WindowError extends Error {}
 
 /**
  * Checks windows and joins touching ones of the same kind. Windows sit on the half-hour grid,
- * within the day, and never overlap: a slot is free, work, or nothing.
+ * within the day, and never overlap: a slot is work, busy, or unpainted (free).
  */
 export function normalizeWindows(windows: readonly Window[]): Window[] {
   for (const w of windows) {
@@ -123,7 +129,10 @@ function overlapMinutes(span: Span, cuts: readonly Span[]): number {
   return merged.reduce((n, [a, b]) => n + (b - a) / 60_000, 0);
 }
 
-export interface DayWindow extends Window {
+export interface DayWindow {
+  startMin: number;
+  endMin: number;
+  kind: DayKind;
   startsAt: Date;
   endsAt: Date;
   /** Minutes of this window that calendar events take. */
@@ -138,7 +147,7 @@ export interface DayView {
   note: string | null;
   windows: DayWindow[];
   events: PlannerEvent[];
-  /** Free minutes in the windows, before and after calendar events. */
+  /** Free minutes (unpainted, in the play hours), before and after calendar events. */
   freeMin: number;
   openMin: number;
   workMin: number;
@@ -151,6 +160,30 @@ export interface WeekInput {
   rules: readonly Rule[];
   exceptions: readonly DayException[];
   events: readonly PlannerEvent[];
+  /** Where free time may fall (3.4.1). Without it, the whole of every day. */
+  play?: Play;
+}
+
+/** The hours of each day, and the weekdays, that unpainted time counts as free. */
+export interface Play {
+  fromMin: number;
+  toMin: number;
+  /** Seven flags, Monday first. */
+  days: readonly boolean[];
+}
+
+/** The unpainted parts of [from, to): the free windows. */
+export function freeWindows(painted: readonly Window[], fromMin: number, toMin: number) {
+  const out: { startMin: number; endMin: number }[] = [];
+  let at = fromMin;
+  for (const w of [...painted].sort((a, b) => a.startMin - b.startMin)) {
+    if (w.endMin <= at) continue;
+    if (w.startMin >= toMin) break;
+    if (w.startMin > at) out.push({ startMin: at, endMin: Math.min(w.startMin, toMin) });
+    at = Math.max(at, w.endMin);
+  }
+  if (at < toMin) out.push({ startMin: at, endMin: toMin });
+  return out;
 }
 
 /** Each day of the week from `start`: its windows, its events, and the free time they leave. */
@@ -161,7 +194,16 @@ export function resolveWeek(input: WeekInput): DayView[] {
     const day = addDays(input.start, i);
     const wd = weekday(day);
     const exception = byDay.get(day);
-    const windows = exception ? normalizeWindows(exception.windows) : template[wd]!;
+    const painted = exception ? normalizeWindows(exception.windows) : template[wd]!;
+    const play = input.play ?? { fromMin: 0, toMin: DAY_MINUTES, days: [] };
+    const playing = !input.play || !!play.days[wd];
+    const windows: { startMin: number; endMin: number; kind: DayKind }[] = [
+      ...painted,
+      ...(playing ? freeWindows(painted, play.fromMin, play.toMin) : []).map((w) => ({
+        ...w,
+        kind: "free" as const,
+      })),
+    ].sort((a, b) => a.startMin - b.startMin);
     const from = atMinute(day, 0, input.tz).getTime();
     const to = atMinute(day, DAY_MINUTES, input.tz).getTime();
     const allDayFrom = dayAtUtc(day).getTime();
