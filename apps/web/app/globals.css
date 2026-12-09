@@ -614,6 +614,46 @@ kbd {
   font-weight: 700;
 }
 
+/* The Now card (3.7), on Home and on /now. */
+.now {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+  border-radius: 8px;
+}
+.now .top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--amber);
+  font-weight: 700;
+}
+.now h2 {
+  margin: 6px 0 2px;
+}
+.now p {
+  margin: 4px 0;
+}
+.now .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.now .next {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.now.big h2 {
+  font-size: 28px;
+  line-height: 34px;
+}
+.now.big {
+  padding: 20px;
+}
+
 /* The phone and mid-width stand-in for the live rail. */
 .budget-chip {
   display: inline-flex;

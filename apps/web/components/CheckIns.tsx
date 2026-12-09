@@ -10,8 +10,19 @@ const clock = (iso: string, tz: string) => {
   return hhmm(w.hour * 60 + w.minute);
 };
 
-function Card({ c, tz, done }: { c: PendingCheckIn; tz: string; done: () => void }) {
-  const [partly, setPartly] = useState(false);
+/** One check-in. `early`: the block is not over, so it starts on Partly with the minutes so far. */
+export function CheckInCard({
+  c,
+  tz,
+  done,
+  early = false,
+}: {
+  c: PendingCheckIn;
+  tz: string;
+  done: () => void;
+  early?: boolean;
+}) {
+  const [partly, setPartly] = useState(early && c.lengthMin > 5);
   const [minutes, setMinutes] = useState(Math.min(c.suggestedMin, c.lengthMin - 5));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -122,7 +133,7 @@ export function CheckIns({ socketToken, tz }: { socketToken: string; tz: string 
         </h2>
       </div>
       {items.map((c) => (
-        <Card key={c.blockId} c={c} tz={tz} done={() => void load()} />
+        <CheckInCard key={c.blockId} c={c} tz={tz} done={() => void load()} />
       ))}
     </section>
   );

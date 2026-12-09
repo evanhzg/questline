@@ -1,6 +1,6 @@
 {
   "name": "@questline/planner",
-  "version": "3.6.1",
+  "version": "3.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,6 +26,7 @@
     "./goals": "./src/goals.ts",
     "./settings": "./src/settings.ts",
     "./notify": "./src/notify.ts",
-    "./checkin": "./src/checkin.ts"
+    "./checkin": "./src/checkin.ts",
+    "./now": "./src/now.ts"
   }
 }
