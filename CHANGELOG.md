@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 4.3.0
+
+AI usage on `/settings`: how much of your week Questline's AI may take, when it slows down, and what waits for your OK.
+
+- **This week**: the share of your week used and passed, the governor's mode under your limits, and what Questline's runs spent of each budget share since the reset.
+- **Budget and limits**, kept in the account's `ai` column next to 4.2's choices: the scheduled share (the plan's 15%) and the on-demand share (5%), lean and paused by pace (5 and 15 points ahead), paused at a share of the week (85%), and the 5-hour ceiling (80%). Each can be made stricter than the plan's value, never looser, so the AI never takes more than the plan gives it; a share set to 0% keeps Claude off that kind of job. One button puts them all back. The runner, the AI chip and `runner.sh status` all use the same limits.
+- **Approvals**: the ask threshold (a job measured above 3% of the week asks first, or less if you set it), and "ask first" for each job the runner can run. Opus jobs still ask until they are measured, and the master walkthrough always asks.
+- **Waiting for your OK**: each run that asks is listed with the route it would take. Approve it; run it on the cheaper route (the job's lean route, for example Sonnet 5.5 at medium for the nightly goals, kept on the run in a new `lighter` column, migration 0014); run it after the weekly reset; or cancel it. `POST /api/ai/approvals/:id` answers one run of your own account. The AI chip and the live rail link there when a run waits.
+- `@questline/ai` holds the rules: `UsageLimits`, `USAGE_BOUNDS`, `routeFor`, `lighterRoute` and `spentShares` (now shared by the runner and the page). Not changed: no push notice when a run starts waiting, and subscriptions with their limits and renewal dates are 4.4.
+
 ## 4.2.0
 
 AI management on `/settings`: which AI runs, whether it is signed in, and how each job runs.

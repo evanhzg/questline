@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_MS, decide, pace, type DecideInput } from "./governor";
+import { HOUR_MS, PLAN_LIMITS, decide, pace, spentShares, type DecideInput } from "./governor";
 import { MODELS, ROUTES } from "./routing";
 import {
   AiSettingsError,
@@ -9,8 +9,12 @@ import {
   JOB_INFO,
   BUILT_JOBS,
   STATUS_ERROR_MAX,
+  USAGE_BOUNDS,
   applyJobSetting,
   changeAiSettings,
+  lighterRoute,
+  routeFor,
+  routeLabel,
   mergeAiStatus,
   readAiSettings,
   readAiStatus,
@@ -172,6 +176,96 @@ describe("decide with the owner's switches", () => {
     expect(decide(input("ping", { claudeOff: true, geminiAvailable: false }))).toMatchObject({
       action: "rules",
     });
+  });
+});
+
+describe("usage limits (4.3)", () => {
+  it("defaults to the plan's limits and no extra asks", () => {
+    expect(DEFAULT_AI_SETTINGS.usage).toEqual(PLAN_LIMITS);
+    expect(DEFAULT_AI_SETTINGS.askFirst).toEqual([]);
+    for (const [k, b] of Object.entries(USAGE_BOUNDS))
+      expect(b.max).toBe(PLAN_LIMITS[k as keyof typeof PLAN_LIMITS]);
+  });
+
+  it("reads stricter limits, keeps the plan's for looser or junk ones, and drops unknown jobs", () => {
+    const s = readAiSettings({
+      usage: {
+        scheduledPct: 10,
+        interactivePct: 9,
+        pauseWeekPct: "70",
+        fiveHourCeiling: 60.04,
+        askAbovePct: -1,
+      },
+      askFirst: ["nightly_plan", "nope", 3, "nightly_plan"],
+    });
+    expect(s.usage).toEqual({ ...PLAN_LIMITS, scheduledPct: 10, fiveHourCeiling: 60 });
+    expect(s.askFirst).toEqual(["nightly_plan"]);
+    // Lean never starts after the pause.
+    expect(readAiSettings({ usage: { pauseAhead: 2 } }).usage).toMatchObject({
+      leanAhead: 2,
+      pauseAhead: 2,
+    });
+  });
+
+  it("changes limits within their bounds and puts them back to the plan's", () => {
+    let s = changeAiSettings(DEFAULT_AI_SETTINGS, { usage: { scheduledPct: 8, askAbovePct: 1.5 } });
+    expect(s.usage).toMatchObject({ scheduledPct: 8, askAbovePct: 1.5, interactivePct: 5 });
+    s = changeAiSettings(s, { usage: { leanAhead: 0, pauseAhead: 3 } });
+    expect(s.usage).toMatchObject({ leanAhead: 0, pauseAhead: 3 });
+    s = changeAiSettings(s, { usage: null });
+    expect(s.usage).toEqual(PLAN_LIMITS);
+  });
+
+  it("refuses a looser limit, a negative one, lean after the pause and unknown names", () => {
+    const bad: AiSettingsChange[] = [
+      { usage: { scheduledPct: 16 } },
+      { usage: { pauseWeekPct: 90 } },
+      { usage: { askAbovePct: -0.5 } },
+      { usage: { fiveHourCeiling: Number.NaN } },
+      { usage: { pauseAhead: 4 } },
+      { usage: { nope: 1 } as never },
+      { askFirst: { nope: true } },
+    ];
+    for (const c of bad)
+      expect(() => changeAiSettings(DEFAULT_AI_SETTINGS, c)).toThrow(AiSettingsError);
+  });
+
+  it("marks jobs to ask first, one by one", () => {
+    let s = changeAiSettings(DEFAULT_AI_SETTINGS, { askFirst: { ping: true, nightly_plan: true } });
+    s = changeAiSettings(s, { askFirst: { ping: false } });
+    expect(s.askFirst).toEqual(["nightly_plan"]);
+    expect(routeFor(s, "nightly_plan")?.alwaysAsk).toBe(true);
+    expect(routeFor(s, "ping")?.alwaysAsk).toBe(false);
+    expect(routeFor(DEFAULT_AI_SETTINGS, "master_walkthrough")?.alwaysAsk).toBe(true);
+    expect(routeFor(s, "nope")).toBeNull();
+    expect(decide(input("nightly_plan", { route: routeFor(s, "nightly_plan")! })).action).toBe(
+      "ask",
+    );
+  });
+
+  it("offers the lean route as the cheaper option when it is a different AI route", () => {
+    expect(lighterRoute(ROUTES.nightly_plan!)?.normal).toEqual(ROUTES.nightly_plan!.lean);
+    expect(lighterRoute(ROUTES.ping!)).toBeNull(); // lean is the same
+    expect(lighterRoute(ROUTES.pack_maintenance!)).toBeNull(); // lean waits
+    expect(lighterRoute(ROUTES.master_walkthrough!)?.normal).toEqual({
+      provider: "claude",
+      model: MODELS.sonnet,
+      effort: "high",
+    });
+    expect(routeLabel(ROUTES.nightly_plan!.lean)).toBe("Sonnet 5.5 at medium");
+    expect(routeLabel(ROUTES.research!.normal)).toBe("Gemini at medium");
+  });
+
+  it("counts what the runs spent per share", () => {
+    expect(
+      spentShares([
+        { job: "ping", weekPctBefore: 10, weekPctAfter: 10.5 },
+        { job: "nightly_plan", weekPctBefore: 11, weekPctAfter: 13 },
+        { job: "nightly_plan", weekPctBefore: 14, weekPctAfter: 13 },
+        { job: "nope", weekPctBefore: 1, weekPctAfter: 9 },
+        { job: "ping", weekPctBefore: null, weekPctAfter: 9 },
+      ]),
+    ).toEqual({ interactive: 0.5, scheduled: 2 });
   });
 });
 

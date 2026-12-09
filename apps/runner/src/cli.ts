@@ -213,12 +213,20 @@ const num = (n: number | null, unit = "%") =>
 
 async function status(db: Db, accountId: string) {
   const store = prismaStore(db, accountId);
-  const p = pace(await store.latestUsage(), new Date());
+  const ai = await store.aiSettings();
+  const p = pace(await store.latestUsage(), new Date(), ai.usage);
   console.log(
     `Mode ${p.mode} (${p.reason}). Week ${num(p.weekPct)} used, ${num(p.passedPct)} passed, resets ${fmt(p.weekResetsAt)}. ` +
       `5-hour ${num(p.fiveHourPct)}. Last reading ${fmt(p.readAt)}${p.stale ? " (stale)" : ""}.`,
   );
-  const ai = await store.aiSettings();
+  const u = ai.usage;
+  console.log(
+    `Limits: scheduled ${u.scheduledPct}% and on demand ${u.interactivePct}% of the week; lean ${u.leanAhead} ` +
+      `and paused ${u.pauseAhead} points ahead, paused at ${u.pauseWeekPct}% of the week; no job above ` +
+      `${u.fiveHourCeiling}% of the 5-hour window; asks above ${u.askAbovePct}% of the week` +
+      (ai.askFirst.length ? `; always asks: ${ai.askFirst.join(", ")}` : "") +
+      ".",
+  );
   const jobs = Object.entries(ai.jobs).map(
     ([job, s]) =>
       `${job} ${s.off ? "off" : [s.model ?? "plan's model", s.effort ?? "plan's effort"].join(" ")}`,

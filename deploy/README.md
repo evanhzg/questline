@@ -127,7 +127,7 @@ Before you start: Questline is running, you have signed in once in the browser, 
    ```
    Under "Last runs", `ping` shows `OK`, with the week % before and after. The AI budget in the web header shows the mode and your usage.
 
-Jobs that use Opus, or that are estimated above 3% of your week, wait for your OK. `runner.sh status` lists them, `runner.sh approve <runId>` lets one go, and `runner.sh cancel <runId>` drops it.
+Jobs that use Opus, or that are estimated above 3% of your week (or the stricter threshold set on `/settings` > AI usage), wait for your OK. Answer them on `/settings` > AI usage (approve, the cheaper route, after the weekly reset, or cancel), or here: `runner.sh status` lists them, `runner.sh approve <runId>` lets one go, and `runner.sh cancel <runId>` drops it.
 
 ### Move to the AI user
 

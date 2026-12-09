@@ -3,6 +3,7 @@ import { signedIn } from "@/lib/page";
 import { loadPrefs } from "@/lib/prefs";
 import { loadAi } from "@/lib/ai";
 import { AiSettings } from "@/components/AiSettings";
+import { AiUsageSettings } from "@/components/AiUsageSettings";
 import { PageHead } from "@/components/PageHead";
 import { PreviewNote } from "@/components/Preview";
 import { NotifySettings } from "@/components/NotifySettings";
@@ -13,10 +14,6 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 export const dynamic = "force-dynamic";
 
 const GROUPS = [
-  {
-    title: "AI usage",
-    rows: [["Budgets", "Limits and what needs your approval.", "Manage"]],
-  },
   {
     title: "Account",
     rows: [
@@ -70,6 +67,14 @@ export default async function Settings() {
           </h2>
         </div>
         <AiSettings initial={ai} />
+      </section>
+      <section id="ai-usage">
+        <div className="section-head">
+          <h2>
+            <em>AI usage</em>
+          </h2>
+        </div>
+        <AiUsageSettings initial={ai} />
       </section>
       <PreviewNote phase="p4" />
       {GROUPS.map((g) => (

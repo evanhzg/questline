@@ -296,8 +296,8 @@
           "kind": "step",
           "id": "4.3",
           "title": "AI usage: budget, limits and approvals",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Budget shares, pace limits and the ask threshold, each at or stricter than the plan's; ask first per job; approve, cheaper, after the reset or cancel on /settings"
         },
         {
           "kind": "step",

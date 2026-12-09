@@ -6,6 +6,7 @@
  * A job's setting changes its normal route only. Lean and paused modes keep the plan's table, capped at
  * the chosen model and effort, so a lighter choice is never made heavier by the governor.
  */
+import { PLAN_LIMITS, type UsageLimits } from "./governor";
 import { MODELS, ROUTES, type Effort, type JobRoute, type Route } from "./routing";
 
 export const PROVIDERS = ["claude", "gemini"] as const;
@@ -61,11 +62,17 @@ export interface AiSettings {
   providers: Record<Provider, boolean>;
   /** Only jobs that differ from the table are kept. */
   jobs: Record<string, JobSetting>;
+  /** The governor's budget shares and limits (4.3): the plan's, or stricter. */
+  usage: UsageLimits;
+  /** Jobs that always ask first (4.3), on top of those the plan's table marks. */
+  askFirst: string[];
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   providers: { claude: true, gemini: true },
   jobs: {},
+  usage: { ...PLAN_LIMITS },
+  askFirst: [],
 };
 export const DEFAULT_JOB: JobSetting = { off: false, model: null, effort: null };
 
@@ -92,10 +99,72 @@ export function checkJobSetting(job: string, s: JobSetting): JobSetting {
 
 const isDefault = (s: JobSetting) => !s.off && s.model === null && s.effort === null;
 
+// ---------- budget, limits and approvals (4.3) ----------
+
+export type UsageKey = keyof UsageLimits;
+export const USAGE_KEYS = Object.keys(PLAN_LIMITS) as UsageKey[];
+
+/**
+ * What each limit may be set to. The upper end is the plan's value: a limit can be made stricter on
+ * /settings, never looser, so Questline's AI never takes more of the week than the plan gives it.
+ */
+export const USAGE_BOUNDS: Record<UsageKey, { min: number; max: number }> = {
+  scheduledPct: { min: 0, max: PLAN_LIMITS.scheduledPct },
+  interactivePct: { min: 0, max: PLAN_LIMITS.interactivePct },
+  leanAhead: { min: 0, max: PLAN_LIMITS.leanAhead },
+  pauseAhead: { min: 0, max: PLAN_LIMITS.pauseAhead },
+  pauseWeekPct: { min: 0, max: PLAN_LIMITS.pauseWeekPct },
+  fiveHourCeiling: { min: 0, max: PLAN_LIMITS.fiveHourCeiling },
+  askAbovePct: { min: 0, max: PLAN_LIMITS.askAbovePct },
+};
+
+/** Limits are kept to one decimal. */
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+function checkLimit(key: UsageKey, v: unknown): number {
+  const b = USAGE_BOUNDS[key];
+  if (typeof v !== "number" || !Number.isFinite(v))
+    throw new AiSettingsError("A limit is a number.");
+  const n = round1(v);
+  if (n < b.min || n > b.max)
+    throw new AiSettingsError(
+      `This limit goes from ${b.min} to ${b.max}: the plan's value is the most it can be.`,
+    );
+  return n;
+}
+
+/** Checks limits as a whole; throws AiSettingsError. */
+export function checkUsage(u: UsageLimits): UsageLimits {
+  const out = {} as UsageLimits;
+  for (const k of USAGE_KEYS) out[k] = checkLimit(k, u[k]);
+  if (out.leanAhead > out.pauseAhead)
+    throw new AiSettingsError("Lean starts at or before the pause, not after it.");
+  return out;
+}
+
+const isAskJob = (job: unknown): job is string =>
+  typeof job === "string" && Object.prototype.hasOwnProperty.call(ROUTES, job);
+
 /** Stored settings over the defaults. A bad field keeps its default; a bad job setting is dropped. */
 export function readAiSettings(raw: unknown): AiSettings {
-  const out: AiSettings = { providers: { ...DEFAULT_AI_SETTINGS.providers }, jobs: {} };
+  const out: AiSettings = {
+    providers: { ...DEFAULT_AI_SETTINGS.providers },
+    jobs: {},
+    usage: { ...PLAN_LIMITS },
+    askFirst: [],
+  };
   if (!isObject(raw)) return out;
+  if (isObject(raw.usage)) {
+    for (const k of USAGE_KEYS) {
+      try {
+        out.usage[k] = checkLimit(k, raw.usage[k]);
+      } catch {
+        // Keep the plan's value for this limit.
+      }
+    }
+    if (out.usage.leanAhead > out.usage.pauseAhead) out.usage.leanAhead = out.usage.pauseAhead;
+  }
+  if (Array.isArray(raw.askFirst)) out.askFirst = [...new Set(raw.askFirst.filter(isAskJob))];
   if (isObject(raw.providers)) {
     for (const p of PROVIDERS)
       if (typeof raw.providers[p] === "boolean") out.providers[p] = raw.providers[p] as boolean;
@@ -118,11 +187,36 @@ export function readAiSettings(raw: unknown): AiSettings {
 export interface AiSettingsChange {
   providers?: Partial<Record<Provider, boolean>>;
   jobs?: Partial<Record<string, Partial<JobSetting> | null>>;
+  /** The limits it names; null puts every limit back to the plan's. */
+  usage?: Partial<UsageLimits> | null;
+  /** Whether each job it names always asks first. */
+  askFirst?: Partial<Record<string, boolean>>;
 }
 
 /** Applies a change to the settings; throws AiSettingsError. */
 export function changeAiSettings(cur: AiSettings, change: AiSettingsChange): AiSettings {
-  const out: AiSettings = { providers: { ...cur.providers }, jobs: { ...cur.jobs } };
+  const out: AiSettings = {
+    providers: { ...cur.providers },
+    jobs: { ...cur.jobs },
+    usage: { ...cur.usage },
+    askFirst: [...cur.askFirst],
+  };
+  if (change.usage === null) out.usage = { ...PLAN_LIMITS };
+  else if (change.usage) {
+    for (const [k, v] of Object.entries(change.usage)) {
+      if (v === undefined) continue;
+      if (!(USAGE_KEYS as string[]).includes(k)) throw new AiSettingsError(`Unknown limit "${k}".`);
+      out.usage[k as UsageKey] = v as number;
+    }
+    out.usage = checkUsage(out.usage);
+  }
+  for (const [job, v] of Object.entries(change.askFirst ?? {})) {
+    if (v === undefined) continue;
+    if (!isAskJob(job)) throw new AiSettingsError(`Unknown job "${job}".`);
+    if (typeof v !== "boolean") throw new AiSettingsError("Asking first is on or off.");
+    out.askFirst = out.askFirst.filter((j) => j !== job);
+    if (v) out.askFirst.push(job);
+  }
   for (const p of PROVIDERS) {
     const v = change.providers?.[p];
     if (v === undefined) continue;
@@ -179,6 +273,46 @@ export function applyJobSetting(job: JobRoute, s: JobSetting | undefined): JobRo
     normal = { provider: "gemini", effort: s.effort ?? n.effort };
   }
   return { ...job, normal, lean: cap(job.lean, normal), paused: cap(job.paused, normal) };
+}
+
+/**
+ * The route the runner takes for a job: the table with the owner's model and effort (4.2), asking
+ * first when the table or the owner says so (4.3).
+ */
+export function routeFor(settings: AiSettings, job: string): JobRoute | null {
+  const table = ROUTES[job];
+  if (!table) return null;
+  const r = applyJobSetting(table, settings.jobs[job]);
+  return settings.askFirst.includes(job) && !r.alwaysAsk ? { ...r, alwaysAsk: true } : r;
+}
+
+const isAi = (r: Route): r is Extract<Route, { provider: "claude" | "gemini" }> =>
+  r.provider === "claude" || r.provider === "gemini";
+const sameRoute = (a: Route, b: Route) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The cheaper option an approval can take (4.3): the job's lean route in place of its normal one, when
+ * the lean route uses an AI and differs. Null when there is no cheaper AI route.
+ */
+export function lighterRoute(job: JobRoute): JobRoute | null {
+  if (!isAi(job.lean) || !isAi(job.normal) || sameRoute(job.lean, job.normal)) return null;
+  return { ...job, normal: job.lean };
+}
+
+const MODEL_NAME: Record<ModelKey, string> = {
+  haiku: "Haiku 5.5",
+  sonnet: "Sonnet 5.5",
+  opus: "Opus 5.5",
+};
+
+/** A route in words, for the page: "Sonnet 5.5 at medium", "Gemini at low". */
+export function routeLabel(r: Route): string {
+  if (r.provider === "claude") {
+    const k = modelKey(r.model);
+    return `${k ? MODEL_NAME[k] : r.model} at ${r.effort}`;
+  }
+  if (r.provider === "gemini") return `Gemini at ${r.effort}`;
+  return r.provider === "rules" ? "No AI" : "Waits";
 }
 
 /** The model key for a pinned Claude model id, for the page. */

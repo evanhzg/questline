@@ -372,6 +372,7 @@ model AiRun {
   note              String? // why the governor chose this route, or why the run waits
   notBefore         DateTime? // a queued run is not looked at before this time
   approvedAt        DateTime?
+  lighter           Boolean   @default(false) // approved with the cheaper option: runs on the job's lean route
   attempts          Int       @default(0)
   inputTokens       Int?
   outputTokens      Int?

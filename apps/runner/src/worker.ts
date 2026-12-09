@@ -1,10 +1,10 @@
 import {
   RECHECK_MS,
-  ROUTES,
   WEEK_MS,
-  applyJobSetting,
   decide,
+  lighterRoute,
   pace,
+  routeFor,
   runStatus,
   type Decision,
 } from "@questline/ai";
@@ -46,15 +46,17 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
   const settings = await store.aiSettings();
   const geminiAvailable =
     deps.geminiAvailable && settings.providers.gemini && !(paused && paused > now);
-  const p = pace(await store.latestUsage(), now);
+  // The owner's budget shares and limits (4.3): the plan's, or stricter.
+  const limits = settings.usage;
+  const p = pace(await store.latestUsage(), now, limits);
   const spentPct = p.weekResetsAt
     ? await store.spentPct(new Date(p.weekResetsAt.getTime() - WEEK_MS))
     : { interactive: 0, scheduled: 0 };
 
   for (const run of await store.candidates(now, 20)) {
     const spec = JOBS[run.job];
-    const table = ROUTES[run.job];
-    if (!spec || !table) {
+    const route = routeFor(settings, run.job);
+    if (!spec || !route) {
       await store.update(run.id, {
         outcome: "FAILED",
         error: `the runner has no job "${run.job}"`,
@@ -64,7 +66,8 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
     }
     const setting = settings.jobs[run.job];
     const d = decide({
-      route: applyJobSetting(table, setting),
+      // Approved with the cheaper option (4.3): the job's lean route in place of its normal one.
+      route: run.lighter ? (lighterRoute(route) ?? route) : route,
       pace: p,
       now,
       approved: run.approvedAt !== null,
@@ -74,6 +77,7 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
       preferGemini: deps.preferGemini ?? false,
       jobOff: setting?.off ?? false,
       claudeOff: !settings.providers.claude,
+      limits,
     });
     deps.log?.(`${run.id} ${run.job}: ${d.action} (${d.note})`);
 
