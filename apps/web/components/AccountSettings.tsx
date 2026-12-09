@@ -20,6 +20,7 @@ export function AccountSettings({ initial }: { initial: AccountView }) {
   const fmt = useFormat();
   const [devices, setDevices] = useState(initial.devices);
   const [label, setLabel] = useState("");
+  const [kind, setKind] = useState<"DESKTOP_AGENT" | "MINECRAFT_SERVER">("DESKTOP_AGENT");
   const [fresh, setFresh] = useState<{ label: string; token: string } | null>(null);
   const [note, setNote] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -41,7 +42,7 @@ export function AccountSettings({ initial }: { initial: AccountView }) {
   };
 
   const add = async () => {
-    const made = await call("/api/account/devices", "POST", { label });
+    const made = await call("/api/account/devices", "POST", { label, kind });
     if (!made) return;
     const { device, token } = made as unknown as { device: DeviceView; token: string };
     setDevices((d) => [...d, device]);
@@ -88,10 +89,20 @@ export function AccountSettings({ initial }: { initial: AccountView }) {
       ))}
       <div className="setting">
         <span>
-          <b>New desktop agent token</b>
-          <small>Name the PC it will run on.</small>
+          <b>New device token</b>
+          <small>
+            Name the PC or server it will run on. A Minecraft server token is for the save watcher.
+          </small>
         </span>
         <span className="row">
+          <select
+            aria-label="Kind of device"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as typeof kind)}
+          >
+            <option value="DESKTOP_AGENT">Desktop agent</option>
+            <option value="MINECRAFT_SERVER">Minecraft server</option>
+          </select>
           <input
             type="text"
             aria-label="Device name"

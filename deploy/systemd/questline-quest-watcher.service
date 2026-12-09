@@ -1,0 +1,25 @@
+# The save watcher (5.2): reads a Minecraft server's quest progress and posts it to Questline.
+# Not installed by deploy.sh. See "Minecraft save watcher" in deploy/README.md.
+[Unit]
+Description=Questline quest watcher (Minecraft save files)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# The user that can read the world's files (the server's own user, for example `amp`).
+User=amp
+WorkingDirectory=/opt/questline/packages/adapters/minecraft
+# QUESTLINE_TOKEN=qld_... (a Minecraft server token from /settings), QUESTLINE_URL=https://...,
+# and WATCH_WORLD=<the server's folder>, WATCH_TEAM=<team uuid or name>. Mode 0600, owned by that user.
+EnvironmentFile=/etc/questline/quest-watcher.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --import tsx src/watch-cli.ts --world ${WATCH_WORLD} --team ${WATCH_TEAM} --interval 30
+Restart=on-failure
+RestartSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true

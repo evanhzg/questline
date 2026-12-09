@@ -9,6 +9,15 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.2.0
+
+The save watcher: quests you finish in Minecraft are marked on `/atmons` without a tap.
+
+- **`quests:watch`** (`@questline/minecraft`) reads a team's file in `world/ftbquests/` (its `completed` list), and posts the quests when that list changes: `--list` shows the teams, `--team` picks one (by id, or a name that fits only one), `--once` for a try. The token is read from the environment, never the command line. Files only: nothing reads the running game.
+- **`POST /api/minecraft/progress`** takes a Minecraft server or desktop token and a list of ids, marks the quests of the pack shown done on that token's account (source "watcher") and answers how many were new, already done, or not quests of the pack. It never undoes a quest, so a hand mark ahead of the game stays. Other accounts are untouched.
+- **Tokens**: `/settings` > Devices and tokens can now make a Minecraft server token next to the desktop agent's.
+- `deploy/README.md` has "Minecraft save watcher", and `deploy/systemd/questline-quest-watcher.service` is a template. Neither `deploy.sh` nor this release installs or starts anything on the server. Not changed: advancements and the Pokédex (the Link mod, 5.3).
+
 ## 5.1.1
 
 The week % after task 5.1 is logged in `PROGRESS.md`: 16, read by the owner on 2026-12-10 (the week % before was not read). No change to the site.
