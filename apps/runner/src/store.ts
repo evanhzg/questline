@@ -2,7 +2,7 @@
  * The queue and the ledger are one table: an AiRun row is queued, then claimed, then finished.
  * Every query runs as the owner's account, so row-level security keeps the runner to the owner's runs.
  */
-import { ROUTES, shareOf, type UsageSnapshot } from "@questline/ai";
+import { priorityOf, ROUTES, shareOf, type UsageSnapshot } from "@questline/ai";
 import { asAccount, scoped, type AiOutcome, type Db, type Prisma } from "@questline/db";
 import type { RateLimits } from "./provider";
 
@@ -194,4 +194,45 @@ export function prismaStore(db: Db, accountId: string): Store {
       return count;
     },
   };
+}
+
+/** Queues a job at its route's priority, with the route it plans to take. Returns the run's id. */
+export async function queueRun(
+  db: Db,
+  accountId: string,
+  job: string,
+  input: Prisma.InputJsonValue,
+  trigger: "user" | "schedule",
+): Promise<string> {
+  const route = ROUTES[job];
+  if (!route) throw new Error(`no route for job "${job}"`);
+  const planned = route.normal;
+  const run = await asAccount(db, accountId, (tx) =>
+    tx.aiRun.create({
+      data: {
+        accountId,
+        job,
+        trigger,
+        priority: priorityOf(route.class),
+        input,
+        provider:
+          planned.provider === "claude" || planned.provider === "gemini"
+            ? planned.provider
+            : "none",
+        model: planned.provider === "claude" ? planned.model : "none",
+        effort: "effort" in planned ? planned.effort : "none",
+        outcome: "QUEUED",
+      },
+      select: { id: true },
+    }),
+  );
+  return run.id;
+}
+
+/** True when a run of `job` for this date exists, however it ended: the nightly pass runs once a day. */
+export async function hasRunFor(db: Db, accountId: string, job: string, day: string) {
+  const n = await asAccount(db, accountId, (tx) =>
+    tx.aiRun.count({ where: { accountId, job, input: { path: ["day"], equals: day } } }),
+  );
+  return n > 0;
 }

@@ -61,4 +61,26 @@ describe("nightly re-plan", () => {
     fail = false;
     expect(await nightly(deps, state, at)).not.toBeNull();
   });
+
+  it("queues the goal pass for today when today has task blocks, once", async () => {
+    const { deps, state } = setup();
+    const queued: string[] = [];
+    let blocks = 2;
+    deps.pack = async () => ({ ...summary("2026-12-10"), taskBlocks: { "2026-12-10": blocks } });
+    deps.goalsQueued = async (day) => queued.includes(day);
+    deps.queueGoals = async (day) => {
+      queued.push(day);
+      return `run-${day}`;
+    };
+    const at = new Date("2026-12-10T02:05:00Z");
+    await nightly(deps, state, at);
+    expect(queued).toEqual(["2026-12-10"]);
+    // A restart the same day re-plans, but the goal pass is not queued again.
+    await nightly(deps, { doneFor: null }, at);
+    expect(queued).toEqual(["2026-12-10"]);
+    // A day with no task blocks gets no goal pass.
+    blocks = 0;
+    await nightly(deps, { doneFor: null }, new Date("2026-12-11T02:05:00Z"));
+    expect(queued).toEqual(["2026-12-10"]);
+  });
 });

@@ -30,6 +30,16 @@ export const JOBS: Record<string, JobSpec> = {
     maxBudgetUsd: 0.25,
     timeoutMs: 3 * 60_000,
   },
+  // 3.4: the nightly AI goal pass, queued after the 03:00 re-plan with { day }.
+  nightly_plan: {
+    job: "nightly_plan",
+    mcpTools: ["get_schedule", "get_progress", "list_tasks", "set_block_goals"],
+    builtinTools: [],
+    structured: true,
+    maxTurns: 12,
+    maxBudgetUsd: 1,
+    timeoutMs: 10 * 60_000,
+  },
 };
 
 export async function loadJob(spec: JobSpec, input: unknown) {

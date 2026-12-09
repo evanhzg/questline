@@ -1,27 +1,36 @@
-// The nightly re-plan (3.3): once a day, after 03:00 in the owner's time zone, the packer plans today
-// and the six days after it again, so the plan follows the tasks and calendars as they change.
+// The nightly pass. Once a day, after 03:00 in the owner's time zone:
+// 1. the packer plans today and the six days after it again (3.3), with no AI;
+// 2. the AI goal pass (3.4) is queued for today's blocks, as the `nightly_plan` job, which the quota
+//    governor runs like any other (Gemini first, Claude, or the packer's plain goals when paused).
 import type { PackSummary } from "@questline/planner/store";
 import { dayIn, wallClock } from "@questline/planner/time";
 
 /** 03:00, in minutes from midnight in the account's zone. */
 export const NIGHTLY_AT_MIN = 3 * 60;
+/** The job that writes each block's goal, success criterion and check-in question. */
+export const GOAL_JOB = "nightly_plan";
 
 export interface NightlyDeps {
   /** The account's time zone. */
   zone(): Promise<string>;
   /** Plans the coming days (packPlan in @questline/planner/store). */
   pack(now: Date): Promise<PackSummary>;
+  /** True when the goal pass was already queued for this date, however it ended. */
+  goalsQueued?(day: string): Promise<boolean>;
+  /** Queues the goal pass for this date; returns the run's id. */
+  queueGoals?(day: string): Promise<string>;
   log?: (msg: string) => void;
 }
 
-/** Kept between ticks: the date the nightly re-plan last ran for. */
+/** Kept between ticks: the date the nightly pass last ran for. */
 export interface NightlyState {
   doneFor: string | null;
 }
 
 /**
- * Runs the nightly re-plan once per date, at the first look after 03:00. A runner that was down at
- * 03:00 runs it when it comes back; a restart the same day plans again, which keeps unchanged blocks.
+ * Runs the nightly pass once per date, at the first look after 03:00. A runner that was down at
+ * 03:00 runs it when it comes back; a restart the same day plans again, which keeps unchanged blocks,
+ * and never queues the goal pass twice for one date.
  */
 export async function nightly(
   deps: NightlyDeps,
@@ -33,10 +42,20 @@ export async function nightly(
   const w = wallClock(now, tz);
   if (state.doneFor === day || w.hour * 60 + w.minute < NIGHTLY_AT_MIN) return null;
   const summary = await deps.pack(now);
-  state.doneFor = day;
   deps.log?.(
     `nightly re-plan ${summary.from} to ${summary.to}: ${summary.blocks} blocks ` +
       `(${summary.created} new, ${summary.removed} removed), ${summary.unplaced.length} task(s) left over`,
   );
+  if (deps.queueGoals && deps.goalsQueued) {
+    const blocks = summary.taskBlocks[day] ?? 0;
+    if (!blocks) deps.log?.(`no task blocks on ${day}: no goal pass`);
+    else if (await deps.goalsQueued(day)) deps.log?.(`goal pass for ${day} already queued`);
+    else {
+      // Queued first: `log?.()` would skip evaluating its argument when there is no log.
+      const id = await deps.queueGoals(day);
+      deps.log?.(`goal pass for ${day} queued as ${id}`);
+    }
+  }
+  state.doneFor = day;
   return summary;
 }

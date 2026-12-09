@@ -240,8 +240,8 @@
           "kind": "step",
           "id": "3.4",
           "title": "Nightly AI goal pass",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Goal, success criterion and check-in per block after the 03:00 re-plan; applied at once, each can be undone"
         },
         {
           "kind": "step",

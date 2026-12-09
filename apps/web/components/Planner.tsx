@@ -12,7 +12,7 @@ import {
   type Window,
 } from "@questline/planner/availability";
 import { addDays, dayAtUtc, dayIn, hhmm, wallClock } from "@questline/planner/time";
-import type { BlockView, PackSummary } from "@questline/planner/store";
+import type { PackSummary } from "@questline/planner/store";
 import type { FeedView, PlannerState, WeekDay, WeekEvent } from "@/lib/planner";
 import { openSocket } from "@/lib/socket";
 import { PaintGrid, type Brush, type GridLayout } from "./PaintGrid";
@@ -290,7 +290,7 @@ function WeekView({ data, load }: ViewProps) {
 type Item =
   | { type: "window"; sort: number; w: WeekDay["windows"][number] }
   | { type: "event"; sort: number; e: WeekEvent }
-  | { type: "block"; sort: number; b: BlockView };
+  | { type: "block"; sort: number; b: WeekDay["blocks"][number] };
 
 const minutesOf = (b: { startsAt: string; endsAt: string }) =>
   (new Date(b.endsAt).getTime() - new Date(b.startsAt).getTime()) / 60_000;
@@ -409,7 +409,7 @@ function DayBlock({
         <ul className="rows">
           {items.map((it) =>
             it.type === "block" ? (
-              <BlockRow key={`b${it.b.id}`} b={it.b} tz={tz} />
+              <BlockRow key={`b${it.b.id}`} b={it.b} tz={tz} load={load} />
             ) : it.type === "window" ? (
               <li key={`w${it.w.startMin}`} className={`slot-${it.w.kind}`}>
                 <span className="when">
@@ -465,7 +465,17 @@ function DayBlock({
   );
 }
 
-function BlockRow({ b, tz }: { b: BlockView; tz: string }) {
+function BlockRow({
+  b,
+  tz,
+  load,
+}: {
+  b: WeekDay["blocks"][number];
+  tz: string;
+  load: ViewProps["load"];
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const nowMs = Date.now();
   const going =
     b.status === "ACTIVE" ||
@@ -480,6 +490,13 @@ function BlockRow({ b, tz }: { b: BlockView; tz: string }) {
   ]
     .filter(Boolean)
     .join(" ");
+  const undo = async () => {
+    setBusy(true);
+    const r = await send(`/api/planner/blocks/${b.id}/revert`, "POST");
+    setBusy(false);
+    if (r.ok) await load();
+    else setError(r.error ?? null);
+  };
   return (
     <li className={cls}>
       <span className="when">
@@ -488,8 +505,20 @@ function BlockRow({ b, tz }: { b: BlockView; tz: string }) {
       <span className="what">
         <b>{b.kind}</b>
         {b.goal && <small>{b.goal}</small>}
+        {b.task && b.aiGoal && b.goal !== b.task.title && (
+          <small className="line">For: {b.task.title}</small>
+        )}
         {b.successCriterion && <small className="line">Done when: {b.successCriterion}</small>}
         {b.checkIn && <small className="line">Check-in: {b.checkIn}</small>}
+        {b.aiGoal && (
+          <small className="line ai-goal">
+            Goal by the AI.{" "}
+            <button type="button" className="quiet" disabled={busy} onClick={() => void undo()}>
+              Undo
+            </button>
+            {error && <span className="error"> {error}</span>}
+          </small>
+        )}
       </span>
       <span className={`tag${work ? " next" : going ? " on" : ""}`}>
         {work ? "Work" : going ? "Now" : (STATUS[b.status] ?? b.status)}

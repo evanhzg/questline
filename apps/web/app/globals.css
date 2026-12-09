@@ -2213,6 +2213,12 @@ kbd {
   display: block;
   margin-top: 2px;
 }
+.rows .what small.ai-goal {
+  color: var(--faint);
+}
+.rows .what small.ai-goal .quiet {
+  font-size: inherit;
+}
 .plan-bar {
   margin: 4px 0 16px;
 }

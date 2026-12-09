@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "day": { "type": "string" },
+    "taskBlocks": { "type": "integer", "minimum": 0 },
+    "goalsSet": { "type": "integer", "minimum": 0 },
+    "note": { "type": "string" }
+  },
+  "required": ["day", "taskBlocks", "goalsSet", "note"],
+  "additionalProperties": false
+}

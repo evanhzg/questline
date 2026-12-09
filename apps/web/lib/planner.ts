@@ -21,6 +21,7 @@ import {
 } from "@questline/planner";
 import { FeedError, fetchFeed, normalizeFeedUrl } from "@questline/planner/fetch";
 import { accountZone, blocksBetween, loadDays, type BlockView } from "@questline/planner/store";
+import { aiGoalBlocks } from "@questline/planner/goals";
 import { isUniqueViolation } from "./readings";
 
 export const MAX_FEEDS = 10;
@@ -358,7 +359,7 @@ export interface WeekDay extends Omit<DayView, "windows" | "events"> {
   windows: (Window & { startsAt: string; endsAt: string; busyMin: number })[];
   events: WeekEvent[];
   /** The packer's blocks for the day (3.3), with the goals the nightly pass gave them (3.4). */
-  blocks: BlockView[];
+  blocks: (BlockView & { aiGoal: boolean })[];
 }
 
 export interface PlannerState {
@@ -384,7 +385,15 @@ export async function plannerState(
   const start = mondayOf(day && isDay(day) ? day : today);
   const [days, blocks, template, feeds] = await Promise.all([
     asAccount(db, accountId, (tx) => loadDays(tx, accountId, start, tz)),
-    asAccount(db, accountId, (tx) => blocksBetween(tx, accountId, start, addDays(start, 7))),
+    asAccount(db, accountId, async (tx) => {
+      const blocks = await blocksBetween(tx, accountId, start, addDays(start, 7));
+      const ai = await aiGoalBlocks(
+        tx,
+        accountId,
+        blocks.map((b) => b.id),
+      );
+      return blocks.map((b) => ({ ...b, aiGoal: ai.has(b.id) }));
+    }),
     getTemplate(db, accountId),
     listFeeds(db, accountId),
   ]);

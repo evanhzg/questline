@@ -11,16 +11,16 @@
  */
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { ROUTES, pace, priorityOf } from "@questline/ai";
+import { ROUTES, pace } from "@questline/ai";
 import { asAccount, createDb, type Db } from "@questline/db";
 import { accountZone, packPlan } from "@questline/planner/store";
 import { agyProvider } from "./agy";
 import { claudeProvider } from "./claude";
 import { localExecutor, prepareWorkdir } from "./exec";
 import { JOBS } from "./jobs";
-import { nightly, type NightlyState } from "./nightly";
+import { GOAL_JOB, nightly, type NightlyDeps, type NightlyState } from "./nightly";
 import { executorInfo, remoteExecutor } from "./remote";
-import { ownerAccountId, prismaStore } from "./store";
+import { hasRunFor, ownerAccountId, prismaStore, queueRun } from "./store";
 import { tick, type WorkerDeps } from "./worker";
 
 const env = process.env;
@@ -93,9 +93,11 @@ async function worker(db: Db, accountId: string, loop: boolean) {
   if (interrupted) log(`${interrupted} run(s) left running by a previous runner marked failed`);
 
   const pollMs = Number(env.RUNNER_POLL_MS || 10_000);
-  const nightlyDeps = {
+  const nightlyDeps: NightlyDeps = {
     zone: async () => (await accountZone(db, accountId)).tz,
-    pack: (now: Date) => packPlan(db, accountId, now),
+    pack: (now) => packPlan(db, accountId, now),
+    goalsQueued: (day) => hasRunFor(db, accountId, GOAL_JOB, day),
+    queueGoals: (day) => queueRun(db, accountId, GOAL_JOB, { day }, "schedule"),
     log,
   };
   const nightlyState: NightlyState = { doneFor: null };
@@ -124,33 +126,13 @@ async function worker(db: Db, accountId: string, loop: boolean) {
 }
 
 async function enqueue(db: Db, accountId: string, job: string, rawInput?: string) {
-  const route = ROUTES[job];
-  if (!route || !JOBS[job]) {
+  if (!ROUTES[job] || !JOBS[job]) {
     throw new Error(
       `Unknown job "${job}". Jobs the runner can run: ${Object.keys(JOBS).join(", ")}`,
     );
   }
   const input = rawInput ? JSON.parse(rawInput) : {};
-  const planned = route.normal;
-  const run = await asAccount(db, accountId, (tx) =>
-    tx.aiRun.create({
-      data: {
-        accountId,
-        job,
-        trigger: "user",
-        priority: priorityOf(route.class),
-        input,
-        provider:
-          planned.provider === "claude" || planned.provider === "gemini"
-            ? planned.provider
-            : "none",
-        model: planned.provider === "claude" ? planned.model : "none",
-        effort: "effort" in planned ? planned.effort : "none",
-        outcome: "QUEUED",
-      },
-    }),
-  );
-  console.log(run.id);
+  console.log(await queueRun(db, accountId, job, input, "user"));
 }
 
 async function move(db: Db, accountId: string, id: string, to: "approve" | "cancel") {

@@ -26,6 +26,9 @@ importers:
       '@questline/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@questline/planner':
+        specifier: workspace:*
+        version: link:../../packages/planner
       zod:
         specifier: ^4.0.0
         version: 4.6.7
