@@ -9,6 +9,10 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 4.5.3
+
+The plan changes on the owner's call (2026-12-09): Minecraft comes before CS2. Minecraft is now P5 (weeks 10 to 12, steps 5.1 to 5.4: quest-book import, save watcher, Questline Link mod, ATMons pathfinder) and CS2 is P6 (weeks 13 to 14, steps 6.1 to 6.4). The roadmap, `docs/PLAN.md` (build order and phase table), the README block and the Coach preview note follow; a Phase 5 table with proposed models and efforts is in `PROGRESS.md`. Nothing was built for either phase yet, so no step or release is renumbered.
+
 ## 4.5.2
 
 The progress page, on the owner's call.

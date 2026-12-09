@@ -35,8 +35,8 @@ Updated 2026-12-09. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMA
 | P2 GTA 6 tracker | Weeks 5 to 6 | 4 of 5 | ⚪ Not yet: your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next |
 | P3 Planner | Weeks 7 to 8 | 7 of 7 | ⚪ Not yet: a full week is planned around your work and events, and check-ins re-pack the day |
 | P4 Settings and customisation | Week 9 | 5 of 5 | ⚪ Not yet: you change how the site looks and which AI does each job, with no server edit |
-| P5 CS2 | Weeks 10 to 11 | 0 of 4 | ⚪ Not yet: matches arrive on their own after each game, and the first weekly report names two focus areas |
-| P6 Minecraft | Weeks 12 to 14 | 0 of 4 | ⚪ Not yet: the quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
+| P5 Minecraft | Weeks 10 to 12 | 0 of 4 | ⚪ Not yet: the quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
+| P6 CS2 | Weeks 13 to 14 | 0 of 4 | ⚪ Not yet: matches arrive on their own after each game, and the first weekly report names two focus areas |
 | P7 Autonomy and evolution | Weeks 15 to 16 | 0 of 6 | ⚪ Not yet: one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan |
 | P8 Adapter SDK and projects | Week 17 on | 0 of 5 | ⚪ Not yet: a new game is added from a manifest alone, and a project is tracked from GitHub evidence |
 | P9 Stretch | Later | 0 of 4 | No gate |

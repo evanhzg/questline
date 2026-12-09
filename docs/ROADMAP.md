@@ -80,27 +80,27 @@ Week 9. Make the site yours, and manage the AI from it. 5 of 5 steps done.
 
 > **⚪ Not yet:** you change how the site looks and which AI does each job, with no server edit
 
-## P5 CS2
+## P5 Minecraft
 
-Weeks 10 to 11. Stats, demos and a weekly coach for CS2. 0 of 4 steps done.
+Weeks 10 to 12. All the Mons and other quest-book packs, with a HUD. 0 of 4 steps done.
 
-- [ ] **5.1** FACEIT, Leetify and Valve ingest
-- [ ] **5.2** Demo pipeline
-- [ ] **5.3** Metrics dashboard
-- [ ] **5.4** Weekly coaching loop
-
-> **⚪ Not yet:** matches arrive on their own after each game, and the first weekly report names two focus areas
-
-## P6 Minecraft
-
-Weeks 12 to 14. All the Mons and other quest-book packs, with a HUD. 0 of 4 steps done.
-
-- [ ] **6.1** Quest-book import
-- [ ] **6.2** Save watcher
-- [ ] **6.3** Questline Link mod
-- [ ] **6.4** ATMons pathfinder
+- [ ] **5.1** Quest-book import
+- [ ] **5.2** Save watcher
+- [ ] **5.3** Questline Link mod
+- [ ] **5.4** ATMons pathfinder
 
 > **⚪ Not yet:** the quest book is imported, the mod is connected, and the HUD shows the next 5 steps
+
+## P6 CS2
+
+Weeks 13 to 14. Stats, demos and a weekly coach for CS2. 0 of 4 steps done.
+
+- [ ] **6.1** FACEIT, Leetify and Valve ingest
+- [ ] **6.2** Demo pipeline
+- [ ] **6.3** Metrics dashboard
+- [ ] **6.4** Weekly coaching loop
+
+> **⚪ Not yet:** matches arrive on their own after each game, and the first weekly report names two focus areas
 
 ## P7 Autonomy and evolution
 
