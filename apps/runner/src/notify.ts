@@ -3,6 +3,7 @@
 // a second runner or a restart cannot send it twice. Channels: in-app (the row itself, read by the
 // pages), Web Push and ntfy. A channel that fails is logged and does not stop the others.
 import {
+  END_WINDOW_MS,
   dueNotices,
   readNotify,
   type DueNotice,
@@ -38,7 +39,11 @@ const AHEAD_MS = 16 * 60_000;
 
 /** Sends what is due now. Returns the notices recorded. */
 export async function notifyTick(deps: NotifyDeps, now: Date): Promise<DueNotice[]> {
-  const blocks = await deps.blocks(now, new Date(now.getTime() + AHEAD_MS));
+  // From an hour back, so a block that just ended can still ask how it went.
+  const blocks = await deps.blocks(
+    new Date(now.getTime() - END_WINDOW_MS),
+    new Date(now.getTime() + AHEAD_MS),
+  );
   if (!blocks.length) return [];
   const settings = await deps.settings();
   const due = dueNotices(

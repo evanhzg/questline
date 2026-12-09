@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.6.0
+
+Check-ins: after a block ends, you say how it went, and the rest of the plan follows.
+
+- **A notice at the end of each task block** (owner's choice), on the same channels as 3.5 (toast with a Check in link, Web Push, ntfy). It carries the block's check-in question, is sent once, and is sent for an hour after the block ends.
+- **A Check in card on `/planner`** for blocks that ended in the last six hours: **Done**, **Partly** (the minutes you did, 5 to under the block's length) or **Skipped**, with a note up to 300 characters. The minutes start from a recorded play session on the same game when there is one (owner's choice), else the block's length.
+- **The answer settles the block and the plan moves.** Done keeps the block; Partly shortens it to the minutes done, so the packer counts exactly that and the freed time goes back to the pool; Skipped counts nothing. Then the packer plans again from now (owner's choice): done, started and answered blocks never move, and blocks that did not change keep their ids. A task is never completed by a check-in alone. A block with no answer still counts for nothing, as before.
+- `POST /api/planner/blocks/:id/checkin` and `GET /api/planner/checkins`; `@questline/planner/checkin` holds the rules. Block gains `checkedAt`, `doneMin` and `checkNote` (migration `0011_checkins`).
+- The re-plan after an answer covers the same seven days as the Plan button, not only today; it gives the same plan for days that did not change.
+- Not yet run on the VPS.
+
 ## 3.5.0
 
 Notifications: each task block announces itself, with its goal.

@@ -66,9 +66,16 @@ export interface NoticeBlock {
   /** The task's title, or null for a block with no task (work, a break): those are not announced. */
   title: string | null;
   goal: string | null;
+  /** The block's check-in question (3.6). */
+  checkIn?: string | null;
+  /** Set once the check-in was answered. */
+  checkedAt?: Date | null;
 }
 
-export type NoticeKind = "lead" | "start";
+export type NoticeKind = "lead" | "start" | "end";
+
+/** How long after a block ends its check-in notice is still sent. */
+export const END_WINDOW_MS = 60 * 60_000;
 
 export interface DueNotice {
   blockId: string;
@@ -94,6 +101,8 @@ export function noticeText(
 ): { title: string; body: string } {
   const what = b.title ?? "Your block";
   const goal = b.goal && b.goal !== b.title ? b.goal : null;
+  if (kind === "end")
+    return { title: `How did ${what} go?`, body: b.checkIn || "Tell Questline how it went." };
   if (kind === "lead")
     return {
       title: `${what} at ${hhmm(b.startsAt, tz)}`,
@@ -105,7 +114,7 @@ export function noticeText(
 /**
  * The notices that should have gone out by `now` and have not. A notice is due from its time until the
  * block ends, so a runner that was down briefly catches up, and one down all evening does not flood
- * you with blocks that are over. A start that is due makes its own heads-up pointless, so that is skipped.
+ * you with blocks that are over (a finished block asks for its check-in for an hour). A start that is due makes its own heads-up pointless, so that is skipped.
  * `sent` holds `blockId|kind` for what was already recorded.
  */
 export function dueNotices(
@@ -118,7 +127,16 @@ export function dueNotices(
   const out: DueNotice[] = [];
   for (const b of blocks) {
     if (b.title === null || (b.status !== "PLANNED" && b.status !== "ACTIVE")) continue;
-    if (now >= b.endsAt) continue;
+    if (now >= b.endsAt) {
+      // The check-in (3.6): once, when the block ends, unless it was answered or is long over.
+      if (
+        !b.checkedAt &&
+        now.getTime() - b.endsAt.getTime() < END_WINDOW_MS &&
+        !sent.has(`${b.id}|end`)
+      )
+        out.push({ blockId: b.id, kind: "end", dueAt: b.endsAt, ...noticeText(b, "end", tz) });
+      continue;
+    }
     const startDue = now >= b.startsAt;
     if (startDue && !sent.has(`${b.id}|start`)) {
       out.push({ blockId: b.id, kind: "start", dueAt: b.startsAt, ...noticeText(b, "start", tz) });
