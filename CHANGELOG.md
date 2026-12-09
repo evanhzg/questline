@@ -9,6 +9,15 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.1.0
+
+The All the Mons quest book, read from the pack's own files (Phase 5, Minecraft).
+
+- **`packages/adapters/minecraft`**: an SNBT reader (quoted and unquoted keys, lists with or without commas, typed arrays such as `[I; 1, 2]`, number suffixes such as `1b`, `3L`, `1.5f`, `2.0d`, longs kept exact) and the FTB Quests book on top of it: chapter groups and their order, chapters, quests with their position, optional and hidden flags, tasks by type with their target and count (item, checkmark, kill, dimension, advancement, structure, biome, observation, stat, location, energy, fluid, XP, custom), dependencies (all, one of, a minimum, or a single task of another quest) and rewards (items, XP, levels, reward tables). Names and descriptions come from `lang/en_us.snbt`, with colour codes and pictures left out; a quest with no name takes its first task's, as in game. Anything it does not know is counted in a report, never dropped silently.
+- **Import**: `pnpm --filter @questline/minecraft quests:import --dir <pack folder>` writes the book as knowledge pack `atmons-quests@<pack version>` (the version from `config/bcc-common.toml`, or `--pack-version`), one node per quest and an edge per dependency; `--dry-run` only reports. Running it again changes nothing that did not change. A newer version is added beside the old one: it is diffed by quest id (added, removed, changed, kept), every account's marks move over by quest id, TODO tasks follow their quest, and a task whose quest is gone gets a comment and keeps its old link. How to run it on the server: `deploy/README.md`, "Minecraft quest book". The book is not in the repo; only a small hand-trimmed copy for the tests is.
+- **`/atmons`**: the chapters by group with your progress (optional quests apart), then a chapter's quests, each after the ones it waits on, with their tasks, what they wait on (across chapters too), rewards and text. Tap the square to mark a quest done, live on every open screen. Quests hidden in game stay hidden until tapped. In the menu (ATMons), on Home, as a start page and in Settings > games shown.
+- The owner's book reads in full: 71 chapters in 11 groups, 4,716 quests (650 optional, 187 hidden), 5,775 tasks, 7,146 rewards, 5,179 dependencies (9 on a task), with no unknown type or field and no dependency left unresolved.
+
 ## 4.5.3
 
 The plan changes on the owner's call (2026-12-09): Minecraft comes before CS2. Minecraft is now P5 (weeks 10 to 12, steps 5.1 to 5.4: quest-book import, save watcher, Questline Link mod, ATMons pathfinder) and CS2 is P6 (weeks 13 to 14, steps 6.1 to 6.4). The roadmap, `docs/PLAN.md` (build order and phase table), the README block and the Coach preview note follow; a Phase 5 table with proposed models and efforts is in `PROGRESS.md`. Nothing was built for either phase yet, so no step or release is renumbered.

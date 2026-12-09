@@ -3,6 +3,7 @@ import { completion, earnedTrophies, LINES, TROPHIES } from "@questline/gta6";
 import { gta6State } from "@/lib/gta6";
 import { buildGraph, evaluate, GATES, ref, WEAPONS } from "@questline/mw4";
 import { camoState, packLoaded } from "@/lib/camos";
+import { atmonsBook, atmonsDone, tally } from "@/lib/atmons";
 import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
 import { pendingProposals } from "@/lib/proposals";
@@ -23,6 +24,7 @@ const MODULES = [
   { id: "", label: "All modules" },
   { id: "mw4", label: "COD MW4" },
   { id: "gta6", label: "GTA 6" },
+  { id: "atmons", label: "All the Mons" },
   { id: "projects", label: "Projects" },
 ] as const;
 const NEXT_UP = 5;
@@ -43,18 +45,25 @@ export default async function Home({
   searchParams: Promise<{ module?: string }>;
 }) {
   const { accountId, socketToken } = await signedIn();
-  const [tasks, proposals, camoPack, camos, gta, nowState, zone, { prefs }] = await Promise.all([
-    listTasks(db(), accountId),
-    pendingProposals(db(), accountId),
-    packLoaded(db()),
-    camoState(db(), accountId),
-    gta6State(db(), accountId),
-    asAccount(db(), accountId, (tx) => loadNow(tx, accountId, new Date())),
-    accountZone(db(), accountId),
-    loadPrefs(db(), accountId),
-  ]);
+  const [tasks, proposals, camoPack, camos, gta, nowState, zone, { prefs }, mons] =
+    await Promise.all([
+      listTasks(db(), accountId),
+      pendingProposals(db(), accountId),
+      packLoaded(db()),
+      camoState(db(), accountId),
+      gta6State(db(), accountId),
+      asAccount(db(), accountId, (tx) => loadNow(tx, accountId, new Date())),
+      accountZone(db(), accountId),
+      loadPrefs(db(), accountId),
+      atmonsBook(db()),
+    ]);
   const showMw4 = !prefs.hiddenGames.includes("mw4");
   const showGta6 = !prefs.hiddenGames.includes("gta6");
+  const showAtmons = !prefs.hiddenGames.includes("atmons");
+  const monsTally =
+    mons && showAtmons
+      ? tally(mons.chapters, await atmonsDone(db(), accountId, mons.pack.id))
+      : null;
   const gtaResult = completion(gta.counters);
   const gtaLines = gtaResult.lines.filter((l) => l.done).length;
   const trophies = earnedTrophies(gta.counters, gta.trophies).size;
@@ -102,7 +111,12 @@ export default async function Home({
       <NowCard initial={nowState} tz={zone.tz} socketToken={socketToken} />
       <nav className="tabs" aria-label="Modules">
         {MODULES.filter(
-          (m) => !((m.id === "mw4" && !showMw4) || (m.id === "gta6" && !showGta6)),
+          (m) =>
+            !(
+              (m.id === "mw4" && !showMw4) ||
+              (m.id === "gta6" && !showGta6) ||
+              (m.id === "atmons" && !showAtmons)
+            ),
         ).map((m) => (
           <Link
             key={m.id}
@@ -183,6 +197,20 @@ export default async function Home({
             <Meter n={gtaResult.percent} of={100} tone="amber" />
             <p>
               {gtaResult.percent}% complete, {trophies} of {TROPHIES.length} trophies.
+            </p>
+          </Link>
+        )}
+        {showAtmons && (
+          <Link href="/atmons">
+            <span className="eyebrow">
+              {monsTally ? `${monsTally.done} / ${monsTally.required} quests` : "Not loaded"}
+            </span>
+            <h3>All the Mons</h3>
+            <Meter n={monsTally?.done ?? 0} of={monsTally?.required ?? 0} />
+            <p>
+              {mons
+                ? `${mons.chapters.length} chapters in the quest book, pack ${mons.pack.version}.`
+                : "The quest book is not loaded on this server yet."}
             </p>
           </Link>
         )}

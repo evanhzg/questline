@@ -13,6 +13,7 @@ Every command below runs **as root on the server**, exactly as written. The only
 | Questline is running; turn on the AI runner, once | [AI runner](#ai-runner)                       |
 | The AI runner works; add Gemini to spare Claude   | [Gemini](#gemini)                             |
 | Keep a copy of the database on your PC            | [Backups](#backups)                           |
+| Load or update the All the Mons quest book        | [Minecraft quest book](#minecraft-quest-book) |
 | The site shows something else, or a step failed   | [Something went wrong](#something-went-wrong) |
 
 If Questline already opens in your browser, the server is set up: **do not run the First time steps again**. Go to Every update.
@@ -158,6 +159,21 @@ bash deploy/set-env.sh VAPID_PRIVATE_KEY <the private key>
 ```
 
 Then `deploy.sh`. On `/settings` > Notifications, press Use this device on each phone or PC (on an iPhone, add Questline to the home screen first), and Add test quests to try it: the runner sends the notices, so `questline-runner` must be running. The keys stay in `/etc/questline/questline.env`, never in the repo.
+
+## Minecraft quest book
+
+`/atmons` shows the All the Mons quest book (5.1). It is not in the repo: it is read from the pack's own files, `config/ftbquests/quests` (chapters, chapter groups and the English names in `lang/en_us.snbt`), and loaded into the database as `atmons-quests@<pack version>`. Files only: nothing reads the game while it runs. `deploy.sh` does not do it; run it once, then again after each pack update.
+
+1. **Make the files readable by the `questline` user.** Point `--dir` at the Minecraft server's folder (or a copy of it): the script finds `config/ftbquests/quests` inside, and the pack version in `config/bcc-common.toml`. If the server's folder is not readable by `questline`, copy the two into a folder that is, keeping the `config/...` layout.
+2. **Try it without writing anything** (`--dry-run`). It prints the chapters, quests, tasks by type and dependencies, and anything it could not place:
+   ```bash
+   set -a; . /etc/questline/questline.env; set +a
+   sudo -u questline --preserve-env=DATABASE_URL bash -c 'cd /opt/questline && pnpm --filter @questline/minecraft quests:import --dir "/path/to/the/minecraft/server" --dry-run'   # ← your server's folder
+   ```
+   If it says the version is not in `bcc-common.toml`, add `--pack-version 1.2.3` (the version the launcher shows).
+3. **Load it:** the same command without `--dry-run`. Running it again with the same version changes nothing that did not change.
+
+After a pack update, load the new version the same way. It is added beside the old one and becomes the one `/atmons` shows; everyone's quests marked done move over by quest id. The script prints what changed (quests added, removed, changed) and how many marks stayed behind on removed quests. A TODO task tied to a removed quest gets a comment saying so and keeps pointing at the old version.
 
 ## Gemini
 

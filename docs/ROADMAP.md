@@ -82,9 +82,9 @@ Week 9. Make the site yours, and manage the AI from it. 5 of 5 steps done.
 
 ## P5 Minecraft
 
-Weeks 10 to 12. All the Mons and other quest-book packs, with a HUD. 0 of 4 steps done.
+Weeks 10 to 12. All the Mons and other quest-book packs, with a HUD. 1 of 4 steps done.
 
-- [ ] **5.1** Quest-book import
+- [x] **5.1** Quest-book import (v5.1.0) (The pack's FTB Quests book read from its files into atmons-quests@<version>; /atmons lists the chapters and their quests, tap to mark done. A new pack version carries progress over by quest id)
 - [ ] **5.2** Save watcher
 - [ ] **5.3** Questline Link mod
 - [ ] **5.4** ATMons pathfinder

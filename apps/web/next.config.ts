@@ -13,6 +13,7 @@ const config: NextConfig = {
     "@questline/ai",
     "@questline/mw4",
     "@questline/gta6",
+    "@questline/minecraft",
     "@questline/planner",
   ],
   serverExternalPackages: ["pg"],
