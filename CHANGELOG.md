@@ -9,6 +9,15 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 4.5.2
+
+The progress page, on the owner's call.
+
+- Each step shows the model and effort it runs with, in gray italics after its title (for example "Opus 5.5, high"). They come from the task table into `docs/roadmap.json` (`model` and `effort` on a step); steps of later phases have none until they are scheduled.
+- The phase buttons take their status's colour, with an icon in the same colour: green with a check when done, amber with a play mark when under way, gray with a pause mark on standby and with a clock when planned.
+- The page opens on the phase under way (the next one between phases) instead of the overview; the Overview button still lists every phase.
+- The effort cell of rows 3.5 to 3.7 was missing from the task table in `PROGRESS.md`; it is back (medium).
+
 ## 4.5.1
 
 The week % after task 4.5 is logged in `PROGRESS.md`: 13, read by the owner on 2026-12-09 (the week % before was not read). No change to the site.

@@ -1939,6 +1939,34 @@ a.budget-chip {
   font-weight: 400;
   margin-top: 2px;
 }
+.rm-step .how {
+  margin-left: 8px;
+  color: var(--faint);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 400;
+}
+.tabs > .ph {
+  align-items: center;
+}
+.tabs .ph-icon {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+}
+.tabs > .ph.done {
+  color: var(--green);
+}
+.tabs > .ph.doing {
+  color: var(--amber);
+}
+.tabs > .ph.standby,
+.tabs > .ph.planned {
+  color: var(--faint);
+}
+.tabs > .ph:hover {
+  filter: brightness(1.15);
+}
 .rm-line {
   margin: 8px 0;
   padding: 10px 14px;
