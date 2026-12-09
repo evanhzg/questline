@@ -6,15 +6,16 @@ Every command below runs **as root on the server**, exactly as written. The only
 
 ## Which part do you need?
 
-| Your situation                                    | Go to                                         |
-| ------------------------------------------------- | --------------------------------------------- |
-| A new server with no Questline yet                | [First time](#first-time)                     |
-| Questline is running and there is new code        | [Every update](#every-update)                 |
-| Questline is running; turn on the AI runner, once | [AI runner](#ai-runner)                       |
-| The AI runner works; add Gemini to spare Claude   | [Gemini](#gemini)                             |
-| Keep a copy of the database on your PC            | [Backups](#backups)                           |
-| Load or update the All the Mons quest book        | [Minecraft quest book](#minecraft-quest-book) |
-| The site shows something else, or a step failed   | [Something went wrong](#something-went-wrong) |
+| Your situation                                    | Go to                                             |
+| ------------------------------------------------- | ------------------------------------------------- |
+| A new server with no Questline yet                | [First time](#first-time)                         |
+| Questline is running and there is new code        | [Every update](#every-update)                     |
+| Questline is running; turn on the AI runner, once | [AI runner](#ai-runner)                           |
+| The AI runner works; add Gemini to spare Claude   | [Gemini](#gemini)                                 |
+| Keep a copy of the database on your PC            | [Backups](#backups)                               |
+| Load or update the All the Mons quest book        | [Minecraft quest book](#minecraft-quest-book)     |
+| Mark quests done from the Minecraft server        | [Minecraft save watcher](#minecraft-save-watcher) |
+| The site shows something else, or a step failed   | [Something went wrong](#something-went-wrong)     |
 
 If Questline already opens in your browser, the server is set up: **do not run the First time steps again**. Go to Every update.
 
@@ -174,6 +175,25 @@ Then `deploy.sh`. On `/settings` > Notifications, press Use this device on each 
 3. **Load it:** the same command without `--dry-run`. Running it again with the same version changes nothing that did not change.
 
 After a pack update, load the new version the same way. It is added beside the old one and becomes the one `/atmons` shows; everyone's quests marked done move over by quest id. The script prints what changed (quests added, removed, changed) and how many marks stayed behind on removed quests. A TODO task tied to a removed quest gets a comment saying so and keeps pointing at the old version.
+
+## Minecraft save watcher
+
+The watcher (5.2) reads the quest progress FTB Quests keeps in the world, `world/ftbquests/<team>.snbt`, and posts the quests a team completed to Questline, which marks them done on `/atmons`. Files only: nothing reads the game while it runs. It marks quests done and never undoes one, so a quest you ticked by hand stays ticked. Load the quest book first (above): a reported quest the book does not have is counted and ignored.
+
+1. **Make a token.** On `/settings` > Devices and tokens, choose Minecraft server, name it (for example "ATMons server") and press Make token. Copy it once.
+2. **Find your team.** On the machine that can read the server's files:
+   ```bash
+   pnpm --filter @questline/minecraft quests:watch --world "/path/to/the/minecraft/server" --list
+   ```
+   It prints each team's id, name and how many quests it completed. A player alone has a team named `Name#1a2b3c4d`; a party shares one team (`TEAM#...`). Progress is per team, so pick the one you play in.
+3. **Try it once:**
+   ```bash
+   QUESTLINE_TOKEN=qld_... pnpm --filter @questline/minecraft quests:watch --world "/path/to/the/minecraft/server" --team <id or name> --url https://questline.example.com --once
+   ```
+   It prints how many quests were completed and how many were newly marked. The token is read from the environment, never the command line.
+4. **Keep it running** (optional): `deploy/systemd/questline-quest-watcher.service` is a template, not installed by `deploy.sh`. It needs a user that can read the world's files, and an env file (`/etc/questline/quest-watcher.env`, mode 0600) with `QUESTLINE_TOKEN`, `QUESTLINE_URL`, `WATCH_WORLD` and `WATCH_TEAM`. It looks every 30 seconds and posts only when the completed list changed.
+
+A friend who plays on the server gets their own token, on their own account, and their own `--team`.
 
 ## Gemini
 

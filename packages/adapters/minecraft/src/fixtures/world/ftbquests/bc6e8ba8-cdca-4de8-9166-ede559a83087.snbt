@@ -1,0 +1,24 @@
+{
+	version: 1
+	uuid: "bc6e8ba8cdca4de89166ede559a83087"
+	name: "Player#bc6e8ba8"
+	lock: false
+	rewards_blocked: false
+	task_progress: {
+		00DDA48F9632A5C1: 1L
+		33218EFDD498E9DB: 1L
+	}
+	started: {
+		3BC0A50886A3222B: 1796038789054L
+		33218EFDD498E9DB: 1796038789054L
+		00DDA48F9632A5C1: 1796038789099L
+	}
+	completed: {
+		3BC0A50886A3222B: 1796036360530L
+		33218EFDD498E9DB: 1796036360530L
+		270befade842144b: 1796036364376L
+		nonsense: 1L
+	}
+	repeatable: { }
+	player_data: { }
+}

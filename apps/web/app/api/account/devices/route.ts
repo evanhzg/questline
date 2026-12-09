@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { parseBody, withAccount } from "@/lib/api";
-import { AccountError, createDevice, listDevices } from "@/lib/account";
+import { AccountError, TOKEN_KINDS, createDevice, listDevices } from "@/lib/account";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +12,13 @@ export const GET = () =>
 /** Makes a desktop-agent token. The token is in this answer only; it cannot be read back. */
 export const POST = (req: Request) =>
   withAccount(async (accountId) => {
-    const body = await parseBody(req, z.object({ label: z.string() }).strict());
+    const body = await parseBody(
+      req,
+      z.object({ label: z.string(), kind: z.enum(TOKEN_KINDS).optional() }).strict(),
+    );
     if ("error" in body) return body.error;
     try {
-      const made = await createDevice(db(), accountId, body.data.label);
+      const made = await createDevice(db(), accountId, body.data.label, body.data.kind);
       return NextResponse.json(made, { status: 201, headers: { "Cache-Control": "no-store" } });
     } catch (e) {
       if (e instanceof AccountError)

@@ -37,11 +37,15 @@ export async function listDevices(db: Db, accountId: string): Promise<DeviceView
   return rows.map(view);
 }
 
-/** A new desktop-agent token. It is returned once; only its hash is stored. */
+/** A new device token (a desktop agent, or a Minecraft server's save watcher). It is returned once; only its hash is stored. */
+export const TOKEN_KINDS = ["DESKTOP_AGENT", "MINECRAFT_SERVER"] as const;
+export type TokenKind = (typeof TOKEN_KINDS)[number];
+
 export async function createDevice(
   db: Db,
   accountId: string,
   label: string,
+  kind: TokenKind = "DESKTOP_AGENT",
 ): Promise<{ device: DeviceView; token: string }> {
   const name = label.trim();
   if (!name || name.length > LABEL_MAX)
@@ -49,7 +53,7 @@ export async function createDevice(
   const token = `qld_${randomBytes(32).toString("base64url")}`;
   const d = await asAccount(db, accountId, (tx) =>
     tx.device.create({
-      data: { accountId, kind: "DESKTOP_AGENT", label: name, tokenHash: hashToken(token) },
+      data: { accountId, kind, label: name, tokenHash: hashToken(token) },
     }),
   );
   return { device: view(d), token };

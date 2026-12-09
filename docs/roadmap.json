@@ -408,10 +408,10 @@
           "kind": "step",
           "id": "5.2",
           "title": "Save watcher",
-          "status": "planned",
+          "status": "done",
           "model": "Sonnet 5.5",
           "effort": "medium",
-          "note": ""
+          "note": "A watcher reads FTB Quests team progress from the world files and posts completed quests; the server marks them done; not installed on the VPS yet"
         },
         {
           "kind": "step",
