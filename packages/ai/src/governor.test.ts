@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_MS, decide, nextNight, pace, type DecideInput, type UsageSnapshot } from "./governor";
+import {
+  HOUR_MS,
+  PLAN_LIMITS,
+  decide,
+  nextNight,
+  pace,
+  type DecideInput,
+  type UsageSnapshot,
+} from "./governor";
 import { MODELS, ROUTES } from "./routing";
 
 const DAY_MS_FOR_TESTS = 24 * HOUR_MS;
@@ -211,5 +219,34 @@ describe("nextNight", () => {
     expect(nextNight(new Date(2026, 11, 8, 4, 0))).toBeNull();
     expect(nextNight(new Date(2026, 11, 8, 1, 0))).toEqual(new Date(2026, 11, 8, 3, 0));
     expect(nextNight(new Date(2026, 11, 8, 9, 0))).toEqual(new Date(2026, 11, 9, 3, 0));
+  });
+});
+
+describe("the owner's limits (4.3)", () => {
+  it("are the plan's by default", () => {
+    const r = reading({ weekPct: 55, resetsInDays: 4 });
+    expect(pace(r, now)).toEqual(pace(r, now, PLAN_LIMITS));
+  });
+
+  it("move the pace's mode", () => {
+    // 20% used with 3.5 days left: 30 points behind pace.
+    expect(pace(reading(), now, { ...PLAN_LIMITS, pauseWeekPct: 20 }).mode).toBe("paused");
+    const ahead = reading({ weekPct: 46, resetsInDays: 4 }); // 3 points ahead
+    expect(pace(ahead, now).mode).toBe("normal");
+    expect(pace(ahead, now, { ...PLAN_LIMITS, leanAhead: 2 }).mode).toBe("lean");
+    expect(pace(ahead, now, { ...PLAN_LIMITS, leanAhead: 0, pauseAhead: 2 }).mode).toBe("paused");
+  });
+
+  it("cap the budget shares, the 5-hour window and the ask threshold", () => {
+    const limits = { ...PLAN_LIMITS, scheduledPct: 2, fiveHourCeiling: 50, askAbovePct: 1 };
+    expect(
+      decide(input("nightly_plan", { limits, spentPct: { interactive: 0, scheduled: 2 } })),
+    ).toMatchObject({ action: "rules", mode: "paused" });
+    expect(
+      decide(input("nightly_plan", { limits, r: reading({ fiveHourPct: 60 }) })),
+    ).toMatchObject({ action: "wait" });
+    expect(decide(input("nightly_plan", { r: reading({ fiveHourPct: 60 }) })).action).toBe("run");
+    expect(decide(input("nightly_plan", { limits, estimatePct: 1.5 })).action).toBe("ask");
+    expect(decide(input("nightly_plan", { estimatePct: 1.5 })).action).toBe("run");
   });
 });

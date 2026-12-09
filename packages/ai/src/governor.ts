@@ -2,7 +2,15 @@
  * Quota governor (docs/PLAN.md, "Quota governor" and "Working within your Pro plan").
  * Pure functions: the runner and the web budget widget feed them the latest usage reading and the ledger.
  */
-import { MODELS, WEEK_SHARE_PCT, shareOf, type Effort, type JobRoute, type Route } from "./routing";
+import {
+  MODELS,
+  ROUTES,
+  WEEK_SHARE_PCT,
+  shareOf,
+  type Effort,
+  type JobRoute,
+  type Route,
+} from "./routing";
 
 export type Mode = "normal" | "lean" | "paused";
 
@@ -25,6 +33,60 @@ export const NIGHT_START_HOUR = 3;
 export const NIGHT_END_HOUR = 7;
 /** A wait with no known end is looked at again after this long. */
 export const RECHECK_MS = 15 * 60_000;
+
+/**
+ * The governor's limits (4.3). The plan's values are the loosest allowed: on /settings the owner can
+ * make each one stricter, never looser (settings.ts, USAGE_BOUNDS).
+ */
+export interface UsageLimits {
+  /** Share of the week scheduled jobs may use (nightly plan, reviews, debriefs, pack checks). */
+  scheduledPct: number;
+  /** Share of the week answers on demand may use. */
+  interactivePct: number;
+  /** Lean beyond this many points ahead of pace. */
+  leanAhead: number;
+  /** Claude paused beyond this many points ahead of pace. */
+  pauseAhead: number;
+  /** Claude paused at this share of the week, whatever the pace. */
+  pauseWeekPct: number;
+  /** No job starts above this share of the 5-hour window. */
+  fiveHourCeiling: number;
+  /** A job estimated above this share of the week waits for the owner's OK. */
+  askAbovePct: number;
+}
+
+export const PLAN_LIMITS: UsageLimits = {
+  scheduledPct: WEEK_SHARE_PCT.scheduled,
+  interactivePct: WEEK_SHARE_PCT.interactive,
+  leanAhead: LEAN_AHEAD,
+  pauseAhead: PAUSE_AHEAD,
+  pauseWeekPct: PAUSE_WEEK_PCT,
+  fiveHourCeiling: FIVE_HOUR_CEILING,
+  askAbovePct: ASK_ABOVE_PCT,
+};
+
+/** The limit on one budget share. */
+export const shareLimit = (l: UsageLimits, share: keyof typeof WEEK_SHARE_PCT) =>
+  share === "interactive" ? l.interactivePct : l.scheduledPct;
+
+/** Share of the week a run cost: the rise between the readings around it. */
+export const runDelta = (r: { weekPctBefore: number | null; weekPctAfter: number | null }) =>
+  r.weekPctBefore === null || r.weekPctAfter === null
+    ? null
+    : Math.max(0, r.weekPctAfter - r.weekPctBefore);
+
+/** Share of the week Questline's runs used, per budget share. Runs of unknown jobs do not count. */
+export function spentShares(
+  runs: { job: string; weekPctBefore: number | null; weekPctAfter: number | null }[],
+): { interactive: number; scheduled: number } {
+  const spent = { interactive: 0, scheduled: 0 };
+  for (const r of runs) {
+    const route = ROUTES[r.job];
+    const d = runDelta(r);
+    if (route && d !== null) spent[shareOf(route.class)] += d;
+  }
+  return spent;
+}
 
 export interface UsageSnapshot {
   fiveHourPct: number;
@@ -57,7 +119,11 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
  * Where the week stands. A window that has reset since the reading counts as empty: the next weekly
  * reset is a whole week later, and the 5-hour window restarts with the next request.
  */
-export function pace(reading: UsageSnapshot | null, now: Date): Pace {
+export function pace(
+  reading: UsageSnapshot | null,
+  now: Date,
+  limits: UsageLimits = PLAN_LIMITS,
+): Pace {
   if (!reading) {
     return {
       mode: "normal",
@@ -90,11 +156,11 @@ export function pace(reading: UsageSnapshot | null, now: Date): Pace {
 
   let mode: Mode = "normal";
   let reason = `${round1(Math.abs(ahead))} points ${ahead > 0 ? "ahead of" : "behind"} pace`;
-  if (weekPct >= PAUSE_WEEK_PCT) {
+  if (weekPct >= limits.pauseWeekPct) {
     mode = "paused";
     reason = `${round1(weekPct)}% of the week used`;
-  } else if (ahead > PAUSE_AHEAD) mode = "paused";
-  else if (ahead > LEAN_AHEAD) mode = "lean";
+  } else if (ahead > limits.pauseAhead) mode = "paused";
+  else if (ahead > limits.leanAhead) mode = "lean";
 
   return {
     mode,
@@ -148,6 +214,8 @@ export interface DecideInput {
    * otherwise to rules. Turning Gemini off is `geminiAvailable: false`.
    */
   claudeOff?: boolean;
+  /** The owner's limits from /settings (4.3); the plan's when unset. Pass the same to `pace`. */
+  limits?: UsageLimits;
 }
 
 /** Gemini effort for a job: the effort of its normal route. */
@@ -169,6 +237,7 @@ export function nextNight(now: Date): Date | null {
 /** What to do with one queued run right now. */
 export function decide(input: DecideInput): Decision {
   const { route: job, pace: p, now } = input;
+  const limits = input.limits ?? PLAN_LIMITS;
   let mode = p.mode;
   const notes: string[] = [`${mode}: ${p.reason}`];
 
@@ -194,13 +263,18 @@ export function decide(input: DecideInput): Decision {
   }
 
   const share = shareOf(job.class);
-  if (input.spentPct[share] >= WEEK_SHARE_PCT[share]) {
+  const shareMax = shareLimit(limits, share);
+  if (input.spentPct[share] >= shareMax) {
     mode = "paused";
-    notes.push(`Questline used its ${WEEK_SHARE_PCT[share]}% ${share} share of the week`);
+    notes.push(
+      shareMax === 0
+        ? `the ${share} share of the week is set to 0%`
+        : `Questline used its ${shareMax}% ${share} share of the week`,
+    );
   }
 
   let route = job[mode];
-  const fiveHourHigh = p.fiveHourPct !== null && p.fiveHourPct > FIVE_HOUR_CEILING;
+  const fiveHourHigh = p.fiveHourPct !== null && p.fiveHourPct > limits.fiveHourCeiling;
   if (fiveHourHigh && route.provider === "claude") {
     // A full window refuses every request, so a lighter model does not help.
     if (job.class === "interactive" && p.fiveHourPct! < 100) {
@@ -251,7 +325,7 @@ export function decide(input: DecideInput): Decision {
 
   if (!input.approved) {
     const unmeasuredOpus = route.model === MODELS.opus && input.estimatePct === null;
-    const costly = input.estimatePct !== null && input.estimatePct > ASK_ABOVE_PCT;
+    const costly = input.estimatePct !== null && input.estimatePct > limits.askAbovePct;
     if (job.alwaysAsk || unmeasuredOpus || costly) {
       const why = job.alwaysAsk
         ? "this job always asks first"

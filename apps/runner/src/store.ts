@@ -3,13 +3,13 @@
  * Every query runs as the owner's account, so row-level security keeps the runner to the owner's runs.
  */
 import {
-  applyJobSetting,
   mergeAiStatus,
   priorityOf,
   readAiSettings,
   readAiStatus,
-  ROUTES,
-  shareOf,
+  routeFor,
+  runDelta,
+  spentShares,
   type AiSettings,
   type AiStatusPatch,
   type UsageSnapshot,
@@ -22,6 +22,8 @@ export interface QueuedRun {
   job: string;
   input: unknown;
   approvedAt: Date | null;
+  /** Approved with the cheaper option (4.3): runs on the job's lean route. */
+  lighter: boolean;
   attempts: number;
 }
 
@@ -76,11 +78,6 @@ export interface Store {
 
 /** Measurements needed before a job's estimate counts. */
 export const MIN_MEASUREMENTS = 3;
-
-const delta = (r: { weekPctBefore: number | null; weekPctAfter: number | null }) =>
-  r.weekPctBefore === null || r.weekPctAfter === null
-    ? null
-    : Math.max(0, r.weekPctAfter - r.weekPctBefore);
 
 /** The owner's account, from OWNER_STEAM_ID. The runner works for nobody else. */
 export async function ownerAccountId(db: Db, steamId: string | undefined): Promise<string> {
@@ -142,7 +139,14 @@ export function prismaStore(db: Db, accountId: string): Store {
           },
           orderBy: [{ priority: "asc" }, { queuedAt: "asc" }],
           take: limit,
-          select: { id: true, job: true, input: true, approvedAt: true, attempts: true },
+          select: {
+            id: true,
+            job: true,
+            input: true,
+            approvedAt: true,
+            lighter: true,
+            attempts: true,
+          },
         }),
       ),
 
@@ -160,21 +164,15 @@ export function prismaStore(db: Db, accountId: string): Store {
       return count === 1;
     },
 
-    spentPct: async (since) => {
-      const runs = await as((tx) =>
-        tx.aiRun.findMany({
-          where: { accountId, startedAt: { gte: since }, weekPctAfter: { not: null } },
-          select: { job: true, weekPctBefore: true, weekPctAfter: true },
-        }),
-      );
-      const spent = { interactive: 0, scheduled: 0 };
-      for (const r of runs) {
-        const route = ROUTES[r.job];
-        const d = delta(r);
-        if (route && d !== null) spent[shareOf(route.class)] += d;
-      }
-      return spent;
-    },
+    spentPct: async (since) =>
+      spentShares(
+        await as((tx) =>
+          tx.aiRun.findMany({
+            where: { accountId, startedAt: { gte: since }, weekPctAfter: { not: null } },
+            select: { job: true, weekPctBefore: true, weekPctAfter: true },
+          }),
+        ),
+      ),
 
     estimatePct: async (job) => {
       const runs = await as((tx) =>
@@ -191,7 +189,7 @@ export function prismaStore(db: Db, accountId: string): Store {
           select: { weekPctBefore: true, weekPctAfter: true },
         }),
       );
-      const ds = runs.map(delta).filter((d): d is number => d !== null);
+      const ds = runs.map(runDelta).filter((d): d is number => d !== null);
       return ds.length < MIN_MEASUREMENTS ? null : ds.reduce((a, b) => a + b, 0) / ds.length;
     },
 
@@ -242,15 +240,14 @@ export async function queueRun(
   input: Prisma.InputJsonValue,
   trigger: "user" | "schedule",
 ): Promise<string> {
-  const table = ROUTES[job];
-  if (!table) throw new Error(`no route for job "${job}"`);
   const run = await asAccount(db, accountId, async (tx) => {
     // The planned route shows the owner's model and effort for the job (4.2), if any.
     const a = await tx.account.findUniqueOrThrow({
       where: { id: accountId },
       select: { ai: true },
     });
-    const route = applyJobSetting(table, readAiSettings(a.ai).jobs[job]);
+    const route = routeFor(readAiSettings(a.ai), job);
+    if (!route) throw new Error(`no route for job "${job}"`);
     const planned = route.normal;
     return tx.aiRun.create({
       data: {

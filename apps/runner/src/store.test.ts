@@ -139,7 +139,7 @@ describe.skipIf(!process.env.DATABASE_URL)("runner store against Postgres", () =
       data: { ai: { providers: { gemini: false }, jobs: { nightly_plan: { model: "opus" } } } },
     });
     const store = prismaStore(db, ids.owner);
-    expect(await store.aiSettings()).toEqual({
+    expect(await store.aiSettings()).toMatchObject({
       providers: { claude: true, gemini: false },
       jobs: { nightly_plan: { off: false, model: "opus", effort: null } },
     });

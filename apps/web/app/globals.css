@@ -666,6 +666,9 @@ kbd {
   clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px);
   white-space: nowrap;
 }
+a.budget-chip {
+  text-decoration: none;
+}
 .budget-chip.lean {
   color: var(--amber);
   background: var(--raised);

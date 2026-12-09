@@ -1,4 +1,4 @@
-import { pace } from "@questline/ai";
+import { pace, readAiSettings } from "@questline/ai";
 import { asAccount, type Db } from "@questline/db";
 
 export interface AiBudget {
@@ -20,7 +20,7 @@ export interface AiBudget {
 
 /** What the "AI budget" widget shows: the governor's mode, both windows and the runner's queue. */
 export async function aiBudget(db: Db, accountId: string, now = new Date()): Promise<AiBudget> {
-  const [reading, counts, runs] = await asAccount(db, accountId, (tx) =>
+  const [reading, counts, runs, account] = await asAccount(db, accountId, (tx) =>
     Promise.all([
       tx.usageReading.findFirst({ where: { accountId }, orderBy: { readAt: "desc" } }),
       tx.aiRun.groupBy({
@@ -34,9 +34,11 @@ export async function aiBudget(db: Db, accountId: string, now = new Date()): Pro
         take: 3,
         select: { id: true, job: true, outcome: true, queuedAt: true, finishedAt: true },
       }),
+      tx.account.findUnique({ where: { id: accountId }, select: { ai: true } }),
     ]),
   );
-  const p = pace(reading, now);
+  // The mode under the owner's limits (4.3), as the runner sees it.
+  const p = pace(reading, now, readAiSettings(account?.ai).usage);
   const count = (o: string) => counts.find((c) => c.outcome === o)?._count ?? 0;
   return {
     mode: p.mode,

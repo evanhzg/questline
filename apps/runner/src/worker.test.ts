@@ -61,6 +61,7 @@ function memoryStore(reading: UsageSnapshot | null) {
       job,
       input: {},
       approvedAt: null,
+      lighter: false,
       attempts: 0,
       outcome: "QUEUED",
       notBefore: null,
@@ -410,6 +411,57 @@ describe("tick with the owner's job settings (4.2)", () => {
     await tick(deps);
     expect(run.outcome).toBe("FAILED");
     expect(status().claude).toEqual(EMPTY_AI_STATUS.claude);
+  });
+});
+
+describe("tick with the owner's limits and approvals (4.3)", () => {
+  it("pauses Claude at the owner's stricter share of the week", async () => {
+    let called = false;
+    const { deps, add, settings } = setup(fresh, async () => {
+      called = true;
+      return okResult();
+    });
+    settings.usage = { ...settings.usage, pauseWeekPct: 15 };
+    const run = add("ping");
+    expect(await tick(deps)).toBe("idle");
+    expect(called).toBe(false);
+    expect(run).toMatchObject({ outcome: "SKIPPED_BY_GOVERNOR", mode: "paused" });
+  });
+
+  it("skips Claude once a budget share set to 0% is reached", async () => {
+    const { deps, add, settings } = setup(fresh, async () => okResult());
+    settings.usage = { ...settings.usage, interactivePct: 0 };
+    const run = add("ping");
+    await tick(deps);
+    expect(run.outcome).toBe("SKIPPED_BY_GOVERNOR");
+    expect(run.note).toContain("interactive share of the week is set to 0%");
+  });
+
+  it("asks first for a job the owner marked, and runs it once approved", async () => {
+    const { deps, add, settings } = setup(fresh, async () => okResult());
+    settings.askFirst = ["ping"];
+    const run = add("ping");
+    expect(await tick(deps)).toBe("idle");
+    expect(run.outcome).toBe("AWAITING_APPROVAL");
+    Object.assign(run, { outcome: "QUEUED", approvedAt: now });
+    expect(await tick(deps)).toBe("ran");
+    expect(run.outcome).toBe("OK");
+  });
+
+  it("runs a run approved on the cheaper option on the job's lean route", async () => {
+    let seen: ProviderRequest | null = null;
+    const { deps, add } = setup(fresh, async (req) => {
+      seen = req;
+      return okResult();
+    });
+    const run = add("nightly_plan", {
+      input: { day: "2026-12-07" },
+      approvedAt: now,
+      lighter: true,
+    });
+    await tick(deps);
+    expect(seen!).toMatchObject({ model: "claude-sonnet-5-5", effort: "medium" });
+    expect(run).toMatchObject({ model: "claude-sonnet-5-5", effort: "medium" });
   });
 });
 

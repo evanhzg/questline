@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { openSocket } from "@/lib/socket";
 
@@ -90,14 +91,22 @@ export function BudgetChip({ socketToken }: { socketToken: string }) {
   if (!b) return null;
   const title = describe(b);
   const waiting = b.awaitingApproval > 0;
+  // Runs waiting for your OK are answered on /settings (4.3).
+  if (waiting)
+    return (
+      <Link
+        href="/settings#approvals"
+        className="budget-chip ask"
+        title={title}
+        role="status"
+        aria-label={title}
+      >
+        AI · {b.awaitingApproval} waiting
+      </Link>
+    );
   return (
-    <span
-      className={`budget-chip ${waiting ? "ask" : b.mode}`}
-      title={title}
-      role="status"
-      aria-label={title}
-    >
-      {waiting ? `AI · ${b.awaitingApproval} waiting` : `AI · week ${pct(b.weekPct)}`}
+    <span className={`budget-chip ${b.mode}`} title={title} role="status" aria-label={title}>
+      AI · week {pct(b.weekPct)}
     </span>
   );
 }
@@ -137,7 +146,9 @@ export function AiRunner({ socketToken }: { socketToken: string }) {
           <Quota label="5-hour window" value={b.fiveHourPct} />
           <Quota label="Week" value={b.weekPct} tone="amber" />
           {b.awaitingApproval > 0 ? (
-            <p className="live-note warn">{b.awaitingApproval} waiting for your OK</p>
+            <p className="live-note warn">
+              <Link href="/settings#approvals">{b.awaitingApproval} waiting for your OK</Link>
+            </p>
           ) : (
             <p className="live-note">
               {b.readAt ? `Read ${age(b.readAt)}` : "No usage reading yet"}
