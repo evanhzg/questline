@@ -391,34 +391,84 @@
     },
     {
       "id": "p5",
-      "name": "P5 CS2",
-      "weeks": "Weeks 10 to 11",
-      "blurb": "Stats, demos and a weekly coach for CS2.",
+      "name": "P5 Minecraft",
+      "weeks": "Weeks 10 to 12",
+      "blurb": "All the Mons and other quest-book packs, with a HUD.",
       "items": [
         {
           "kind": "step",
           "id": "5.1",
+          "title": "Quest-book import",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.2",
+          "title": "Save watcher",
+          "status": "planned",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.3",
+          "title": "Questline Link mod",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.4",
+          "title": "ATMons pathfinder",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "label": "the quest book is imported, the mod is connected, and the HUD shows the next 5 steps",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "id": "p6",
+      "name": "P6 CS2",
+      "weeks": "Weeks 13 to 14",
+      "blurb": "Stats, demos and a weekly coach for CS2.",
+      "items": [
+        {
+          "kind": "step",
+          "id": "6.1",
           "title": "FACEIT, Leetify and Valve ingest",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "5.2",
+          "id": "6.2",
           "title": "Demo pipeline",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "5.3",
+          "id": "6.3",
           "title": "Metrics dashboard",
           "status": "planned",
           "note": ""
         },
         {
           "kind": "step",
-          "id": "5.4",
+          "id": "6.4",
           "title": "Weekly coaching loop",
           "status": "planned",
           "note": ""
@@ -427,48 +477,6 @@
           "kind": "line",
           "level": "major",
           "label": "matches arrive on their own after each game, and the first weekly report names two focus areas",
-          "state": "pending"
-        }
-      ]
-    },
-    {
-      "id": "p6",
-      "name": "P6 Minecraft",
-      "weeks": "Weeks 12 to 14",
-      "blurb": "All the Mons and other quest-book packs, with a HUD.",
-      "items": [
-        {
-          "kind": "step",
-          "id": "6.1",
-          "title": "Quest-book import",
-          "status": "planned",
-          "note": ""
-        },
-        {
-          "kind": "step",
-          "id": "6.2",
-          "title": "Save watcher",
-          "status": "planned",
-          "note": ""
-        },
-        {
-          "kind": "step",
-          "id": "6.3",
-          "title": "Questline Link mod",
-          "status": "planned",
-          "note": ""
-        },
-        {
-          "kind": "step",
-          "id": "6.4",
-          "title": "ATMons pathfinder",
-          "status": "planned",
-          "note": ""
-        },
-        {
-          "kind": "line",
-          "level": "major",
-          "label": "the quest book is imported, the mod is connected, and the HUD shows the next 5 steps",
           "state": "pending"
         }
       ]

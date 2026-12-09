@@ -21,7 +21,7 @@ It plugs into what you already run: the tools hub login, the Retakes Tools Windo
 | Friends | Invite-only accounts; each friend brings their own AI or uses rules only | Your Pro plan can't serve other people |
 | Usage | Questline's AI takes a capped share of your Pro week, follows your pace, and asks you before heavy jobs | Your own use comes first |
 
-Build order: foundations, COD tracker, planner, CS2, Minecraft, autonomy loop, then the adapter SDK. A first usable version lands around week 4 (estimate, see Roadmap). Your first goal is a camo milestone, which this order reaches first.
+Build order: foundations, COD tracker, planner, Minecraft, CS2, autonomy loop, then the adapter SDK. A first usable version lands around week 4 (estimate, see Roadmap). Your first goal is a camo milestone, which this order reaches first.
 
 ## Starting point: what exists and what I assumed
 
@@ -674,8 +674,8 @@ Each phase ships something you can use, and its gate is the test that proves it 
 | P2 GTA 6 tracker | 5–6 | The GTA 6 knowledge pack (every completion category), the completion page, manual input, screenshot reading, the route to 100% | Your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next |
 | P3 Planner | 7–8 | Availability and ICS import, an ICS feed of your plan, the slot packer, the nightly AI goal pass, notifications, check-ins, the Now card | A full week is planned around your work and events, and check-ins re-pack the day |
 | P4 Settings and customisation | 9 | The settings page, AI management, AI usage limits, subscriptions, general configuration | You change how the site looks and which AI does each job, with no server edit |
-| P5 CS2 | 10–11 | FACEIT, Leetify and Valve ingest, the demo pipeline, the metrics dashboard, the weekly coaching loop | Matches arrive on their own after each game, and the first weekly report names two focus areas |
-| P6 Minecraft | 12–14 | Quest-book import, the save watcher, the Questline Link mod, the ATMons pathfinder | The quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
+| P5 Minecraft | 10–12 | Quest-book import, the save watcher, the Questline Link mod, the ATMons pathfinder | The quest book is imported, the mod is connected, and the HUD shows the next 5 steps |
+| P6 CS2 | 13–14 | FACEIT, Leetify and Valve ingest, the demo pipeline, the metrics dashboard, the weekly coaching loop | Matches arrive on their own after each game, and the first weekly report names two focus areas |
 | P7 Autonomy and evolution | 15–16 | Levels L2 and L3, evolution signals, weekly estimate recalibration, the ledger dashboard, friends' own AI (their plan on their PC, or their API key), Questline in the Claude app (MCP connector with OAuth) | One area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan |
 | P8 Adapter SDK and projects | 17 on | The manifest format, the Steam achievements adapter, wiki-checklist packs, projects with GitHub and collector evidence, playing together with friends | A new game is added from a manifest alone, and a project is tracked from GitHub evidence |
 | P9 Stretch | Later | The `!coach` module, more game mods, voice check-ins, a mobile app | None: picked from what you use most |

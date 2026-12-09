@@ -70,6 +70,17 @@ Settings and customisation: change how the site looks and which AI does each job
 | 4.4 | Subscriptions: your AI plans, their limits and renewal dates                     | Sonnet 5.5 | medium | medium | done (this PR): your Claude and Gemini plans on `/settings` > AI subscriptions: plan name, renewal date with a monthly or yearly cycle that rolls a past date forward, and a limits note, all typed in; flagged within 7 days of renewal. Questline reads no billing (4.4.0)                                                                                                                                                                                                           | not measured  |
 | 4.5 | General configuration: notifications, devices and tokens, data export and delete | Sonnet 5.5 | medium | medium | done (this PR): on `/settings`, devices and tokens (make a desktop-agent token, shown once; revoke one), export as one JSON file, and delete everything then sign out after typing your display name (owner's choices). Notifications were done in 3.5 (4.5.0)                                                                                                                                                                                                                         | not read / 13 |
 
+## Phase 5
+
+Minecraft: All the Mons and other quest-book packs, with a HUD (`docs/PLAN.md`, Minecraft). Next, on the owner's call (2026-12-09): the phases of Minecraft and CS2 swapped, so Minecraft is P5 and CS2 is P6. Models and efforts are proposed here; the owner can change them before each task.
+
+| #   | Task               | Model      | Effort | Status  | Week % before / after |
+| --- | ------------------ | ---------- | ------ | ------- | --------------------- |
+| 5.1 | Quest-book import  | Opus 5.5   | high   | planned |                       |
+| 5.2 | Save watcher       | Sonnet 5.5 | medium | planned |                       |
+| 5.3 | Questline Link mod | Opus 5.5   | high   | planned |                       |
+| 5.4 | ATMons pathfinder  | Opus 5.5   | high   | planned |                       |
+
 ## Roadmap upkeep
 
 The overview of all phases is `docs/roadmap.json`. After a task or a milestone changes, edit that file, then run `pnpm roadmap`: it rewrites `docs/ROADMAP.md` and the roadmap block in the README. `pnpm roadmap:check` fails if they are out of date. Phase statuses must match the tables above. Each step also carries its `model` and `effort` from the task table; the progress page shows them, so add them when a task gets scheduled.

@@ -23,7 +23,7 @@ export default async function Coach() {
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="CS2 · weekly report" title="Your" accent="coach" />
-      <PreviewNote phase="p5" />
+      <PreviewNote phase="p6" />
       <dl className="stats">
         <div className="stat">
           <dt>Matches read</dt>
