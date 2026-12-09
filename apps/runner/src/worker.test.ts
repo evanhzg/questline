@@ -185,7 +185,7 @@ describe("tick", () => {
     const { deps, add } = setup(fresh, async () => {
       throw new Error("spawn claude ENOENT");
     });
-    const unknown = add("nightly_plan");
+    const unknown = add("weekly_review");
     const ping = add("ping");
     await tick(deps);
     expect(unknown).toMatchObject({ outcome: "FAILED", error: expect.stringContaining("no job") });

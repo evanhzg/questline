@@ -1,6 +1,17 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { asAccount, type Db, type Prisma } from "@questline/db";
+import {
+  applyBlockGoals,
+  GOAL_MAX,
+  GoalBudgetError,
+  LINE_MAX,
+  MAX_GOAL_SETS_PER_DAY,
+  MAX_GOALS_PER_CALL,
+  scheduleFor,
+} from "@questline/planner/goals";
+import { accountZone } from "@questline/planner/store";
+import { dayIn, isDay } from "@questline/planner/time";
 import type { Caller } from "./auth.js";
 
 /** The most proposals that can wait for review at once, and the most changes in one proposal. */
@@ -33,7 +44,9 @@ export const proposedTask = z
 
 /**
  * Tools for one caller. Reads are scoped to the caller's account. The AI changes nothing directly:
- * `propose_tasks` creates a proposal that waits for review, and `comment` adds a visible comment tagged as the AI's.
+ * `propose_tasks` creates a proposal that waits for review, `comment` adds a visible comment tagged as the AI's,
+ * and `set_block_goals` goes through the planner's validator, which applies goals at once (owner's choice, L2)
+ * as an applied proposal each block of which can be undone.
  */
 export function registerTools(server: McpServer, db: Db, caller: Caller) {
   const { accountId, runId } = caller;
@@ -282,5 +295,68 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
         });
         return text({ commentId: c.id });
       }),
+  );
+  server.registerTool(
+    "get_schedule",
+    {
+      title: "Get schedule",
+      description:
+        "One day of the player's plan: the blocks the planner packed (each with its task, if any, and its current goal) " +
+        "and the calendar events of that day. Times are the player's clock. Day defaults to today.",
+      inputSchema: {
+        day: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe("YYYY-MM-DD"),
+      },
+      annotations: readOnly,
+    },
+    async ({ day }) => {
+      const d = day ?? dayIn(new Date(), (await accountZone(db, accountId)).tz);
+      if (!isDay(d)) return fail("Not a date.");
+      return text(await scheduleFor(db, accountId, d));
+    },
+  );
+
+  server.registerTool(
+    "set_block_goals",
+    {
+      title: "Set block goals",
+      description:
+        `Give planned blocks a concrete goal, a success criterion and a check-in question. They apply at once and the player can undo each one. ` +
+        `Only blocks with a task that are still planned and have not ended take a goal; the answer lists any refused, and why. ` +
+        `At most ${MAX_GOALS_PER_CALL} blocks per call and ${MAX_GOAL_SETS_PER_DAY} calls per day: send every block of the day in one call.`,
+      inputSchema: {
+        reason: z.string().trim().min(1).max(500),
+        goals: z
+          .array(
+            z
+              .object({
+                blockId: z.string().min(1).max(64),
+                goal: z.string().trim().min(1).max(GOAL_MAX),
+                successCriterion: z.string().trim().min(1).max(LINE_MAX),
+                checkIn: z.string().trim().min(1).max(LINE_MAX),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(MAX_GOALS_PER_CALL),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async ({ reason, goals }) => {
+      try {
+        return text(await applyBlockGoals(db, accountId, { reason, goals, runId }));
+      } catch (e) {
+        if (e instanceof GoalBudgetError) return fail(e.message);
+        throw e;
+      }
+    },
   );
 }

@@ -23,7 +23,7 @@ export function icsStamp(d: Date): string {
 export function icsEscape(text: string): string {
   return text
     .replace(/\\/g, "\\\\")
-    .replace(/;/g, "\;")
+    .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
     .replace(/\r?\n/g, "\\n");
 }
@@ -51,7 +51,7 @@ export function icsFold(line: string): string {
   return out.join("\r\n ");
 }
 
-/** The plan as one calendar. Skipped blocks are left out;. */
+/** The plan as one calendar. Skipped blocks are left out. */
 export function planToIcs(blocks: FeedBlock[], now: Date, name = "Questline plan"): string {
   const lines = [
     "BEGIN:VCALENDAR",

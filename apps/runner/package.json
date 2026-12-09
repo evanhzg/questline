@@ -1,6 +1,6 @@
 {
   "name": "@questline/runner",
-  "version": "0.11.0",
+  "version": "3.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@questline/ai": "workspace:*",
-    "@questline/db": "workspace:*"
+    "@questline/db": "workspace:*",
+    "@questline/planner": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

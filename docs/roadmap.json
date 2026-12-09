@@ -233,15 +233,15 @@
           "kind": "step",
           "id": "3.3",
           "title": "The slot packer",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Open tasks fill free time, a break after 90 minutes, 3 h a game a day; button and nightly"
         },
         {
           "kind": "step",
           "id": "3.4",
           "title": "Nightly AI goal pass",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Goal, success criterion and check-in per block after the 03:00 re-plan; applied at once, each can be undone"
         },
         {
           "kind": "step",

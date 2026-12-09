@@ -9,6 +9,38 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.4.0
+
+The nightly AI goal pass, task 3.4. Every night the AI turns the packer's plain goals (the task's title) into a concrete goal for each block of the day, with a success criterion and the check-in question to ask when it ends.
+
+- **When**: right after the 03:00 re-plan, the runner queues the `nightly_plan` job for today's blocks, once per date, and only when the day has task blocks. The quota governor runs it like any other job: Gemini first when it is set up, Claude Sonnet 5.5 at high otherwise (medium in lean mode). When Claude is paused it is skipped and the packer's plain goals stay. By hand: `runner enqueue nightly_plan '{"day":"YYYY-MM-DD"}'`.
+- **What it writes**, per block with a task: a goal sized to the block's minutes (several blocks of one task split the work in order), how you know it is done, and one question answered with a tap or a number. Game objectives are named as your progress names them, never invented.
+- **Applied at once** (owner's choice: level L2 for the planner), through a validator: only blocks of your account that have a task, are still planned and have not ended take a goal; text is cut to one line (goal 200 characters, the others 160). Each set of goals is recorded as an applied proposal tied to its AI run, with a revision per block, and the day's plan points at the run. Change budget: 48 blocks a call, 6 goal sets a day.
+- **Undo** on `/planner`: a block with an AI goal says "Goal by the AI" with Undo, which puts back what it had before (the packer's goal, or the AI's previous one). Re-planning keeps the goals of blocks that come out the same.
+- **The week view** shows each block's goal, the task it is for, "Done when" and "Check-in".
+- **MCP tools**: `get_schedule` (one day's blocks with their tasks and goals, and that day's events, on your clock) and `set_block_goals` (the validator above). The validator lives in `@questline/planner/goals`, shared by the MCP server and the web app.
+- Fix in the nightly pass: the goal job was never queued when the runner had no log (optional chaining skipped the call); caught by its test before release.
+- Not run here: the job against a real model, to keep this week's usage. Its tools, validator, queueing and Undo are tested against Postgres, and the page in a production build. Escalation to Opus after two rejected plans (in the routing table) waits for check-ins: with goals applied at once there is no reject yet.
+- No migration.
+
+## 3.3.0
+
+The slot packer, task 3.3. `/planner` now plans your days: your free time fills with half-hour blocks of your open tasks, around your work and calendar events. The blocks also fill the ICS feed of your plan (3.2).
+
+- **Plan the next 7 days** on `/planner` > Week (owner's choice: a button, and every night). It plans today, from the next half-hour, and the six days after it, then says how much it planned and which tasks did not fit, due ones first ("1h short before it is due").
+- **What fills the time** (owner's choice: open tasks): TODO-table tasks still open (not blocked), each up to its estimate, rounded up to the half-hour; a task with no estimate gets an hour. Tasks due within these days go first, soonest first, and only before their due date; an overdue one goes first of all. Then the rest by priority, due date, and age.
+- **Breaks** (owner's choice): after 90 minutes of blocks in a row, the next half-hour stays free. A gap in your free time counts as a break. Meals and sleep: leave them unpainted on the template, as before.
+- **Variety**: one game (or project) gets at most 3 h a day; the rest of the time goes to other tasks, or stays free. This and the 90 minutes become settings in Phase 4.
+- **Fewer switches**: a block keeps the same task until its estimate, the cap or a break ends it, and the slots of one task merge into one block.
+- **Work hours** become Work blocks, hard and never moved. Calendar events are not copied: they are in your calendar already.
+- **A re-plan replaces only planned blocks that have not started.** Done, skipped and started blocks stay, and done or under-way time counts against the task's estimate. A block that comes out the same (same task, kind and times) is kept as it was, so its ID in the ICS feed and the goal the nightly pass gives it (3.4) stay. A planned block that ended counts for nothing until check-ins (3.6) say how it went.
+- **Every night after 03:00** in your time zone the runner plans the coming seven days again (no AI involved); a runner that was down at 03:00 does it when it comes back. `runner plan` does it by hand.
+- **Week view**: a planned day lists its blocks (game or project, the task as the goal, Planned, Now or Done) beside its events, and the day strip shows them. A Planned total sits beside Free to play.
+- `@questline/planner` gains the packer (`pack.ts`, pure) and its database side (`store.ts`: the days, `packPlan`, the blocks), shared by the web app and the runner; `@questline/planner` now depends on `@questline/db`. The web planner reads its days through it.
+- Fix: the plan feed escapes semicolons (`;`), which it wrote bare since 3.2.0; the test had the same slip.
+- No migration: the blocks use the `DayPlan` and `Block` tables of 0.2, under row-level security since 0.2.1.
+- The planner, runner and web Postgres tests, 3.2's link test included, were run on a local Postgres this time.
+
 ## 3.2.1
 
 A release rule for work finished out of phase order, no change to the plan.

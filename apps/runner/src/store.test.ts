@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@questline/db";
-import { ownerAccountId, prismaStore } from "./store";
+import { hasRunFor, ownerAccountId, prismaStore, queueRun } from "./store";
 
 // Needs a migrated Postgres: DATABASE_URL=... pnpm --filter @questline/runner test
 describe.skipIf(!process.env.DATABASE_URL)("runner store against Postgres", () => {
@@ -112,5 +112,24 @@ describe.skipIf(!process.env.DATABASE_URL)("runner store against Postgres", () =
     expect((await admin.aiRun.findUniqueOrThrow({ where: { id: stuck.id } })).outcome).toBe(
       "FAILED",
     );
+  });
+
+  it("queues the nightly goal pass at the plan priority, and knows it did for that date", async () => {
+    expect(await hasRunFor(db, ids.owner, "nightly_plan", "2026-12-10")).toBe(false);
+    const id = await queueRun(db, ids.owner, "nightly_plan", { day: "2026-12-10" }, "schedule");
+    const run = await admin.aiRun.findUniqueOrThrow({ where: { id } });
+    expect(run).toMatchObject({
+      job: "nightly_plan",
+      trigger: "schedule",
+      priority: 1,
+      outcome: "QUEUED",
+      provider: "claude",
+      model: "claude-sonnet-5-5",
+      effort: "high",
+    });
+    expect(await hasRunFor(db, ids.owner, "nightly_plan", "2026-12-10")).toBe(true);
+    expect(await hasRunFor(db, ids.owner, "nightly_plan", "2026-12-11")).toBe(false);
+    // Another account's runs are not seen.
+    expect(await hasRunFor(db, ids.other, "nightly_plan", "2026-12-10")).toBe(false);
   });
 });

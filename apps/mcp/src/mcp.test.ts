@@ -7,6 +7,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { createDb, type Db } from "@questline/db";
 import { hashToken, newToken } from "./auth";
 import { createMcpListener } from "./server";
+import { MAX_GOAL_SETS_PER_DAY } from "@questline/planner/goals";
 import { MAX_AI_COMMENTS_PER_HOUR, MAX_PENDING_PROPOSALS, MAX_TASKS_PER_PROPOSAL } from "./tools";
 
 // These need a migrated Postgres: DATABASE_URL=... pnpm --filter @questline/mcp test
@@ -88,6 +89,8 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     if (db) {
       const accountId = { in: [ids.a, ids.b] };
       await admin.comment.deleteMany({ where: { accountId } });
+      await admin.revision.deleteMany({ where: { accountId } });
+      await admin.dayPlan.deleteMany({ where: { accountId } });
       await admin.proposal.deleteMany({ where: { accountId } });
       await admin.aiRun.deleteMany({ where: { accountId } });
       await admin.task.deleteMany({ where: { accountId } });
@@ -124,6 +127,8 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
         "get_progress",
         "list_tasks",
         "propose_tasks",
+        "get_schedule",
+        "set_block_goals",
       ].sort(),
     );
     await c.close();
@@ -216,6 +221,90 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     });
     expect(over.error).toBe(true);
     expect(over.text).toContain("waiting for review");
+    await c.close();
+  });
+
+  it("reads a day's schedule and applies block goals through the validator", async () => {
+    await admin.account.update({ where: { id: ids.a }, data: { timezone: "Europe/Paris" } });
+    const day = "2030-01-15";
+    const planA = await admin.dayPlan.create({ data: { accountId: ids.a, day: new Date(day) } });
+    const planB = await admin.dayPlan.create({ data: { accountId: ids.b, day: new Date(day) } });
+    const block = (dayPlanId: string, taskId: string | null, from: string, to: string) =>
+      admin.block.create({
+        data: {
+          dayPlanId,
+          taskId,
+          kind: taskId ? "CS2" : "Work",
+          goal: taskId ? "Mirage smokes" : null,
+          startsAt: new Date(from),
+          endsAt: new Date(to),
+        },
+      });
+    const work = await block(planA.id, null, "2030-01-15T08:00:00Z", "2030-01-15T16:00:00Z");
+    const play = await block(planA.id, ids.taskA, "2030-01-15T18:30:00Z", "2030-01-15T20:00:00Z");
+    const theirs = await block(planB.id, ids.taskB, "2030-01-15T18:30:00Z", "2030-01-15T19:00:00Z");
+
+    const c = await connect(tokens.a, ids.runA);
+    const sched = await call(c, "get_schedule", { day });
+    expect(sched.data.timezone).toBe("Europe/Paris");
+    expect(
+      sched.data.blocks.map((b: { blockId: string; start: string; end: string }) => [
+        b.blockId,
+        b.start,
+        b.end,
+      ]),
+    ).toEqual([
+      [work.id, "09:00", "17:00"],
+      [play.id, "19:30", "21:00"],
+    ]);
+    expect(sched.data.blocks[1].task.title).toBe("Mirage smokes");
+    expect(sched.text).not.toContain("Secret B task");
+
+    const goal = {
+      goal: "The 3 A-site smokes from T spawn, 10 in a row each",
+      successCriterion: "Each smoke lands 10 times in a row",
+      checkIn: "How many of the 3 smokes reached 10 in a row?",
+    };
+    const r = await call(c, "set_block_goals", {
+      reason: "Tonight's goals",
+      goals: [
+        { blockId: play.id, ...goal },
+        { blockId: play.id, ...goal },
+        { blockId: work.id, ...goal },
+        { blockId: theirs.id, ...goal },
+      ],
+    });
+    expect(r.data.applied).toBe(1);
+    expect(r.data.refused.map((x: { why: string }) => x.why)).toEqual([
+      "this block is in the list twice",
+      "work blocks take no goal",
+      "no block with that id",
+    ]);
+    expect(await admin.block.findUnique({ where: { id: play.id } })).toMatchObject(goal);
+    expect((await admin.block.findUnique({ where: { id: theirs.id } }))!.goal).toBe(
+      "Mirage smokes",
+    );
+    const proposal = await admin.proposal.findUniqueOrThrow({ where: { id: r.data.proposalId } });
+    expect(proposal).toMatchObject({ status: "APPLIED", autonomy: 2, aiRunId: ids.runA });
+    expect((await admin.dayPlan.findUnique({ where: { id: planA.id } }))!.aiRunId).toBe(ids.runA);
+
+    // The change budget: a few goal sets a day, whoever writes them.
+    for (let i = 1; i < MAX_GOAL_SETS_PER_DAY; i++) {
+      expect(
+        (
+          await call(c, "set_block_goals", {
+            reason: "again",
+            goals: [{ blockId: play.id, ...goal }],
+          })
+        ).error,
+      ).toBe(false);
+    }
+    const over = await call(c, "set_block_goals", {
+      reason: "again",
+      goals: [{ blockId: play.id, ...goal }],
+    });
+    expect(over.error).toBe(true);
+    expect(over.text).toContain("Do not set goals again");
     await c.close();
   });
 

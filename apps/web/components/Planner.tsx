@@ -1,7 +1,7 @@
 "use client";
 
-// The planner's inputs (3.1): your week as the template and your calendars make it, the template
-// painted half-hour by half-hour (owner's choice), and the ICS feeds you read. Blocks come with 3.3.
+// The planner: your week as the template and your calendars make it (3.1), the template painted
+// half-hour by half-hour (owner's choice), the ICS feeds you read, and the packer's blocks (3.3).
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   cellsToWindows,
@@ -12,6 +12,7 @@ import {
   type Window,
 } from "@questline/planner/availability";
 import { addDays, dayAtUtc, dayIn, hhmm, wallClock } from "@questline/planner/time";
+import type { PackSummary } from "@questline/planner/store";
 import type { FeedView, PlannerState, WeekDay, WeekEvent } from "@/lib/planner";
 import { openSocket } from "@/lib/socket";
 import { PaintGrid, type Brush, type GridLayout } from "./PaintGrid";
@@ -63,18 +64,18 @@ const ago = (iso: string | null, now: number) => {
 const stale = (f: FeedView, now: number) =>
   !f.lastFetchedAt || now - new Date(f.lastFetchedAt).getTime() > STALE_MS;
 
-async function send(
+async function send<T = unknown>(
   url: string,
   method: string,
   body?: unknown,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; data?: T }> {
   try {
     const res = await fetch(url, {
       method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (res.ok) return { ok: true };
+    if (res.ok) return { ok: true, data: (await res.json().catch(() => undefined)) as T };
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     return { ok: false, error: data.error ?? `Failed (${res.status}).` };
   } catch {
@@ -128,8 +129,10 @@ export function Planner({
     const { socket, release } = openSocket(socketToken);
     const changed = () => void load();
     socket.on("availability.changed", changed);
+    socket.on("plan.changed", changed);
     return () => {
       socket.off("availability.changed", changed);
+      socket.off("plan.changed", changed);
       release();
     };
   }, [socketToken, load]);
@@ -209,6 +212,10 @@ function WeekView({ data, load }: ViewProps) {
   const open = data.days.reduce((n, d) => n + d.openMin, 0);
   const work = data.days.reduce((n, d) => n + d.workMin, 0);
   const taken = data.days.reduce((n, d) => n + d.freeMin - d.openMin, 0);
+  const planned = data.days.reduce(
+    (n, d) => n + d.blocks.filter((b) => b.task).reduce((m, b) => m + minutesOf(b), 0),
+    0,
+  );
   const emptyTemplate = data.template.every((d) => d.length === 0);
   const beyond = data.start > addDays(data.today, 56);
 
@@ -252,8 +259,13 @@ function WeekView({ data, load }: ViewProps) {
           <dt>Work</dt>
           <dd className="amber">{duration(work)}</dd>
         </div>
+        <div className="stat">
+          <dt>Planned</dt>
+          <dd>{duration(planned)}</dd>
+        </div>
       </dl>
       <ZoneLine data={data} load={load} />
+      <PlanBar load={load} />
       {emptyTemplate && (
         <p className="hint">
           No template yet: paint your free time and work hours under Template, and each week starts
@@ -277,7 +289,75 @@ function WeekView({ data, load }: ViewProps) {
 
 type Item =
   | { type: "window"; sort: number; w: WeekDay["windows"][number] }
-  | { type: "event"; sort: number; e: WeekEvent };
+  | { type: "event"; sort: number; e: WeekEvent }
+  | { type: "block"; sort: number; b: WeekDay["blocks"][number] };
+
+const minutesOf = (b: { startsAt: string; endsAt: string }) =>
+  (new Date(b.endsAt).getTime() - new Date(b.startsAt).getTime()) / 60_000;
+
+const STATUS: Record<string, string> = {
+  PLANNED: "Planned",
+  ACTIVE: "Now",
+  DONE: "Done",
+  SKIPPED: "Skipped",
+};
+
+/** Plans today and the next six days (3.3), and says what did not fit. */
+function PlanBar({ load }: { load: ViewProps["load"] }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<PackSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await send<PackSummary>("/api/planner/pack", "POST");
+    setBusy(false);
+    if (!r.ok || !r.data) return setError(r.error ?? "Failed.");
+    setResult(r.data);
+    await load();
+  };
+  const due = result?.unplaced.filter((u) => u.reason === "due") ?? [];
+  const room = result?.unplaced.filter((u) => u.reason === "room") ?? [];
+  return (
+    <div className="plan-bar">
+      <div className="day-actions">
+        <button type="button" className="btn" disabled={busy} onClick={() => void run()}>
+          {busy ? "Planning…" : "Plan the next 7 days"}
+        </button>
+        <span className="hint">
+          Open tasks fill your free time, a break after 90 minutes in a row, 3 h a game a day at
+          most. It plans again every night; done and started blocks stay.
+        </span>
+        {error && <span className="error">{error}</span>}
+      </div>
+      {result && (
+        <div className="plan-result" role="status">
+          <p>
+            Planned {duration(result.plannedMin)} of tasks from{" "}
+            {dateLabel(result.from, { weekday: "short", day: "numeric", month: "short" })} to{" "}
+            {dateLabel(result.to, { weekday: "short", day: "numeric", month: "short" })}.
+            {result.plannedMin === 0 && " Add tasks with an estimate on the TODO page to fill it."}
+          </p>
+          {due.length > 0 && (
+            <ul className="plan-warn">
+              {due.map((u) => (
+                <li key={u.taskId}>
+                  <b>{u.title}</b>: {duration(u.minutes)} short before it is due.
+                </li>
+              ))}
+            </ul>
+          )}
+          {room.length > 0 && (
+            <p className="hint">
+              {room.length} task{room.length > 1 ? "s" : ""} (
+              {duration(room.reduce((n, u) => n + u.minutes, 0))}) did not fit in these days.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function DayBlock({
   day,
@@ -287,14 +367,22 @@ function DayBlock({
   setEditing,
 }: ViewProps & { day: WeekDay; editing: boolean; setEditing: (on: boolean) => void }) {
   const tz = data.tz;
+  // Once a day is planned its blocks stand for its windows.
+  const planned = day.blocks.length > 0;
   const items: Item[] = [
-    ...day.windows.map((w): Item => ({ type: "window", sort: w.startMin, w })),
+    ...(planned
+      ? day.blocks.map((b): Item => ({
+          type: "block",
+          sort: minuteIn(b.startsAt, day.day, tz),
+          b,
+        }))
+      : day.windows.map((w): Item => ({ type: "window", sort: w.startMin, w }))),
     ...day.events.map((e): Item => ({
       type: "event",
       sort: e.allDay ? -1 : minuteIn(e.startsAt, day.day, tz),
       e,
     })),
-  ].sort((a, b) => a.sort - b.sort || (a.type === "window" ? -1 : 1));
+  ].sort((a, b) => a.sort - b.sort || (a.type === "event" ? 1 : -1));
   const [error, setError] = useState<string | null>(null);
 
   const reset = async () => {
@@ -320,7 +408,9 @@ function DayBlock({
       {items.length ? (
         <ul className="rows">
           {items.map((it) =>
-            it.type === "window" ? (
+            it.type === "block" ? (
+              <BlockRow key={`b${it.b.id}`} b={it.b} tz={tz} load={load} />
+            ) : it.type === "window" ? (
               <li key={`w${it.w.startMin}`} className={`slot-${it.w.kind}`}>
                 <span className="when">
                   {hhmm(it.w.startMin)} – {hhmm(it.w.endMin)}
@@ -375,7 +465,69 @@ function DayBlock({
   );
 }
 
-/** The day at a glance: windows, and the events that take time out of them. */
+function BlockRow({
+  b,
+  tz,
+  load,
+}: {
+  b: WeekDay["blocks"][number];
+  tz: string;
+  load: ViewProps["load"];
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const nowMs = Date.now();
+  const going =
+    b.status === "ACTIVE" ||
+    (b.status === "PLANNED" &&
+      new Date(b.startsAt).getTime() <= nowMs &&
+      new Date(b.endsAt).getTime() > nowMs);
+  const work = !b.task;
+  const cls = [
+    work ? "slot-work" : "block",
+    going ? "active" : "",
+    b.status === "SKIPPED" ? "shown" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const undo = async () => {
+    setBusy(true);
+    const r = await send(`/api/planner/blocks/${b.id}/revert`, "POST");
+    setBusy(false);
+    if (r.ok) await load();
+    else setError(r.error ?? null);
+  };
+  return (
+    <li className={cls}>
+      <span className="when">
+        {clock(b.startsAt, tz)} – {clock(b.endsAt, tz)}
+      </span>
+      <span className="what">
+        <b>{b.kind}</b>
+        {b.goal && <small>{b.goal}</small>}
+        {b.task && b.aiGoal && b.goal !== b.task.title && (
+          <small className="line">For: {b.task.title}</small>
+        )}
+        {b.successCriterion && <small className="line">Done when: {b.successCriterion}</small>}
+        {b.checkIn && <small className="line">Check-in: {b.checkIn}</small>}
+        {b.aiGoal && (
+          <small className="line ai-goal">
+            Goal by the AI.{" "}
+            <button type="button" className="quiet" disabled={busy} onClick={() => void undo()}>
+              Undo
+            </button>
+            {error && <span className="error"> {error}</span>}
+          </small>
+        )}
+      </span>
+      <span className={`tag${work ? " next" : going ? " on" : ""}`}>
+        {work ? "Work" : going ? "Now" : (STATUS[b.status] ?? b.status)}
+      </span>
+    </li>
+  );
+}
+
+/** The day at a glance: windows, blocks, and the events that take time out of them. */
 function DayStrip({ day, tz }: { day: WeekDay; tz: string }) {
   const pct = (m: number) => `${(m / 1440) * 100}%`;
   const span = (from: number, to: number) => ({
@@ -387,6 +539,13 @@ function DayStrip({ day, tz }: { day: WeekDay; tz: string }) {
       <div className="day-strip" aria-hidden="true">
         {day.windows.map((w) => (
           <span key={w.startMin} className={`slot-${w.kind}`} style={span(w.startMin, w.endMin)} />
+        ))}
+        {day.blocks.map((b) => (
+          <span
+            key={b.id}
+            className={b.task ? "block" : "block-work"}
+            style={span(minuteIn(b.startsAt, day.day, tz), minuteIn(b.endsAt, day.day, tz))}
+          />
         ))}
         {day.events
           .filter((e) => e.busy && !e.allDay)
