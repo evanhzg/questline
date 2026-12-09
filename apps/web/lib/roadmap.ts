@@ -4,7 +4,18 @@ import data from "../../../docs/roadmap.json";
 
 /** "standby": paused on the owner's call, for example a game that is not on this PC. */
 export type StepStatus = "done" | "doing" | "waiting" | "standby" | "planned";
-export type Step = { kind: "step"; id: string; title: string; status: StepStatus; note: string };
+export type Step = {
+  kind: "step";
+  id: string;
+  title: string;
+  status: StepStatus;
+  note: string;
+  /** The release that finished it, when it is not the task id plus .0 (a task finished late). */
+  release?: string;
+};
+/** The release of a done step: its own, or the task id plus .0. */
+export const releaseOf = (s: Step): string | null =>
+  s.status === "done" ? (s.release ?? `${s.id}.0`) : null;
 export type Line = {
   kind: "line";
   level: "minor" | "major";

@@ -9,23 +9,23 @@ How to read it: `[x]` done, `[~]` in progress, `[-]` waiting (for you or for the
 
 Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 11 of 11 steps done.
 
-- [x] **0.1** Monorepo, lint, CI template, secret scan (CI template runs the database tests; it stays off until copied into .github/workflows)
-- [x] **0.2** Database schema, row-level security, seed data (Row-level security is on for the live site (0.2.1))
-- [x] **0.3** Steam sign-in, session tokens, invite-only rules
-- [x] **0.4** Task list: inline edit, comments, history (Redesigned twice: 0.4.1 playful, 0.4.2 professional)
-- [x] **0.5** Live updates over Socket.IO
+- [x] **0.1** Monorepo, lint, CI template, secret scan (v0.1.0) (CI template runs the database tests; it stays off until copied into .github/workflows)
+- [x] **0.2** Database schema, row-level security, seed data (v0.2.0) (Row-level security is on for the live site (0.2.1))
+- [x] **0.3** Steam sign-in, session tokens, invite-only rules (v0.3.0)
+- [x] **0.4** Task list: inline edit, comments, history (v0.4.0) (Redesigned twice: 0.4.1 playful, 0.4.2 professional)
+- [x] **0.5** Live updates over Socket.IO (v0.5.0)
 
 > **🟢 Reached:** Live task list works on a dev machine
 
-- [x] **0.6** MCP server for an AI client (Reads and proposals with tokens; the Claude-app connector moved to P5 (review decision))
-- [x] **0.7** Usage feed and status-line script (Checked against a real Claude Code session (0.7.1))
-- [x] **0.8** Sign-in test for claude and agy on the VPS (Both sign in and work on the VPS)
-- [x] **0.9** AI runner with ledger and quota governor (Live on the VPS with Gemini first to keep Claude usage; the AI budget shows in the header)
-- [x] **0.10** Deployment on the VPS: systemd, nginx (Live with HTTPS and a nightly backup)
+- [x] **0.6** MCP server for an AI client (v0.6.0) (Reads and proposals with tokens; the Claude-app connector moved to P5 (review decision))
+- [x] **0.7** Usage feed and status-line script (v0.7.0) (Checked against a real Claude Code session (0.7.1))
+- [x] **0.8** Sign-in test for claude and agy on the VPS (v0.8.0) (Both sign in and work on the VPS)
+- [x] **0.9** AI runner with ledger and quota governor (v0.9.0) (Live on the VPS with Gemini first to keep Claude usage; the AI budget shows in the header)
+- [x] **0.10** Deployment on the VPS: systemd, nginx (v0.10.0) (Live with HTTPS and a nightly backup)
 
 > **🟢 Reached:** Online: open it from your phone and PC
 
-- [x] **0.11** Phase 0 review (docs/reviews/phase-0.md; done before the reset on your call)
+- [x] **0.11** Phase 0 review (v0.11.0) (docs/reviews/phase-0.md; done before the reset on your call)
 
 > **🟢 Reached:** a task edited on your phone shows live on the PC, and a test AI run lands in the ledger
 
@@ -33,11 +33,11 @@ Weeks 1 to 2. The base: sign-in, tasks, live sync, the AI's door, deployment. 11
 
 Weeks 3 to 4. Camo grind for MW4 and Warzone, with the AI camo strategist. 5 of 6 steps done.
 
-- [x] **1.1** MW4 knowledge pack: 37 weapons, the ladder, the gates (From CODMunity: 684 camos and gates; check the gates in game)
-- [x] **1.2** Camo grid (A Camos page: one row per weapon; tap a camo to mark it)
-- [x] **1.3** Manual input (Counters per mode and keyboard shortcuts on the Camos page)
-- [x] **1.4** OCR through the desktop agent (Steam F12 and a hotkey; Windows OCR and Tesseract; you apply readings on the camo page. Screens only; never game memory. The check on real camo screens is on standby with COD)
-- [x] **1.5** Proposals screen: accept or reject what the AI suggests (A panel above your tasks: tick, edit, add or reject what the AI suggests)
+- [x] **1.1** MW4 knowledge pack: 37 weapons, the ladder, the gates (v1.1.0) (From CODMunity: 684 camos and gates; check the gates in game)
+- [x] **1.2** Camo grid (v1.2.0) (A Camos page: one row per weapon; tap a camo to mark it)
+- [x] **1.3** Manual input (v1.3.0) (Counters per mode and keyboard shortcuts on the Camos page)
+- [x] **1.4** OCR through the desktop agent (v1.4.0) (Steam F12 and a hotkey; Windows OCR and Tesseract; you apply readings on the camo page. Screens only; never game memory. The check on real camo screens is on standby with COD)
+- [x] **1.5** Proposals screen: accept or reject what the AI suggests (v1.5.0) (A panel above your tasks: tick, edit, add or reject what the AI suggests)
 - [=] **1.6** Camo strategist (weekly AI plan) (On standby (your call): MW4 is not on this PC)
 
 > **⚪ Not yet:** First usable version: your real camo state is in Questline, checked by OCR, and the strategist plans your week of camo goals
@@ -46,10 +46,10 @@ Weeks 3 to 4. Camo grind for MW4 and Warzone, with the AI camo strategist. 5 of 
 
 Weeks 5 to 6. Every completion in GTA 6: story, missions, vehicles, animals and the rest. 4 of 5 steps done.
 
-- [x] **2.1** GTA 6 knowledge pack: every completion category (The in-game 100% checklist (35 lines with their weights) and the 55 trophies)
-- [x] **2.2** Completion page: progress per category and overall (The 35 lines with their points, and the trophies)
-- [x] **2.3** Manual input: tap, counters, search and filters (Tap to mark, step or type a count, search, filters and keys)
-- [x] **2.4** Reading your screenshots (Read in your browser, only the text is sent; never game memory. Photos and French on standby)
+- [x] **2.1** GTA 6 knowledge pack: every completion category (v2.1.0) (The in-game 100% checklist (35 lines with their weights) and the 55 trophies)
+- [x] **2.2** Completion page: progress per category and overall (v2.2.0) (The 35 lines with their points, and the trophies)
+- [x] **2.3** Manual input: tap, counters, search and filters (v2.3.0) (Tap to mark, step or type a count, search, filters and keys)
+- [x] **2.4** Reading your screenshots (v2.4.0) (Read in your browser, only the text is sent; never game memory. Photos and French on standby)
 - [=] **2.5** What to do next: a route to 100% (On standby (your call): the Planner comes first)
 
 > **⚪ Not yet:** your real GTA 6 progress is in Questline, every category is counted, and it lists what to do next
@@ -58,8 +58,8 @@ Weeks 5 to 6. Every completion in GTA 6: story, missions, vehicles, animals and 
 
 Weeks 7 to 8. Your day and week, built around your work and events. 2 of 7 steps done.
 
-- [x] **3.1** Availability and ICS import (Painted weekly template, dates that replace it, read-only ICS calendars)
-- [x] **3.2** An ICS feed of your plan (Private, revocable link; empty until the slot packer)
+- [x] **3.1** Availability and ICS import (v3.1.0) (Painted weekly template, dates that replace it, read-only ICS calendars)
+- [x] **3.2** An ICS feed of your plan (v3.2.0) (Private, revocable link; empty until the slot packer)
 - [ ] **3.3** The slot packer
 - [ ] **3.4** Nightly AI goal pass
 - [ ] **3.5** Notifications

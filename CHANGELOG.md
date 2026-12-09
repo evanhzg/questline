@@ -5,7 +5,17 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+The release version only goes up: a task finished after a later one (for example 2.5 after Phase 3) takes the next minor above the newest entry, and its entry says "Task P.N, finished late". The roadmap gives each done step its release (`release` in `docs/roadmap.json`; without it, the task id plus `.0`).
+
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
+
+## 3.2.1
+
+A release rule for work finished out of phase order, no change to the plan.
+
+- **The release version only goes up.** A task finished after a later one (say 2.5 after Phase 3 is at 3.2.0) takes the next minor above the newest entry, and its entry and commit say "Task 2.5, finished late". Written in `CLAUDE.md` and at the top of this file.
+- **The roadmap shows the release of each done step**: `release` in `docs/roadmap.json` (the task id plus `.0` when absent), on `docs/ROADMAP.md` and the `/progress` page.
+- **Checked by tests**: the newest entry is the highest, equals the root `package.json`, and every done step's release has an entry.
 
 ## 3.2.0
 
