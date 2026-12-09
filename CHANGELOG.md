@@ -9,6 +9,12 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.6.1
+
+A fix in the area of notifications (3.5): the runner did not start on the VPS.
+
+- `web-push` is a CommonJS module, and the runner (run by Node's ESM loader) failed on `import webpush from "web-push"` with "does not provide an export named 'default'". The runner restarted in a loop from the 3.5.0 deploy until this fix, so the nightly re-plan and the notices did not run in that time. The import now works either way the loader exposes the module, and a test imports the sending code the way the runner does. Typecheck and the other tests could not see this, since none of them load that file under Node.
+
 ## 3.6.0
 
 Check-ins: after a block ends, you say how it went, and the rest of the plan follows.
