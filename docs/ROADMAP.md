@@ -70,10 +70,10 @@ Weeks 7 to 8. Your day and week, built around your work and events. 7 of 7 steps
 
 ## P4 Settings and customisation
 
-Week 9. Make the site yours, and manage the AI from it. 1 of 5 steps done.
+Week 9. Make the site yours, and manage the AI from it. 2 of 5 steps done.
 
 - [x] **4.1** Settings page: theme, start page, games shown, time zone and formats (v4.1.0) (Saved on your account: theme, start page, games shown, time zone, clock and date order)
-- [ ] **4.2** AI management: providers, sign-in status, model and effort per job, on and off
+- [x] **4.2** AI management: providers, sign-in status, model and effort per job, on and off (v4.2.0) (Claude and Gemini on or off with their sign-in as the runner last saw it; model, effort or off for each job the runner can run)
 - [ ] **4.3** AI usage: budget, limits and approvals
 - [ ] **4.4** Subscriptions: your AI plans, their limits and renewal dates
 - [ ] **4.5** General configuration: notifications, devices and tokens, data export and delete

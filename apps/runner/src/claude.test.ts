@@ -141,7 +141,26 @@ describe("ClaudeStream", () => {
     expect(feed(init, result).finish({ ...done, stopped: "timed out after 60 s" })).toMatchObject({
       ok: false,
       error: "timed out after 60 s",
+      failure: null,
     });
+  });
+
+  it("tells a missing sign-in from a limit and from other failures (4.2)", () => {
+    const failed = (text: string) => ({
+      ...result,
+      subtype: "success",
+      is_error: true,
+      result: text,
+    });
+    expect(feed(init, failed("Not logged in · Please run /login")).finish(done).failure).toBe(
+      "auth",
+    );
+    expect(feed(init).finish({ ...done, code: 1, stderr: "Invalid API key" }).failure).toBe("auth");
+    expect(
+      feed(init, limits("rejected", 1, 0.7), failed("limit reached")).finish(done).failure,
+    ).toBe("quota");
+    expect(feed(init, failed("the model broke")).finish(done).failure).toBe("other");
+    expect(feed(init, result).finish(done).failure).toBeNull();
   });
 });
 

@@ -141,6 +141,13 @@ export interface DecideInput {
    * usage for the owner. Claude then serves only when Gemini is paused, through the table above.
    */
   preferGemini?: boolean;
+  /** The owner turned this job off in settings (4.2): the run is skipped, as rules only. */
+  jobOff?: boolean;
+  /**
+   * The owner turned Claude off in settings (4.2): its routes go to Gemini when Gemini is available,
+   * otherwise to rules. Turning Gemini off is `geminiAvailable: false`.
+   */
+  claudeOff?: boolean;
 }
 
 /** Gemini effort for a job: the effort of its normal route. */
@@ -165,9 +172,16 @@ export function decide(input: DecideInput): Decision {
   let mode = p.mode;
   const notes: string[] = [`${mode}: ${p.reason}`];
 
+  if (input.jobOff) return { action: "rules", mode, note: "turned off in settings" };
+  if (input.claudeOff && !input.geminiAvailable) {
+    return { action: "rules", mode, note: "Claude is off in settings and Gemini is not available" };
+  }
+
   // Gemini first: it runs on the Google plan, so Claude's windows and shares do not apply.
-  if (input.preferGemini && input.geminiAvailable) {
-    const why = "Gemini first, to keep Claude usage";
+  if ((input.preferGemini || input.claudeOff) && input.geminiAvailable) {
+    const why = input.preferGemini
+      ? "Gemini first, to keep Claude usage"
+      : "Claude is off in settings: Gemini";
     if (!input.approved && job.alwaysAsk) {
       return { action: "ask", mode, note: `${why}; this job always asks first` };
     }

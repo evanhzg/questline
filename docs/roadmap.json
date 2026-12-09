@@ -289,8 +289,8 @@
           "kind": "step",
           "id": "4.2",
           "title": "AI management: providers, sign-in status, model and effort per job, on and off",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Claude and Gemini on or off with their sign-in as the runner last saw it; model, effort or off for each job the runner can run"
         },
         {
           "kind": "step",

@@ -1,4 +1,13 @@
-import { RECHECK_MS, ROUTES, WEEK_MS, decide, pace, type Decision } from "@questline/ai";
+import {
+  RECHECK_MS,
+  ROUTES,
+  WEEK_MS,
+  applyJobSetting,
+  decide,
+  pace,
+  runStatus,
+  type Decision,
+} from "@questline/ai";
 import type { ExecRequest, Executor } from "./exec";
 import { JOBS, loadJob, type JobSpec } from "./jobs";
 import { emptyResult, type ProviderResult } from "./provider";
@@ -33,7 +42,10 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
   const { store } = deps;
   deps.state ??= { geminiPausedUntil: null };
   const paused = deps.state.geminiPausedUntil;
-  const geminiAvailable = deps.geminiAvailable && !(paused && paused > now);
+  // The owner's switches on /settings (4.2): a provider off is never used, a job off is skipped.
+  const settings = await store.aiSettings();
+  const geminiAvailable =
+    deps.geminiAvailable && settings.providers.gemini && !(paused && paused > now);
   const p = pace(await store.latestUsage(), now);
   const spentPct = p.weekResetsAt
     ? await store.spentPct(new Date(p.weekResetsAt.getTime() - WEEK_MS))
@@ -41,8 +53,8 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
 
   for (const run of await store.candidates(now, 20)) {
     const spec = JOBS[run.job];
-    const route = ROUTES[run.job];
-    if (!spec || !route) {
+    const table = ROUTES[run.job];
+    if (!spec || !table) {
       await store.update(run.id, {
         outcome: "FAILED",
         error: `the runner has no job "${run.job}"`,
@@ -50,8 +62,9 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
       });
       continue;
     }
+    const setting = settings.jobs[run.job];
     const d = decide({
-      route,
+      route: applyJobSetting(table, setting),
       pace: p,
       now,
       approved: run.approvedAt !== null,
@@ -59,6 +72,8 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
       estimatePct: await store.estimatePct(run.job),
       geminiAvailable,
       preferGemini: deps.preferGemini ?? false,
+      jobOff: setting?.off ?? false,
+      claudeOff: !settings.providers.claude,
     });
     deps.log?.(`${run.id} ${run.job}: ${d.action} (${d.note})`);
 
@@ -113,6 +128,8 @@ async function execute(
   const gemini = d.route.provider === "gemini";
   const useMcp = spec.mcpTools.length > 0;
   let result: ProviderResult;
+  // False when the run never reached the AI (no MCP token, the executor down): it says nothing of sign-in.
+  let reached = false;
   try {
     if (useMcp && !deps.mcp) {
       throw new Error("RUNNER_MCP_TOKEN is not set: this job needs the MCP server");
@@ -133,12 +150,14 @@ async function execute(
       mcp: useMcp ? deps.mcp : null,
     };
     result = await deps.executor(req);
+    reached = true;
   } catch (err) {
     result = emptyResult(err instanceof Error ? err.message : String(err));
   }
 
   const finishedAt = now();
   if (result.limits) await deps.store.recordUsage(result.limits, finishedAt);
+  if (reached) await recordProvider(deps, d.route.provider, result, finishedAt);
 
   const patch: RunPatch = {
     inputTokens: result.inputTokens,
@@ -174,6 +193,7 @@ async function execute(
     const kind = result.failure ?? "other";
     const until = new Date(finishedAt.getTime() + GEMINI_PAUSE_MS[kind]);
     deps.state!.geminiPausedUntil = until;
+    await safeStatus(deps, { gemini: { pausedUntil: until.toISOString() } });
     const why = {
       auth: "agy is not signed in",
       quota: "out of Gemini quota",
@@ -203,4 +223,31 @@ async function execute(
     result: output as RunPatch["result"],
   });
   deps.log?.(`${run.id} ${run.job}: ${result.ok ? "ok" : `failed: ${result.error}`}`);
+}
+
+/** The status is for the settings page: a failure to write it never stops a run. */
+async function safeStatus(
+  deps: WorkerDeps,
+  patch: Parameters<WorkerDeps["store"]["recordStatus"]>[0],
+) {
+  try {
+    await deps.store.recordStatus(patch);
+  } catch (err) {
+    deps.log?.(`could not save the AI status: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/** What a run tells about its provider's sign-in (4.2). A rate limit says nothing about it. */
+function recordProvider(
+  deps: WorkerDeps,
+  provider: "claude" | "gemini",
+  result: ProviderResult,
+  at: Date,
+) {
+  if (!result.ok && result.rateLimited) return;
+  const failure = result.ok ? null : (result.failure ?? "other");
+  return safeStatus(deps, {
+    seenAt: at.toISOString(),
+    [provider]: runStatus(result.ok, failure, result.error, at),
+  });
 }

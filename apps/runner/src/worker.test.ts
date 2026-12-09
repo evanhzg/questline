@@ -2,7 +2,15 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { UsageSnapshot } from "@questline/ai";
+import {
+  BUILT_JOBS,
+  DEFAULT_AI_SETTINGS,
+  EMPTY_AI_STATUS,
+  mergeAiStatus,
+  type AiSettings,
+  type AiStatus,
+  type UsageSnapshot,
+} from "@questline/ai";
 import {
   emptyResult,
   type Provider,
@@ -12,6 +20,7 @@ import {
 } from "./provider";
 import type { QueuedRun, RunPatch, Store } from "./store";
 import { agyPaths, localExecutor, prepareWorkdir } from "./exec";
+import { JOBS } from "./jobs";
 import { MAX_ATTEMPTS, tick, type WorkerDeps } from "./worker";
 
 const now = new Date(2026, 11, 7, 18, 0);
@@ -23,7 +32,11 @@ type Row = QueuedRun & RunPatch & { notBefore: Date | null };
 function memoryStore(reading: UsageSnapshot | null) {
   const rows = new Map<string, Row>();
   const readings: RateLimits[] = [];
+  const settings: AiSettings = structuredClone(DEFAULT_AI_SETTINGS);
+  let status: AiStatus = structuredClone(EMPTY_AI_STATUS);
   const store: Store = {
+    aiSettings: async () => settings,
+    recordStatus: async (patch) => void (status = mergeAiStatus(status, patch)),
     latestUsage: async () => reading,
     recordUsage: async (l) => void readings.push(l),
     candidates: async (at) =>
@@ -55,7 +68,7 @@ function memoryStore(reading: UsageSnapshot | null) {
     });
     return rows.get(id)!;
   };
-  return { store, rows, readings, add };
+  return { store, rows, readings, add, settings, status: () => status };
 }
 
 const fresh: UsageSnapshot = {
@@ -314,5 +327,94 @@ describe("tick with Gemini first", () => {
     await tick(deps);
     expect(claudeCalls).toBe(1);
     expect(run).toMatchObject({ outcome: "OK", provider: "claude", attempts: 2 });
+  });
+
+  it("records each provider's sign-in from its runs (4.2)", async () => {
+    const { deps, add, status } = geminiSetup(
+      async () => ({ ...emptyResult("authentication failed or timed out"), failure: "auth" }),
+      async () => okResult(),
+    );
+    add("ping");
+    await tick(deps);
+    await tick(deps);
+    expect(status().gemini).toMatchObject({
+      signedIn: false,
+      lastFailAt: now.toISOString(),
+      lastError: "authentication failed or timed out",
+      pausedUntil: new Date(now.getTime() + 6 * H).toISOString(),
+    });
+    expect(status().claude).toMatchObject({ signedIn: true, lastOkAt: now.toISOString() });
+    expect(status().seenAt).toBe(now.toISOString());
+  });
+
+  it("keeps a turned-off Gemini out, and sends Claude's jobs to it when Claude is off (4.2)", async () => {
+    let geminiCalls = 0;
+    const { deps, add, settings } = geminiSetup(
+      async () => {
+        geminiCalls++;
+        return { ...okResult(), limits: null };
+      },
+      async () => okResult(),
+    );
+    settings.providers.gemini = false;
+    const a = add("ping");
+    await tick(deps);
+    expect(geminiCalls).toBe(0);
+    expect(a).toMatchObject({ outcome: "OK", provider: "claude" });
+
+    settings.providers = { claude: false, gemini: true };
+    const b = add("ping");
+    await tick(deps);
+    expect(geminiCalls).toBe(1);
+    expect(b).toMatchObject({ outcome: "OK", provider: "gemini" });
+
+    settings.providers = { claude: false, gemini: false };
+    const c = add("ping");
+    await tick(deps);
+    expect(c).toMatchObject({ outcome: "SKIPPED_BY_GOVERNOR", provider: "none" });
+    expect(c.note).toContain("Claude is off in settings");
+  });
+});
+
+describe("tick with the owner's job settings (4.2)", () => {
+  it("runs a job on the chosen model and effort", async () => {
+    let seen: ProviderRequest | null = null;
+    const { deps, add, settings } = setup(fresh, async (req) => {
+      seen = req;
+      return okResult();
+    });
+    settings.jobs.ping = { off: false, model: "sonnet", effort: "medium" };
+    const run = add("ping");
+    await tick(deps);
+    expect(seen!).toMatchObject({ model: "claude-sonnet-5-5", effort: "medium" });
+    expect(run).toMatchObject({ outcome: "OK", model: "claude-sonnet-5-5", effort: "medium" });
+  });
+
+  it("skips a job turned off without calling the AI", async () => {
+    let called = false;
+    const { deps, add, settings } = setup(fresh, async () => {
+      called = true;
+      return okResult();
+    });
+    settings.jobs.ping = { off: true, model: null, effort: null };
+    const run = add("ping");
+    expect(await tick(deps)).toBe("idle");
+    expect(called).toBe(false);
+    expect(run).toMatchObject({ outcome: "SKIPPED_BY_GOVERNOR", note: "turned off in settings" });
+  });
+
+  it("says nothing of sign-in when a run never reached the AI", async () => {
+    const { deps, add, status } = setup(fresh, async () => okResult());
+    deps.mcp = null;
+    const run = add("ping");
+    await tick(deps);
+    expect(run.outcome).toBe("FAILED");
+    expect(status().claude).toEqual(EMPTY_AI_STATUS.claude);
+  });
+});
+
+describe("jobs on the settings page", () => {
+  it("are the jobs the runner can run", () => {
+    expect([...BUILT_JOBS].sort()).toEqual(Object.keys(JOBS).sort());
   });
 });
