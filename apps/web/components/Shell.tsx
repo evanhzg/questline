@@ -4,6 +4,7 @@ import { asAccount } from "@questline/db";
 import { db } from "@/lib/db";
 import { currentPhase, doneCount, gateOf, roadmap, steps } from "@/lib/roadmap";
 import { AiRunner, BudgetChip } from "./AiBudget";
+import { Notices } from "./Notices";
 import { BottomNav, RailNav } from "./Nav";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -94,6 +95,7 @@ export async function Shell({
         <AiRunner socketToken={socketToken} />
         <Milestone />
       </aside>
+      <Notices />
       <BottomNav />
     </div>
   );

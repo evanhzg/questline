@@ -82,6 +82,8 @@ model Account {
   /// How the packer spreads tasks (3.4.1): play hours and days, daily limits, breaks, mode.
   /// Read through @questline/planner/settings; missing fields are the defaults.
   planner        Json     @default("{}")
+  /// Notification settings (3.5): lead time, channels, ntfy topic. Read through @questline/planner/notify.
+  notify         Json     @default("{}")
   isOwner        Boolean  @default(false)
   createdAt      DateTime @default(now())
 
@@ -101,6 +103,8 @@ model Account {
   fixedEvents   FixedEvent[]
   dayPlans      DayPlan[]
   planFeed      PlanFeed?
+  pushSubs      PushSubscription[]
+  notices       Notice[]
   usageReadings UsageReading[]
   readings      Reading[]
   invitesMade   Invite[]           @relation("InviteIssuer")
@@ -525,4 +529,34 @@ model PlanFeed {
   account   Account  @relation(fields: [accountId], references: [id])
   tokenHash String   @unique
   createdAt DateTime @default(now())
+}
+
+/// A browser or phone that takes Web Push (3.5). The keys are the subscription's, not a login.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id])
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  label     String?
+  createdAt DateTime @default(now())
+}
+
+/// One notification for one block: "lead" (a heads-up) or "start". The unique key is what stops
+/// a second send. The in-app toasts read these rows.
+model Notice {
+  id        String    @id @default(cuid())
+  accountId String
+  account   Account   @relation(fields: [accountId], references: [id])
+  blockId   String?
+  kind      String
+  title     String
+  body      String
+  dueAt     DateTime
+  createdAt DateTime  @default(now())
+  seenAt    DateTime?
+
+  @@unique([accountId, blockId, kind])
+  @@index([accountId, createdAt])
 }

@@ -46,10 +46,11 @@ fi
 install -m 0640 -o root -g questline "$TMP" "$ENV_FILE"
 
 case "$KEY" in
-  *TOKEN* | *SECRET* | *DATABASE_URL*) echo "Set $KEY (value hidden)." ;;
+  *TOKEN* | *SECRET* | *PRIVATE* | *DATABASE_URL*) echo "Set $KEY (value hidden)." ;;
   *) echo "Set $KEY=$VALUE" ;;
 esac
 case "$KEY" in
+  VAPID_*) echo "It applies after the next deploy.sh, or: systemctl restart questline-web questline-runner" ;;
   RUNNER_* | TZ) echo "It applies after the next deploy.sh, or: systemctl restart questline-runner" ;;
   *) echo "It applies after the next deploy.sh, or: systemctl restart questline-web questline-mcp" ;;
 esac

@@ -147,6 +147,18 @@ For a runner set up before 0.11.1, where `claude` and `agy` live in `/var/lib/qu
 
 `RUNNER_AGY_BIN` in the env file is no longer used: the executor finds `agy` in its own home. To go back to one user: `bash /opt/questline/deploy/ai-user.sh --undo`.
 
+## Notifications
+
+Block reminders (3.5) reach you three ways: a toast on any open page, Web Push, and ntfy. The toast and ntfy need nothing here. Web Push needs a pair of keys, made once:
+
+```bash
+cd /opt/questline && npx web-push generate-vapid-keys
+bash deploy/set-env.sh VAPID_PUBLIC_KEY <the public key>
+bash deploy/set-env.sh VAPID_PRIVATE_KEY <the private key>
+```
+
+Then `deploy.sh`. On `/settings` > Notifications, press Use this device on each phone or PC (on an iPhone, add Questline to the home screen first), and Add test quests to try it: the runner sends the notices, so `questline-runner` must be running. The keys stay in `/etc/questline/questline.env`, never in the repo.
+
 ## Gemini
 
 With Gemini set up, **every job runs on Gemini first**, on your Google AI Pro plan, so your Claude usage stays yours. Claude takes over only when a Gemini run fails. Gemini is then set aside for 6 hours if `agy` is not signed in, 1 hour if its quota ran out, or 15 minutes for any other error. Meanwhile the run, and any job that follows, goes to Claude under the usual quota rules. `runner.sh status` shows which provider ran each job.
