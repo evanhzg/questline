@@ -7,6 +7,10 @@ import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
 import { pendingProposals } from "@/lib/proposals";
 import { currentPhase, doneCount, roadmap, steps } from "@/lib/roadmap";
+import { asAccount } from "@questline/db";
+import { loadNow } from "@questline/planner/now";
+import { accountZone } from "@questline/planner/store";
+import { NowCard } from "@/components/NowCard";
 import { listTasks } from "@/lib/tasks";
 import { HomeProposals, Today } from "@/components/HomeLive";
 import { PageHead } from "@/components/PageHead";
@@ -38,12 +42,14 @@ export default async function Home({
   searchParams: Promise<{ module?: string }>;
 }) {
   const { accountId, socketToken } = await signedIn();
-  const [tasks, proposals, camoPack, camos, gta] = await Promise.all([
+  const [tasks, proposals, camoPack, camos, gta, nowState, zone] = await Promise.all([
     listTasks(db(), accountId),
     pendingProposals(db(), accountId),
     packLoaded(db()),
     camoState(db(), accountId),
     gta6State(db(), accountId),
+    asAccount(db(), accountId, (tx) => loadNow(tx, accountId, new Date())),
+    accountZone(db(), accountId),
   ]);
   const gtaResult = completion(gta.counters);
   const gtaLines = gtaResult.lines.filter((l) => l.done).length;
@@ -89,6 +95,7 @@ export default async function Home({
           Open quests
         </Link>
       </PageHead>
+      <NowCard initial={nowState} tz={zone.tz} socketToken={socketToken} />
       <nav className="tabs" aria-label="Modules">
         {MODULES.map((m) => (
           <Link

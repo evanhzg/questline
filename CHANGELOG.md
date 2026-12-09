@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.7.0
+
+The Now card: what you are doing, on any device.
+
+- **The card** (owner's choice: top of Home, and a `/now` page for a phone's home screen; not in the nav): the block under way with its task, goal, success criterion and the time left, then the next task block. Between blocks it shows the next one; with nothing planned it points to the planner. It shows how many blocks wait for a check-in, refreshes when the plan changes, at the moment a block ends or begins, and when the page comes back to the front.
+- **Actions** (owner's choice): **Start** marks the block under way (up to 15 minutes early). **+15 min** gives the block more time and plans the rest again from now; it stops at work or at a block you already started (calendar events are not checked). **Finish** opens the 3.6 check-in on the card, on Partly with the minutes so far when the block is not over.
+- The start and heads-up notices (toast, Web Push, ntfy) now open `/now`; the end notice still opens the check-in on `/planner`.
+- `GET /api/planner/now`, `POST /api/planner/blocks/:id/start` and `/extend`; `@questline/planner/now` holds the rules. No schema change.
+- Phase 3 is built. Its gate (a full week planned around your work and events, check-ins re-pack the day) waits for the owner's word.
+
 ## 3.6.1
 
 A fix in the area of notifications (3.5): the runner did not start on the VPS.

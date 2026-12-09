@@ -261,8 +261,8 @@
           "kind": "step",
           "id": "3.7",
           "title": "The Now card",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "On Home and on /now: the block under way, its goal, time left, the next one; Start, +15 min, Finish"
         },
         {
           "kind": "line",

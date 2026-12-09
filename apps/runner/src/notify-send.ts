@@ -94,7 +94,7 @@ export function prismaNotify(
               title: n.title,
               body: n.body,
               tag: `${n.blockId}|${n.kind}`,
-              url: "/planner",
+              url: n.kind === "end" ? "/planner" : "/now",
             }),
             { vapidDetails: vapid, TTL: 600 },
           );
@@ -102,7 +102,9 @@ export function prismaNotify(
       : undefined,
     sendNtfy: async (cfg, n) => {
       // JSON publish, so a title with accents is sent as it is.
-      const click = env.APP_URL ? `${env.APP_URL}/planner` : undefined;
+      const click = env.APP_URL
+        ? `${env.APP_URL}${n.kind === "end" ? "/planner" : "/now"}`
+        : undefined;
       const res = await fetch(cfg.server, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
