@@ -85,6 +85,9 @@ importers:
       '@questline/mw4':
         specifier: workspace:*
         version: link:../../packages/adapters/mw4
+      '@questline/planner':
+        specifier: workspace:*
+        version: link:../../packages/planner
       '@questline/realtime':
         specifier: workspace:*
         version: link:../../packages/realtime
@@ -216,6 +219,19 @@ importers:
       vitest:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15)
+
+  packages/planner:
+    dependencies:
+      ical.js:
+        specifier: 2.2.1
+        version: 2.2.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)
 
   packages/realtime:
     dependencies:
@@ -1549,6 +1565,9 @@ packages:
   http-errors@2.0.1:
     resolution: {integrity: sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ==}
     engines: {node: '>= 0.8'}
+
+  ical.js@2.2.1:
+    resolution: {integrity: sha512-yK/UlPbEs316igb/tjRgbFA8ZV75rCsBJp/hWOatpyaPNlgw0dGDmU+FoicOcwX4xXkeXOkYiOmCqNPFpNPkQg==}
 
   iconv-lite@0.7.3:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
@@ -3464,6 +3483,8 @@ snapshots:
       setprototypeof: 1.2.0
       statuses: 2.0.2
       toidentifier: 1.0.1
+
+  ical.js@2.2.1: {}
 
   iconv-lite@0.7.3:
     dependencies:

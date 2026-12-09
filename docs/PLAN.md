@@ -90,7 +90,7 @@ Core tables:
 
 | Table | Holds | Key fields |
 | --- | --- | --- |
-| account | You, and invited friends | steam\_id, faceit\_id, leetify\_id, activision\_name, mc\_uuid, ai\_mode, ai\_key (encrypted, optional), ics\_urls |
+| account | You, and invited friends | steam\_id, faceit\_id, leetify\_id, activision\_name, mc\_uuid, ai\_mode, ai\_key (encrypted, optional), time\_zone |
 | share | What a friend may see | owner, friend, scope: availability, a goal or one game's progress |
 | device | Desktop agent, mod, server plugin | token\_hash, kind, last\_seen |
 | knowledge\_pack | Versioned game data | game, version, content (weapons, camos, quests, recipes), sources, confidence |
@@ -104,7 +104,7 @@ Core tables:
 | ai\_run | The AI ledger | job, trigger, provider, model, effort, tokens, duration, outcome |
 | session | Play and work sessions | game or project, start, end, detected\_by, debrief |
 | metric\_snapshot | Evolution series | series, value, at |
-| availability\_rule, fixed\_event | Planner inputs | weekly window or ICS event, kind, hard or soft |
+| availability\_rule, availability\_day, calendar\_feed, fixed\_event | Planner inputs | weekly window (free or work), a date that replaces the week, an ICS feed and its events (all-day and free ones only show) |
 | day\_plan, block | Planner output | start, end, kind, goal, success criterion, status, check-in |
 
 Event pipeline:

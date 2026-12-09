@@ -8,7 +8,13 @@ const root = path.join(import.meta.dirname, "../..");
 const release = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version as string;
 
 const config: NextConfig = {
-  transpilePackages: ["@questline/db", "@questline/ai", "@questline/mw4", "@questline/gta6"],
+  transpilePackages: [
+    "@questline/db",
+    "@questline/ai",
+    "@questline/mw4",
+    "@questline/gta6",
+    "@questline/planner",
+  ],
   serverExternalPackages: ["pg"],
   turbopack: { root },
   env: { QUESTLINE_RELEASE: release },
