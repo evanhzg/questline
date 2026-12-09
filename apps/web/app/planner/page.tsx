@@ -7,7 +7,7 @@ import { plannerState } from "@/lib/planner";
 
 export const dynamic = "force-dynamic";
 
-const TABS: PlannerTab[] = ["week", "template", "calendars"];
+const TABS: PlannerTab[] = ["week", "template", "tuning", "calendars"];
 
 export default async function PlannerPage({
   searchParams,

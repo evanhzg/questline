@@ -15,12 +15,20 @@ import {
   parseCalendar,
   templateDays,
   templateRules,
+  type DayKind,
   type DayView,
   type ParsedCalendar,
   type Window,
 } from "@questline/planner";
 import { FeedError, fetchFeed, normalizeFeedUrl } from "@questline/planner/fetch";
-import { accountZone, blocksBetween, loadDays, type BlockView } from "@questline/planner/store";
+import {
+  accountZone,
+  blocksBetween,
+  getSettings,
+  loadDays,
+  type BlockView,
+} from "@questline/planner/store";
+import { DEFAULT_SETTINGS, playOf, type PlanSettings } from "@questline/planner/settings";
 import { aiGoalBlocks } from "@questline/planner/goals";
 import { isUniqueViolation } from "./readings";
 
@@ -356,7 +364,14 @@ export interface WeekEvent {
 }
 
 export interface WeekDay extends Omit<DayView, "windows" | "events"> {
-  windows: (Window & { startsAt: string; endsAt: string; busyMin: number })[];
+  windows: {
+    startMin: number;
+    endMin: number;
+    kind: DayKind;
+    startsAt: string;
+    endsAt: string;
+    busyMin: number;
+  }[];
   events: WeekEvent[];
   /** The packer's blocks for the day (3.3), with the goals the nightly pass gave them (3.4). */
   blocks: (BlockView & { aiGoal: boolean })[];
@@ -371,7 +386,26 @@ export interface PlannerState {
   days: WeekDay[];
   template: Window[][];
   feeds: FeedView[];
+  /** How the packer spreads tasks (3.4.1). */
+  settings: PlanSettings;
 }
+
+const halfHour = z.number().int().min(0).max(1440).multipleOf(30);
+/** The Tuning tab sends every setting; the planner package checks how they fit together. */
+export const settingsInput = z
+  .object({
+    playFromMin: halfHour,
+    playToMin: halfHour,
+    playDays: z.array(z.boolean()).length(7),
+    maxPerDayMin: halfHour.nullable(),
+    capPerGameMin: halfHour.nullable(),
+    breakAfterMin: halfHour,
+    breakMin: halfHour,
+    minBlockMin: halfHour,
+    mode: z.enum(["focus", "spread"]),
+  })
+  .strict() satisfies z.ZodType<PlanSettings>;
+export { DEFAULT_SETTINGS };
 
 /** Everything the planner page shows, for the week holding `day` (default: this week). */
 export async function plannerState(
@@ -383,8 +417,9 @@ export async function plannerState(
   const { tz, set } = await accountZone(db, accountId);
   const today = dayIn(now, tz);
   const start = mondayOf(day && isDay(day) ? day : today);
+  const settings = await asAccount(db, accountId, (tx) => getSettings(tx, accountId));
   const [days, blocks, template, feeds] = await Promise.all([
-    asAccount(db, accountId, (tx) => loadDays(tx, accountId, start, tz)),
+    asAccount(db, accountId, (tx) => loadDays(tx, accountId, start, tz, playOf(settings))),
     asAccount(db, accountId, async (tx) => {
       const blocks = await blocksBetween(tx, accountId, start, addDays(start, 7));
       const ai = await aiGoalBlocks(
@@ -404,6 +439,7 @@ export async function plannerState(
     start,
     template,
     feeds,
+    settings,
     days: days.map((d) => ({
       ...d,
       windows: d.windows.map((w) => ({

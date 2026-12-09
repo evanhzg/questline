@@ -6,11 +6,13 @@ const h = (n: number) => n * 60;
 
 describe("stored windows", () => {
   it("reads good windows and drops what is not windows", () => {
-    expect(storedWindows([{ startMin: h(19), endMin: h(21), kind: "free" }])).toEqual([
-      { startMin: h(19), endMin: h(21), kind: "free" },
+    expect(storedWindows([{ startMin: h(19), endMin: h(21), kind: "busy" }])).toEqual([
+      { startMin: h(19), endMin: h(21), kind: "busy" },
     ]);
     expect(storedWindows("nope")).toEqual([]);
-    expect(storedWindows([{ startMin: 1, endMin: 2, kind: "free" }])).toEqual([]);
+    expect(storedWindows([{ startMin: 1, endMin: 2, kind: "busy" }])).toEqual([]);
+    // Free is what is left unpainted; it is never stored.
+    expect(storedWindows([{ startMin: 0, endMin: h(1), kind: "free" }])).toEqual([]);
     expect(storedWindows([{ startMin: 0, endMin: h(1), kind: "sleep" }])).toEqual([]);
   });
 });
@@ -37,10 +39,20 @@ describe.skipIf(!process.env.DATABASE_URL)("the packer against Postgres", () => 
       })
     ).id;
     b = (await admin.account.create({ data: { steamId: `${tag}-b`, displayName: "B" } })).id;
+    // Wednesdays: work 9 to 17, free 19 to 23. Unpainted time is free, so the rest is painted busy.
     await admin.availabilityRule.createMany({
       data: [
+        { accountId: a, weekday: 2, startMin: 0, endMin: h(9), kind: "busy" },
         { accountId: a, weekday: 2, startMin: h(9), endMin: h(17), kind: "work" },
-        { accountId: a, weekday: 2, startMin: h(19), endMin: h(23), kind: "free" },
+        { accountId: a, weekday: 2, startMin: h(17), endMin: h(19), kind: "busy" },
+        { accountId: a, weekday: 2, startMin: h(23), endMin: h(24), kind: "busy" },
+        ...[0, 1, 3, 4, 5, 6].map((weekday) => ({
+          accountId: a,
+          weekday,
+          startMin: 0,
+          endMin: h(24),
+          kind: "busy",
+        })),
       ],
     });
     story = (
@@ -121,11 +133,29 @@ describe.skipIf(!process.env.DATABASE_URL)("the packer against Postgres", () => 
     expect(got.some((x) => x.id === bugBlock!.id)).toBe(false);
   });
 
-  it("shows another account none of it, and plans nothing without a template", async () => {
+  it("shows another account none of it; with no template every day is free", async () => {
     expect(await blocks(b)).toEqual([]);
+    await admin.account.update({ where: { id: b }, data: { timezone: "Europe/Paris" } });
     const s = await packPlan(db, b, now);
-    expect(s.blocks).toBe(0);
-    expect(s.unplaced.map((u) => u.title)).toEqual(["B's task"]);
-    expect(await blocks(b)).toEqual([]);
+    // B's 10 hours, 3 h a day at most (the default cap), from 13:00 today in the default 10:00-23:00.
+    expect(s.unplaced).toEqual([]);
+    const got = await blocks(b);
+    expect(new Set(got.map((x) => x.task?.title))).toEqual(new Set(["B's task"]));
+    expect(got[0]!.startsAt).toBe(iso("2026-12-09T12:00:00Z"));
+    expect((await blocks(a)).some((x) => x.task?.title === "B's task")).toBe(false);
+  });
+
+  it("follows the account's settings and a task's pins", async () => {
+    await admin.account.update({
+      where: { id: a },
+      data: { planner: { playFromMin: h(20), playToMin: h(23), mode: "spread" } },
+    });
+    await admin.task.update({ where: { id: bug }, data: { planWeekdays: [3] } });
+    await packPlan(db, a, now);
+    const got = await blocks(a);
+    // Today (Wednesday) only from 20:00; the bug is pinned to Thursday, which is painted busy.
+    expect(got.filter((x) => x.status === "PLANNED" && x.task).map((x) => x.startsAt)).toEqual([]);
+    const s = await packPlan(db, a, now);
+    expect(s.unplaced.map((u) => u.title)).toEqual(["Fix the feed"]);
   });
 });

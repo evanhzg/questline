@@ -17,10 +17,11 @@ import type { FeedView, PlannerState, WeekDay, WeekEvent } from "@/lib/planner";
 import { openSocket } from "@/lib/socket";
 import { PaintGrid, type Brush, type GridLayout } from "./PaintGrid";
 
-export type PlannerTab = "week" | "template" | "calendars";
+export type PlannerTab = "week" | "template" | "tuning" | "calendars";
 const TABS: Record<PlannerTab, string> = {
   week: "Week",
   template: "Template",
+  tuning: "Tuning",
   calendars: "Calendars",
 };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -167,6 +168,7 @@ export function Planner({
       </div>
       {tab === "week" && <WeekView data={data} load={load} />}
       {tab === "template" && <TemplateView data={data} load={load} />}
+      {tab === "tuning" && <TuningView data={data} load={load} />}
       {tab === "calendars" && <CalendarsView data={data} load={load} now={now} />}
     </>
   );
@@ -265,11 +267,12 @@ function WeekView({ data, load }: ViewProps) {
         </div>
       </dl>
       <ZoneLine data={data} load={load} />
-      <PlanBar load={load} />
+      <PlanBar load={load} settings={data.settings} />
       {emptyTemplate && (
         <p className="hint">
-          No template yet: paint your free time and work hours under Template, and each week starts
-          from it.
+          Nothing painted yet, so every play day is free from {hhmm(data.settings.playFromMin)} to{" "}
+          {hhmm(data.settings.playToMin)}. Paint your work and the time you are unavailable under
+          Template, and shape the plan under Tuning.
         </p>
       )}
       {beyond && <p className="hint">Calendar events are read up to eight weeks ahead.</p>}
@@ -287,6 +290,9 @@ function WeekView({ data, load }: ViewProps) {
   );
 }
 
+const WINDOW_NAME = { free: "Free time", work: "Work", busy: "Unavailable" } as const;
+const WINDOW_TAG = { free: "Free", work: "Work", busy: "Off" } as const;
+
 type Item =
   | { type: "window"; sort: number; w: WeekDay["windows"][number] }
   | { type: "event"; sort: number; e: WeekEvent }
@@ -303,7 +309,30 @@ const STATUS: Record<string, string> = {
 };
 
 /** Plans today and the next six days (3.3), and says what did not fit. */
-function PlanBar({ load }: { load: ViewProps["load"] }) {
+/** The settings in one line, for the Plan bar. */
+function settingsLine(s: PlannerState["settings"]): string {
+  const days = s.playDays.every(Boolean)
+    ? "every day"
+    : s.playDays
+        .map((on, i) => (on ? WEEKDAYS[i] : null))
+        .filter(Boolean)
+        .join(", ") || "no day";
+  return [
+    `${hhmm(s.playFromMin)}–${hhmm(s.playToMin)}, ${days}`,
+    s.maxPerDayMin === null ? "no daily limit" : `${duration(s.maxPerDayMin)} a day at most`,
+    s.capPerGameMin === null ? "no limit per game" : `${duration(s.capPerGameMin)} a game`,
+    `a ${duration(s.breakMin)} break after ${duration(s.breakAfterMin)}`,
+    s.mode === "spread" ? "spread over the week" : "one task at a time",
+  ].join(" · ");
+}
+
+function PlanBar({
+  load,
+  settings,
+}: {
+  load: ViewProps["load"];
+  settings: PlannerState["settings"];
+}) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PackSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -325,8 +354,8 @@ function PlanBar({ load }: { load: ViewProps["load"] }) {
           {busy ? "Planning…" : "Plan the next 7 days"}
         </button>
         <span className="hint">
-          Open tasks fill your free time, a break after 90 minutes in a row, 3 h a game a day at
-          most. It plans again every night; done and started blocks stay.
+          Open tasks fill your free time: {settingsLine(settings)} (change it under Tuning). It
+          plans again every night; done and started blocks stay.
         </span>
         {error && <span className="error">{error}</span>}
       </div>
@@ -376,7 +405,10 @@ function DayBlock({
           sort: minuteIn(b.startsAt, day.day, tz),
           b,
         }))
-      : day.windows.map((w): Item => ({ type: "window", sort: w.startMin, w }))),
+      : // Unavailable time shows in the strip only; the list keeps free time and work.
+        day.windows
+          .filter((w) => w.kind !== "busy")
+          .map((w): Item => ({ type: "window", sort: w.startMin, w }))),
     ...day.events.map((e): Item => ({
       type: "event",
       sort: e.allDay ? -1 : minuteIn(e.startsAt, day.day, tz),
@@ -416,13 +448,15 @@ function DayBlock({
                   {hhmm(it.w.startMin)} – {hhmm(it.w.endMin)}
                 </span>
                 <span className="what">
-                  <b>{it.w.kind === "free" ? "Free time" : "Work"}</b>
+                  <b>{WINDOW_NAME[it.w.kind]}</b>
                   {it.w.kind === "free" && it.w.busyMin > 0 && (
                     <small>{duration(it.w.busyMin)} taken by events</small>
                   )}
                 </span>
-                <span className={`tag${it.w.kind === "free" ? " on" : " next"}`}>
-                  {it.w.kind === "free" ? "Free" : "Work"}
+                <span
+                  className={`tag${it.w.kind === "free" ? " on" : it.w.kind === "work" ? " next" : ""}`}
+                >
+                  {WINDOW_TAG[it.w.kind]}
                 </span>
               </li>
             ) : (
@@ -444,7 +478,9 @@ function DayBlock({
           )}
         </ul>
       ) : (
-        <p className="empty">{day.changed ? "Busy all day." : "Nothing set for this day."}</p>
+        <p className="empty">
+          {data.settings.playDays[day.weekday] ? "Nothing free this day." : "Not a play day."}
+        </p>
       )}
       {editing ? (
         <DayEditor day={day} load={load} close={() => setEditing(false)} />
@@ -582,7 +618,11 @@ const DAY_LAYOUT: GridLayout = {
 };
 
 function Brushes({ brush, setBrush }: { brush: Brush; setBrush: (b: Brush) => void }) {
-  const names: Record<Brush, string> = { free: "Free time", work: "Work", erase: "Erase" };
+  const names: Record<Brush, string> = {
+    work: "Work",
+    busy: "Unavailable",
+    erase: "Free (erase)",
+  };
   return (
     <>
       {(Object.keys(names) as Brush[]).map((b) => (
@@ -605,8 +645,10 @@ function DayEditor({
   load: ViewProps["load"];
   close: () => void;
 }) {
-  const [lanes, setLanes] = useState<Cells[]>(() => [windowsToCells(day.windows)]);
-  const [brush, setBrush] = useState<Brush>("free");
+  const [lanes, setLanes] = useState<Cells[]>(() => [
+    windowsToCells(day.windows.flatMap((w) => (w.kind === "free" ? [] : [{ ...w, kind: w.kind }]))),
+  ]);
+  const [brush, setBrush] = useState<Brush>("busy");
   const [note, setNote] = useState(day.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -654,8 +696,13 @@ function DayEditor({
         >
           Save this day
         </button>
-        <button type="button" className="btn ghost" disabled={saving} onClick={() => void save([])}>
-          Busy all day
+        <button
+          type="button"
+          className="btn ghost"
+          disabled={saving}
+          onClick={() => void save([{ startMin: 0, endMin: 1440, kind: "busy" }])}
+        >
+          Unavailable all day
         </button>
         <button type="button" className="quiet" onClick={close}>
           Cancel
@@ -671,14 +718,19 @@ function DayEditor({
 function TemplateView({ data, load }: ViewProps) {
   const saved = data.template.map(windowsToCells);
   const [draft, setDraft] = useState<Cells[] | null>(null);
-  const [brush, setBrush] = useState<Brush>("free");
+  const [brush, setBrush] = useState<Brush>("busy");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const lanes = draft ?? saved;
+  const { playFromMin, playToMin, playDays } = data.settings;
   const todayWd = data.days.find((d) => d.day === data.today)?.weekday;
 
-  const total = (cells: Cells) => {
-    const free = cells.filter((c) => c === "free").length * SLOT;
+  const total = (cells: Cells, weekday: number) => {
+    // Free: unpainted half-hours inside the play hours, on play days.
+    const free = playDays[weekday]
+      ? cells.filter((c, i) => !c && i * SLOT >= playFromMin && (i + 1) * SLOT <= playToMin)
+          .length * SLOT
+      : 0;
     const work = cells.filter((c) => c === "work").length * SLOT;
     return (
       [free && `${duration(free)} free`, work && `${duration(work)} work`]
@@ -696,7 +748,7 @@ function TemplateView({ data, load }: ViewProps) {
     cellLabel: (r, c) => `${WEEKDAYS[c]} ${hhmm(r * SLOT)}`,
     colLabel: (c) => WEEKDAYS[c]!,
     colToday: (c) => c === todayWd,
-    footer: (c) => total(lanes[c]!),
+    footer: (c) => total(lanes[c]!, c),
   };
 
   const save = async () => {
@@ -719,8 +771,10 @@ function TemplateView({ data, load }: ViewProps) {
   return (
     <>
       <p className="summary">
-        Paint when you are free to play and when you work. Each week starts from this; a date can
-        differ from it under Week. Work hours are hard: the planner never puts anything in them.
+        Everything is free unless you paint it. Paint your work hours and the time you are
+        unavailable (sleep, meals, anything else). Free time counts from {hhmm(playFromMin)} to{" "}
+        {hhmm(playToMin)} on play days (Tuning). Each week starts from this; a date can differ from
+        it under Week. Work hours are hard: the planner never puts anything in them.
       </p>
       <ZoneLine data={data} load={load} />
       <div className="brush">
@@ -744,7 +798,7 @@ function TemplateView({ data, load }: ViewProps) {
           className="quiet danger"
           onClick={() => setDraft(Array.from({ length: 7 }, () => windowsToCells([])))}
         >
-          Clear all
+          Clear all (all free)
         </button>
         {draft && (
           <button type="button" className="quiet" onClick={() => setDraft(null)}>
@@ -765,6 +819,248 @@ function TemplateView({ data, load }: ViewProps) {
         brush={brush}
         onPaint={(update) => setDraft((prev) => update(prev ?? saved))}
       />
+    </>
+  );
+}
+
+// ---------- Tuning ----------
+
+type Settings = PlannerState["settings"];
+const DEFAULTS: Settings = {
+  playFromMin: 600,
+  playToMin: 1380,
+  playDays: [true, true, true, true, true, true, true],
+  maxPerDayMin: 360,
+  capPerGameMin: 180,
+  breakAfterMin: 90,
+  breakMin: 30,
+  minBlockMin: 30,
+  mode: "focus",
+};
+const NEVER = 1440;
+
+/** One row of buttons; the pressed one is the current value. */
+function Choices<T extends string | number | null>({
+  label,
+  value,
+  options,
+  onPick,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onPick: (v: T) => void;
+}) {
+  return (
+    <div className="row">
+      <span>{label}</span>
+      <div className="choices" role="group" aria-label={label}>
+        {options.map(([v, name]) => (
+          <button
+            key={String(v)}
+            type="button"
+            aria-pressed={value === v}
+            onClick={() => onPick(v)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const hoursOf = (mins: number[]) => mins.map((m): [number, string] => [m, duration(m)]);
+
+/** How the packer spreads tasks over days and hours (3.4.1). */
+function TuningView({ data, load }: ViewProps) {
+  const [draft, setDraft] = useState<Settings | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const s = draft ?? data.settings;
+  const set = (patch: Partial<Settings>) => {
+    setDone(null);
+    setDraft({ ...s, ...patch });
+  };
+  const same = (a: Settings, b: Settings) => JSON.stringify(a) === JSON.stringify(b);
+  const changed = draft !== null && !same(draft, data.settings);
+
+  const save = async (andPlan: boolean) => {
+    setBusy(true);
+    setError(null);
+    const r = await send("/api/planner/settings", "PUT", s);
+    if (!r.ok) {
+      setBusy(false);
+      return setError(r.error ?? "Failed.");
+    }
+    let note = "Saved.";
+    if (andPlan) {
+      const p = await send<PackSummary>("/api/planner/pack", "POST");
+      note =
+        p.ok && p.data
+          ? `Saved, and planned ${duration(p.data.plannedMin)} of tasks.`
+          : "Saved; planning failed.";
+    }
+    setBusy(false);
+    setDraft(null);
+    setDone(note);
+    await load();
+  };
+
+  const times = (from: number, to: number) =>
+    Array.from({ length: (to - from) / SLOT + 1 }, (_, i) => from + i * SLOT);
+  const setDays = (days: boolean[]) => set({ playDays: days });
+
+  return (
+    <>
+      <p className="summary">
+        Shape how the planner spreads your tasks. Changes apply the next time it plans: press Save
+        and plan, or wait for the nightly plan. A task can also be kept to some days and hours, in
+        its details on the TODO page.
+      </p>
+      <div className="tune">
+        <div className="row">
+          <span>Play hours</span>
+          <div className="choices">
+            <label>
+              From{" "}
+              <select
+                value={s.playFromMin}
+                onChange={(e) => set({ playFromMin: Number(e.target.value) })}
+              >
+                {times(0, 1410).map((m) => (
+                  <option key={m} value={m}>
+                    {hhmm(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              to{" "}
+              <select
+                value={s.playToMin}
+                onChange={(e) => set({ playToMin: Number(e.target.value) })}
+              >
+                {times(30, 1440).map((m) => (
+                  <option key={m} value={m}>
+                    {hhmm(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {[
+              [600, 1380, "Day 10–23"],
+              [1080, 1440, "Evenings 18–24"],
+              [0, 1440, "Any time"],
+            ].map(([from, to, name]) => (
+              <button
+                key={String(name)}
+                type="button"
+                aria-pressed={s.playFromMin === from && s.playToMin === to}
+                onClick={() => set({ playFromMin: from as number, playToMin: to as number })}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="row">
+          <span>Play days</span>
+          <div className="choices" role="group" aria-label="Play days">
+            {WEEKDAYS.map((d, i) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={s.playDays[i]}
+                onClick={() => setDays(s.playDays.map((on, j) => (j === i ? !on : on)))}
+              >
+                {d}
+              </button>
+            ))}
+            <button type="button" className="quiet" onClick={() => setDays(Array(7).fill(true))}>
+              Every day
+            </button>
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => setDays([true, true, true, true, true, false, false])}
+            >
+              Weekdays
+            </button>
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => setDays([false, false, false, false, false, true, true])}
+            >
+              Weekends
+            </button>
+          </div>
+        </div>
+        <Choices
+          label="Most tasks a day"
+          value={s.maxPerDayMin}
+          options={[...hoursOf([120, 240, 360, 480, 600]), [null, "No limit"]]}
+          onPick={(v) => set({ maxPerDayMin: v })}
+        />
+        <Choices
+          label="Most a game (or project) a day"
+          value={s.capPerGameMin}
+          options={[...hoursOf([60, 120, 180, 240, 360]), [null, "No limit"]]}
+          onPick={(v) => set({ capPerGameMin: v })}
+        />
+        <Choices
+          label="Break after"
+          value={s.breakAfterMin}
+          options={[...hoursOf([60, 90, 120, 180]), [NEVER, "Never"]]}
+          onPick={(v) => set({ breakAfterMin: v, minBlockMin: Math.min(s.minBlockMin, v) })}
+        />
+        <Choices
+          label="Break length"
+          value={s.breakMin}
+          options={hoursOf([30, 60, 90, 120])}
+          onPick={(v) => set({ breakMin: v })}
+        />
+        <Choices
+          label="Shortest block"
+          value={s.minBlockMin}
+          options={hoursOf([30, 60, 90, 120]).filter(([m]) => m <= s.breakAfterMin)}
+          onPick={(v) => set({ minBlockMin: v })}
+        />
+        <Choices
+          label="Spread"
+          value={s.mode}
+          options={[
+            ["focus", "One task at a time"],
+            ["spread", "A bit of each, every day"],
+          ]}
+          onPick={(v) => set({ mode: v })}
+        />
+      </div>
+      <div className="day-actions">
+        <button type="button" className="btn" disabled={busy} onClick={() => void save(true)}>
+          Save and plan
+        </button>
+        <button
+          type="button"
+          className="btn ghost"
+          disabled={busy || !changed}
+          onClick={() => void save(false)}
+        >
+          Save
+        </button>
+        <button type="button" className="quiet" onClick={() => set(DEFAULTS)}>
+          Back to defaults
+        </button>
+        {changed && (
+          <button type="button" className="quiet" onClick={() => setDraft(null)}>
+            Undo changes
+          </button>
+        )}
+        {changed && <span className="tag next">Not saved</span>}
+        {done && <span className="hint">{done}</span>}
+        {error && <span className="error">{error}</span>}
+      </div>
     </>
   );
 }

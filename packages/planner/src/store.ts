@@ -9,9 +9,11 @@ import {
   templateDays,
   type DayView,
   type Kind,
+  type Play,
   type Window,
 } from "./availability";
 import { pack, type PackTask, type Unplaced } from "./pack";
+import { checkSettings, packOptionsOf, playOf, readSettings, type PlanSettings } from "./settings";
 import { addDays, atMinute, dayAtUtc, dayIn, isTimeZone, utcDay } from "./time";
 
 /** Days the packer plans: today and the six after it. */
@@ -60,12 +62,38 @@ export function storedWindows(raw: unknown): Window[] {
   }
 }
 
+/** The account's packer settings (3.4.1), defaults for anything not set. */
+export async function getSettings(
+  tx: Prisma.TransactionClient,
+  accountId: string,
+): Promise<PlanSettings> {
+  const a = await tx.account.findUnique({ where: { id: accountId }, select: { planner: true } });
+  return readSettings(a?.planner);
+}
+
+/** Saves a full set of settings. Throws SettingsError when one does not check. */
+export async function saveSettings(
+  db: Db,
+  accountId: string,
+  settings: PlanSettings,
+): Promise<PlanSettings> {
+  const clean = checkSettings(settings);
+  await asAccount(db, accountId, (tx) =>
+    tx.account.update({
+      where: { id: accountId },
+      data: { planner: clean as unknown as Prisma.InputJsonValue },
+    }),
+  );
+  return clean;
+}
+
 /** Seven days from `start`: the template, the dates that replace it, and the calendar events. */
 export async function loadDays(
   tx: Prisma.TransactionClient,
   accountId: string,
   start: string,
   tz: string,
+  play?: Play,
 ): Promise<DayView[]> {
   const end = addDays(start, 7);
   const [rules, exceptions, events] = await Promise.all([
@@ -98,6 +126,7 @@ export async function loadDays(
   return resolveWeek({
     start,
     tz,
+    play,
     rules: template.flatMap((d, weekday) => d.map((w) => ({ ...w, weekday }))),
     exceptions: exceptions.map((x) => ({
       day: utcDay(x.day),
@@ -147,7 +176,8 @@ export async function packPlan(db: Db, accountId: string, now = new Date()): Pro
   return asAccount(db, accountId, async (tx) => {
     // The Plan button and the nightly re-plan take turns on one account.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`plan:${accountId}`}))`;
-    const days = await loadDays(tx, accountId, from, tz);
+    const settings = await getSettings(tx, accountId);
+    const days = await loadDays(tx, accountId, from, tz, playOf(settings));
     const [tasks, games, existing] = await Promise.all([
       tx.task.findMany({
         where: { accountId, status: { in: ["TODO", "DOING"] } },
@@ -160,6 +190,9 @@ export async function packPlan(db: Db, accountId: string, now = new Date()): Pro
           priority: true,
           dueAt: true,
           createdAt: true,
+          planWeekdays: true,
+          planFromMin: true,
+          planToMin: true,
         },
         take: 500,
       }),
@@ -202,8 +235,15 @@ export async function packPlan(db: Db, accountId: string, now = new Date()): Pro
       dueAt: t.dueAt,
       createdAt: t.createdAt,
       spentMin: spent.get(t.id) ?? 0,
+      weekdays: t.planWeekdays,
+      fromMin: t.planFromMin,
+      toMin: t.planToMin,
     }));
-    const result = pack(days, packTasks, kept, { now, until: rangeEnd });
+    const result = pack(days, packTasks, kept, {
+      now,
+      until: rangeEnd,
+      ...packOptionsOf(settings),
+    });
 
     const key = (b: { taskId: string | null; kind: string; startsAt: Date; endsAt: Date }) =>
       `${b.taskId ?? ""}|${b.kind}|${b.startsAt.getTime()}|${b.endsAt.getTime()}`;

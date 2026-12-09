@@ -79,7 +79,10 @@ model Account {
   aiKeyEncrypted String?
   /// IANA time zone the planner reads windows in, for example "Europe/Paris". Null: the server's.
   timezone       String?
-  isOwner       Boolean  @default(false)
+  /// How the packer spreads tasks (3.4.1): play hours and days, daily limits, breaks, mode.
+  /// Read through @questline/planner/settings; missing fields are the defaults.
+  planner        Json     @default("{}")
+  isOwner        Boolean  @default(false)
   createdAt      DateTime @default(now())
 
   devices       Device[]
@@ -262,22 +265,27 @@ model Reading {
 }
 
 model Task {
-  id          String     @id @default(cuid())
-  accountId   String
-  account     Account    @relation(fields: [accountId], references: [id])
-  gameKey     String?
-  project     String?
-  nodeId      String?
-  title       String
-  detail      String?
-  status      TaskStatus @default(TODO)
-  estimateMin Int?
-  priority    Int        @default(0)
-  dueAt       DateTime?
-  createdBy   Actor      @default(USER)
-  evidence    Json? // event that completed it
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id           String     @id @default(cuid())
+  accountId    String
+  account      Account    @relation(fields: [accountId], references: [id])
+  gameKey      String?
+  project      String?
+  nodeId       String?
+  title        String
+  detail       String?
+  status       TaskStatus @default(TODO)
+  estimateMin  Int?
+  priority     Int        @default(0)
+  dueAt        DateTime?
+  /// Pins for the packer (3.4.1): the weekdays it may go on (0 Monday; empty: any day),
+  /// and the hours, in minutes of the day (null: any time in the play hours).
+  planWeekdays Int[]      @default([])
+  planFromMin  Int?
+  planToMin    Int?
+  createdBy    Actor      @default(USER)
+  evidence     Json? // event that completed it
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   rules    TaskRule[]
   comments Comment[]
@@ -418,7 +426,7 @@ model MetricSnapshot {
   @@index([accountId, series, at])
 }
 
-/// The weekly template: windows in the account's time zone, painted half-hour by half-hour.
+/// The weekly template: what is taken, in the account's time zone, painted half-hour by half-hour.
 model AvailabilityRule {
   id        String  @id @default(cuid())
   accountId String
@@ -426,19 +434,19 @@ model AvailabilityRule {
   weekday   Int // 0 Monday to 6 Sunday
   startMin  Int // minutes from midnight, a multiple of 30
   endMin    Int // up to 1440
-  kind      String // "free" (the packer fills it) | "work" (hard, never moved)
+  kind      String // "work" (hard, never moved) | "busy" (unavailable); unpainted time is free (3.4.1)
 
   @@index([accountId])
 }
 
 /// One date that differs from the template: its windows replace the template's for that date.
-/// No windows: busy all day.
+/// Unpainted time that date is free, within the play hours.
 model AvailabilityDay {
   id        String   @id @default(cuid())
   accountId String
   account   Account  @relation(fields: [accountId], references: [id])
   day       DateTime @db.Date
-  windows   Json     @default("[]") // [{ startMin, endMin, kind }]
+  windows   Json     @default("[]") // [{ startMin, endMin, kind }], kind "work" | "busy"; no windows: all free
   note      String?
   updatedAt DateTime @updatedAt
 

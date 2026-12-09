@@ -102,18 +102,18 @@ describe.skipIf(!process.env.DATABASE_URL)("planner inputs against Postgres", ()
   it("keeps the template, and shows another account none of it", async () => {
     const days = Array.from(
       { length: 7 },
-      () => [] as { startMin: number; endMin: number; kind: "free" | "work" }[],
+      () => [] as { startMin: number; endMin: number; kind: "busy" | "work" }[],
     );
     days[0] = [
       { startMin: h(9), endMin: h(17), kind: "work" },
-      { startMin: h(19), endMin: h(21), kind: "free" },
-      { startMin: h(21), endMin: h(23), kind: "free" },
+      { startMin: h(19), endMin: h(21), kind: "busy" },
+      { startMin: h(21), endMin: h(23), kind: "busy" },
     ];
     await saveTemplate(db, a, days);
     const saved = await getTemplate(db, a);
     expect(saved[0]).toEqual([
       { startMin: h(9), endMin: h(17), kind: "work" },
-      { startMin: h(19), endMin: h(23), kind: "free" },
+      { startMin: h(19), endMin: h(23), kind: "busy" },
     ]);
     expect((await getTemplate(db, b)).flat()).toEqual([]);
   });
@@ -121,14 +121,19 @@ describe.skipIf(!process.env.DATABASE_URL)("planner inputs against Postgres", ()
   it("replaces the template whole on each save", async () => {
     const days = Array.from(
       { length: 7 },
-      () => [] as { startMin: number; endMin: number; kind: "free" | "work" }[],
+      () => [] as { startMin: number; endMin: number; kind: "busy" | "work" }[],
     );
-    days[0] = [{ startMin: h(19), endMin: h(23), kind: "free" }];
-    days[1] = [{ startMin: h(19), endMin: h(23), kind: "free" }];
+    // Monday and Tuesday free 19:00 to 23:00 only: the rest is painted unavailable.
+    const evening = [
+      { startMin: 0, endMin: h(19), kind: "busy" as const },
+      { startMin: h(23), endMin: h(24), kind: "busy" as const },
+    ];
+    days[0] = evening;
+    days[1] = evening;
     await saveTemplate(db, a, days);
     const saved = await getTemplate(db, a);
-    expect(saved[0]).toEqual([{ startMin: h(19), endMin: h(23), kind: "free" }]);
-    expect(saved[1]).toHaveLength(1);
+    expect(saved[0]).toEqual(evening);
+    expect(saved[1]).toHaveLength(2);
   });
 
   it("adds a calendar only once it reads, and keeps its events", async () => {
@@ -178,9 +183,19 @@ describe.skipIf(!process.env.DATABASE_URL)("planner inputs against Postgres", ()
   });
 
   it("lets a date replace the template, then go back to it", async () => {
-    await saveDay(db, a, "2026-12-14", [], "Late shift");
+    await saveDay(
+      db,
+      a,
+      "2026-12-14",
+      [{ startMin: 0, endMin: h(24), kind: "busy" }],
+      "Late shift",
+    );
     let monday = (await plannerState(db, a, "2026-12-14", now)).days[0]!;
     expect(monday).toMatchObject({ changed: true, note: "Late shift", freeMin: 0 });
+    // A date with nothing painted is free in the play hours (10:00 to 23:00 by default).
+    await saveDay(db, a, "2026-12-14", [], null);
+    monday = (await plannerState(db, a, "2026-12-14", now)).days[0]!;
+    expect(monday.freeMin).toBe(h(13));
     expect(await clearDay(db, b, "2026-12-14")).toBe(false);
     expect(await clearDay(db, a, "2026-12-14")).toBe(true);
     monday = (await plannerState(db, a, "2026-12-14", now)).days[0]!;
@@ -207,5 +222,27 @@ describe.skipIf(!process.env.DATABASE_URL)("planner inputs against Postgres", ()
     expect(await removeFeed(db, b, feed!.id)).toBe(false);
     expect(await removeFeed(db, a, feed!.id)).toBe(true);
     expect(await admin.fixedEvent.count({ where: { accountId: a } })).toBe(0);
+  });
+});
+
+describe("tuning and pins input", () => {
+  it("takes whole settings on the half-hour grid", async () => {
+    const { DEFAULT_SETTINGS, settingsInput } = await import("./planner");
+    expect(settingsInput.safeParse(DEFAULT_SETTINGS).success).toBe(true);
+    expect(settingsInput.safeParse({ ...DEFAULT_SETTINGS, breakMin: 45 }).success).toBe(false);
+    expect(settingsInput.safeParse({ ...DEFAULT_SETTINGS, extra: 1 }).success).toBe(false);
+    const { playDays: _, ...partial } = DEFAULT_SETTINGS;
+    expect(settingsInput.safeParse(partial).success).toBe(false);
+  });
+
+  it("checks a task's pins", async () => {
+    const { updateTaskInput } = await import("./tasks");
+    expect(updateTaskInput.safeParse({ planWeekdays: [5, 6], planFromMin: h(18) }).success).toBe(
+      true,
+    );
+    expect(updateTaskInput.safeParse({ planWeekdays: [7] }).success).toBe(false);
+    expect(updateTaskInput.safeParse({ planWeekdays: [1, 1] }).success).toBe(false);
+    expect(updateTaskInput.safeParse({ planFromMin: h(20), planToMin: h(18) }).success).toBe(false);
+    expect(updateTaskInput.safeParse({ planFromMin: 15 }).success).toBe(false);
   });
 });

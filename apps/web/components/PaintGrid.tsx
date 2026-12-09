@@ -26,7 +26,7 @@ export interface GridLayout {
 
 type Update = (lanes: Cells[]) => Cells[];
 
-const KIND_NAME = { free: "free", work: "work" } as const;
+const KIND_NAME = { work: "work", busy: "unavailable" } as const;
 
 export function PaintGrid({
   label,
@@ -190,7 +190,7 @@ export function PaintGrid({
               data-c={c}
               className={`cell${kind ? ` slot-${kind}` : ""}${top ? " mark-top" : ""}`}
               tabIndex={focus[0] === r && focus[1] === c ? 0 : -1}
-              aria-label={`${layout.cellLabel(r, c)}: ${kind ? KIND_NAME[kind] : "not set"}`}
+              aria-label={`${layout.cellLabel(r, c)}: ${kind ? KIND_NAME[kind] : "free"}`}
               onKeyDown={(e) => key(e, r, c)}
               onFocus={() => setFocus([r, c])}
             />
