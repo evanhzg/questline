@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import type { PackSummary } from "@questline/planner/store";
+import { nightly, type NightlyDeps, type NightlyState } from "./nightly";
+
+const summary = (from: string): PackSummary => ({
+  from,
+  to: from,
+  blocks: 0,
+  taskBlocks: {},
+  plannedMin: 0,
+  created: 0,
+  removed: 0,
+  unplaced: [],
+});
+
+const setup = () => {
+  const packed: Date[] = [];
+  const deps: NightlyDeps = {
+    zone: async () => "Europe/Paris",
+    pack: async (now) => {
+      packed.push(now);
+      return summary("x");
+    },
+  };
+  const state: NightlyState = { doneFor: null };
+  return { deps, state, packed };
+};
+
+describe("nightly re-plan", () => {
+  it("waits for 03:00 in the account's zone, then runs once that date", async () => {
+    const { deps, state, packed } = setup();
+    // 01:30 UTC is 02:30 in Paris: not yet.
+    expect(await nightly(deps, state, new Date("2026-12-10T01:30:00Z"))).toBeNull();
+    expect(packed).toHaveLength(0);
+    // 02:05 UTC is 03:05 in Paris.
+    expect(await nightly(deps, state, new Date("2026-12-10T02:05:00Z"))).not.toBeNull();
+    expect(state.doneFor).toBe("2026-12-10");
+    expect(await nightly(deps, state, new Date("2026-12-10T20:00:00Z"))).toBeNull();
+    expect(packed).toHaveLength(1);
+    // The next night.
+    await nightly(deps, state, new Date("2026-12-11T02:05:00Z"));
+    expect(packed).toHaveLength(2);
+  });
+
+  it("runs late when the runner was down at 03:00", async () => {
+    const { deps, state, packed } = setup();
+    await nightly(deps, state, new Date("2026-12-10T15:00:00Z"));
+    expect(packed).toHaveLength(1);
+  });
+
+  it("tries again on the next look when packing fails", async () => {
+    const { deps, state } = setup();
+    let fail = true;
+    deps.pack = async () => {
+      if (fail) throw new Error("db down");
+      return summary("x");
+    };
+    const at = new Date("2026-12-10T02:05:00Z");
+    await expect(nightly(deps, state, at)).rejects.toThrow("db down");
+    expect(state.doneFor).toBeNull();
+    fail = false;
+    expect(await nightly(deps, state, at)).not.toBeNull();
+  });
+});

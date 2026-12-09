@@ -13,15 +13,14 @@ import {
   mondayOf,
   normalizeWindows,
   parseCalendar,
-  resolveWeek,
   templateDays,
   templateRules,
-  utcDay,
   type DayView,
   type ParsedCalendar,
   type Window,
 } from "@questline/planner";
 import { FeedError, fetchFeed, normalizeFeedUrl } from "@questline/planner/fetch";
+import { accountZone, blocksBetween, loadDays, type BlockView } from "@questline/planner/store";
 import { isUniqueViolation } from "./readings";
 
 export const MAX_FEEDS = 10;
@@ -54,25 +53,6 @@ export const refreshInput = z
 
 /** Reads the URL and the calendar text: the network in production, a stub in tests. */
 export type Fetcher = (url: string) => Promise<string>;
-
-/** The server's zone, for an account that has not set one. */
-export function serverZone(): string {
-  const env = process.env.TZ;
-  if (env && isTimeZone(env)) return env;
-  const intl = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return intl && isTimeZone(intl) ? intl : "UTC";
-}
-
-export async function accountZone(
-  db: Db,
-  accountId: string,
-): Promise<{ tz: string; set: boolean }> {
-  const a = await asAccount(db, accountId, (tx) =>
-    tx.account.findUnique({ where: { id: accountId }, select: { timezone: true } }),
-  );
-  const tz = a?.timezone;
-  return tz && isTimeZone(tz) ? { tz, set: true } : { tz: serverZone(), set: false };
-}
 
 export class InputError extends Error {}
 
@@ -119,16 +99,6 @@ export async function saveTemplate(
 }
 
 // Dates that replace the template.
-
-const storedWindows = (raw: unknown): Window[] => {
-  const parsed = windowsInput.safeParse(raw);
-  if (!parsed.success) return [];
-  try {
-    return normalizeWindows(parsed.data);
-  } catch {
-    return [];
-  }
-};
 
 export async function saveDay(
   db: Db,
@@ -387,6 +357,8 @@ export interface WeekEvent {
 export interface WeekDay extends Omit<DayView, "windows" | "events"> {
   windows: (Window & { startsAt: string; endsAt: string; busyMin: number })[];
   events: WeekEvent[];
+  /** The packer's blocks for the day (3.3), with the goals the nightly pass gave them (3.4). */
+  blocks: BlockView[];
 }
 
 export interface PlannerState {
@@ -410,48 +382,12 @@ export async function plannerState(
   const { tz, set } = await accountZone(db, accountId);
   const today = dayIn(now, tz);
   const start = mondayOf(day && isDay(day) ? day : today);
-  const end = addDays(start, 7);
-  const [template, exceptions, events, feeds] = await Promise.all([
+  const [days, blocks, template, feeds] = await Promise.all([
+    asAccount(db, accountId, (tx) => loadDays(tx, accountId, start, tz)),
+    asAccount(db, accountId, (tx) => blocksBetween(tx, accountId, start, addDays(start, 7))),
     getTemplate(db, accountId),
-    asAccount(db, accountId, (tx) =>
-      tx.availabilityDay.findMany({
-        where: { accountId, day: { gte: dayAtUtc(start), lt: dayAtUtc(end) } },
-      }),
-    ),
-    asAccount(db, accountId, (tx) =>
-      tx.fixedEvent.findMany({
-        // A day either side covers every zone, and all-day events kept at UTC midnight.
-        where: {
-          accountId,
-          startsAt: { lt: dayAtUtc(addDays(end, 1)) },
-          endsAt: { gt: dayAtUtc(addDays(start, -1)) },
-        },
-        include: { feed: { select: { name: true } } },
-        orderBy: { startsAt: "asc" },
-        take: 2000,
-      }),
-    ),
     listFeeds(db, accountId),
   ]);
-  const days = resolveWeek({
-    start,
-    tz,
-    rules: template.flatMap((d, weekday) => d.map((w) => ({ ...w, weekday }))),
-    exceptions: exceptions.map((x) => ({
-      day: utcDay(x.day),
-      windows: storedWindows(x.windows),
-      note: x.note,
-    })),
-    events: events.map((e) => ({
-      id: e.id,
-      title: e.title,
-      startsAt: e.startsAt,
-      endsAt: e.endsAt,
-      allDay: e.allDay,
-      busy: e.busy,
-      feed: e.feed?.name,
-    })),
-  });
   return {
     tz,
     tzSet: set,
@@ -478,6 +414,7 @@ export async function plannerState(
         busy: e.busy,
         ...(e.feed ? { feed: e.feed } : {}),
       })),
+      blocks: blocks.filter((b) => b.day === d.day),
     })),
   };
 }

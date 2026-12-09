@@ -1,6 +1,6 @@
 {
   "name": "@questline/planner",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@questline/db": "workspace:*",
     "ical.js": "2.2.1"
   },
   "devDependencies": {
@@ -19,6 +20,8 @@
     ".": "./src/index.ts",
     "./availability": "./src/availability.ts",
     "./time": "./src/time.ts",
-    "./fetch": "./src/fetch.ts"
+    "./fetch": "./src/fetch.ts",
+    "./pack": "./src/pack.ts",
+    "./store": "./src/store.ts"
   }
 }

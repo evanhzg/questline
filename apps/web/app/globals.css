@@ -2196,6 +2196,43 @@ kbd {
   color: var(--muted);
   font-weight: 400;
 }
+/* The packer's blocks (3.3) */
+.day-strip .block {
+  top: -2px;
+  bottom: -2px;
+  background: var(--ink);
+  opacity: 0.85;
+}
+.day-strip .block-work {
+  background: var(--amber);
+}
+.rows > li.block .what b {
+  color: var(--ink);
+}
+.rows .what small.line {
+  display: block;
+  margin-top: 2px;
+}
+.plan-bar {
+  margin: 4px 0 16px;
+}
+.plan-bar .hint {
+  margin: 0;
+}
+.plan-result {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border-left: 2px solid var(--green);
+}
+.plan-result p {
+  margin: 0 0 4px;
+}
+.plan-warn {
+  margin: 4px 0;
+  padding-left: 18px;
+  color: var(--amber);
+}
 .day-actions {
   display: flex;
   flex-wrap: wrap;

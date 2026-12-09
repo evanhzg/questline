@@ -19,7 +19,7 @@ describe("plan feed", () => {
     );
     expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
     expect(ics).toContain("DTSTART:20261210T183000Z");
-    expect(ics).toContain("DESCRIPTION:Gold on the SMG\\, 12 left\; go\\nDone when: 12 longshots");
+    expect(ics).toContain("DESCRIPTION:Gold on the SMG\\, 12 left\\; go\\nDone when: 12 longshots");
     const parsed = parseCalendar(ics, {
       tz: "UTC",
       from: new Date("2026-12-01"),

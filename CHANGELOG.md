@@ -9,6 +9,24 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.3.0
+
+The slot packer, task 3.3. `/planner` now plans your days: your free time fills with half-hour blocks of your open tasks, around your work and calendar events. The blocks also fill the ICS feed of your plan (3.2).
+
+- **Plan the next 7 days** on `/planner` > Week (owner's choice: a button, and every night). It plans today, from the next half-hour, and the six days after it, then says how much it planned and which tasks did not fit, due ones first ("1h short before it is due").
+- **What fills the time** (owner's choice: open tasks): TODO-table tasks still open (not blocked), each up to its estimate, rounded up to the half-hour; a task with no estimate gets an hour. Tasks due within these days go first, soonest first, and only before their due date; an overdue one goes first of all. Then the rest by priority, due date, and age.
+- **Breaks** (owner's choice): after 90 minutes of blocks in a row, the next half-hour stays free. A gap in your free time counts as a break. Meals and sleep: leave them unpainted on the template, as before.
+- **Variety**: one game (or project) gets at most 3 h a day; the rest of the time goes to other tasks, or stays free. This and the 90 minutes become settings in Phase 4.
+- **Fewer switches**: a block keeps the same task until its estimate, the cap or a break ends it, and the slots of one task merge into one block.
+- **Work hours** become Work blocks, hard and never moved. Calendar events are not copied: they are in your calendar already.
+- **A re-plan replaces only planned blocks that have not started.** Done, skipped and started blocks stay, and done or under-way time counts against the task's estimate. A block that comes out the same (same task, kind and times) is kept as it was, so its ID in the ICS feed and the goal the nightly pass gives it (3.4) stay. A planned block that ended counts for nothing until check-ins (3.6) say how it went.
+- **Every night after 03:00** in your time zone the runner plans the coming seven days again (no AI involved); a runner that was down at 03:00 does it when it comes back. `runner plan` does it by hand.
+- **Week view**: a planned day lists its blocks (game or project, the task as the goal, Planned, Now or Done) beside its events, and the day strip shows them. A Planned total sits beside Free to play.
+- `@questline/planner` gains the packer (`pack.ts`, pure) and its database side (`store.ts`: the days, `packPlan`, the blocks), shared by the web app and the runner; `@questline/planner` now depends on `@questline/db`. The web planner reads its days through it.
+- Fix: the plan feed escapes semicolons (`;`), which it wrote bare since 3.2.0; the test had the same slip.
+- No migration: the blocks use the `DayPlan` and `Block` tables of 0.2, under row-level security since 0.2.1.
+- The planner, runner and web Postgres tests, 3.2's link test included, were run on a local Postgres this time.
+
 ## 3.2.1
 
 A release rule for work finished out of phase order, no change to the plan.

@@ -7,15 +7,18 @@
  *   approve <runId>        let a run that waits for your OK go ahead
  *   cancel <runId>         drop a queued or waiting run
  *   status                 usage, mode, queue and the last runs
+ *   plan                   plan today and the next six days now (the worker also does it nightly)
  */
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { ROUTES, pace, priorityOf } from "@questline/ai";
 import { asAccount, createDb, type Db } from "@questline/db";
+import { accountZone, packPlan } from "@questline/planner/store";
 import { agyProvider } from "./agy";
 import { claudeProvider } from "./claude";
 import { localExecutor, prepareWorkdir } from "./exec";
 import { JOBS } from "./jobs";
+import { nightly, type NightlyState } from "./nightly";
 import { executorInfo, remoteExecutor } from "./remote";
 import { ownerAccountId, prismaStore } from "./store";
 import { tick, type WorkerDeps } from "./worker";
@@ -90,10 +93,22 @@ async function worker(db: Db, accountId: string, loop: boolean) {
   if (interrupted) log(`${interrupted} run(s) left running by a previous runner marked failed`);
 
   const pollMs = Number(env.RUNNER_POLL_MS || 10_000);
+  const nightlyDeps = {
+    zone: async () => (await accountZone(db, accountId)).tz,
+    pack: (now: Date) => packPlan(db, accountId, now),
+    log,
+  };
+  const nightlyState: NightlyState = { doneFor: null };
   let stopping = false;
   for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => (stopping = true));
   log(`runner started for account ${accountId}`);
   while (!stopping) {
+    try {
+      // The nightly re-plan needs no AI, so it runs whether or not the executor answers.
+      await nightly(nightlyDeps, nightlyState, new Date());
+    } catch (err) {
+      log(`nightly re-plan failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
     try {
       const now = await refresh();
       if (now !== down) log(now ? `${now}; jobs wait until it answers` : "AI executor is back");
@@ -156,6 +171,20 @@ async function move(db: Db, accountId: string, id: string, to: "approve" | "canc
     );
   }
   console.log(to === "approve" ? `Approved ${id}` : `Cancelled ${id}`);
+}
+
+async function plan(db: Db, accountId: string) {
+  const s = await packPlan(db, accountId);
+  const hours = (min: number) => `${Math.round((min / 60) * 10) / 10} h`;
+  console.log(
+    `Planned ${s.from} to ${s.to}: ${s.blocks} blocks, ${hours(s.plannedMin)} of tasks ` +
+      `(${s.created} new, ${s.removed} removed).`,
+  );
+  for (const u of s.unplaced) {
+    console.log(
+      `  ${u.reason === "due" ? "short before due" : "no room"}: ${u.title} (${hours(u.minutes)})`,
+    );
+  }
 }
 
 const fmt = (d: Date | null) => (d ? d.toLocaleString() : "-");
@@ -221,9 +250,12 @@ try {
     case "status":
       await status(db, accountId);
       break;
+    case "plan":
+      await plan(db, accountId);
+      break;
     default:
       throw new Error(
-        "Commands: worker, once, enqueue <job> [json], approve <runId>, cancel <runId>, status",
+        "Commands: worker, once, enqueue <job> [json], approve <runId>, cancel <runId>, status, plan",
       );
   }
 } catch (err) {

@@ -56,11 +56,11 @@ Weeks 5 to 6. Every completion in GTA 6: story, missions, vehicles, animals and 
 
 ## P3 Planner
 
-Weeks 7 to 8. Your day and week, built around your work and events. 2 of 7 steps done.
+Weeks 7 to 8. Your day and week, built around your work and events. 3 of 7 steps done.
 
 - [x] **3.1** Availability and ICS import (v3.1.0) (Painted weekly template, dates that replace it, read-only ICS calendars)
 - [x] **3.2** An ICS feed of your plan (v3.2.0) (Private, revocable link; empty until the slot packer)
-- [ ] **3.3** The slot packer
+- [x] **3.3** The slot packer (v3.3.0) (Open tasks fill free time, a break after 90 minutes, 3 h a game a day; button and nightly)
 - [ ] **3.4** Nightly AI goal pass
 - [ ] **3.5** Notifications
 - [ ] **3.6** Check-ins
