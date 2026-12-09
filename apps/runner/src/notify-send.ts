@@ -1,10 +1,14 @@
 // The real senders for notifyTick: the Prisma store, Web Push (VAPID keys from the environment, never
 // the repo) and ntfy.
-import webpush from "web-push";
+import * as webpushNs from "web-push";
 import { asAccount, type Db } from "@questline/db";
 import { readNotify, type DueNotice, type NoticeBlock } from "@questline/planner/notify";
 import { accountZone } from "@questline/planner/store";
 import type { NotifyDeps, PushTarget } from "./notify";
+
+// web-push is CommonJS: under Node's ESM loader its API is on `default`, which tsc does not see.
+const webpush: typeof webpushNs =
+  (webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs;
 
 export function prismaNotify(
   db: Db,
