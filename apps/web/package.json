@@ -1,6 +1,6 @@
 {
   "name": "@questline/web",
-  "version": "2.4.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,6 +21,7 @@
     "@questline/db": "workspace:*",
     "@questline/gta6": "workspace:*",
     "@questline/mw4": "workspace:*",
+    "@questline/planner": "workspace:*",
     "@questline/realtime": "workspace:*",
     "@tesseract.js-data/eng": "^1.0.0",
     "next": "^16.0.0",

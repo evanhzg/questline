@@ -7,6 +7,21 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.1.0
+
+Availability and ICS import, task 3.1: the planner's inputs. `/planner` now shows your real week instead of example data. The half-hour blocks come with the slot packer (3.3).
+
+- **Week**: each day with its windows, its calendar events, and the free time they leave, as a 24-hour strip and a list. Previous and next weeks, and totals for free time, time taken by events, and work.
+- **Template** (owner's choice: paint a grid): seven days of half-hour cells. Pick Free time or Work, then press and drag; a drag that starts on a painted cell erases. Copy Monday to Tuesday–Friday, Clear all, Undo changes, and Save template. On a phone, scroll from the times column; arrows and Space work from the keyboard.
+- **Two kinds** (owner's choice): free time, which the planner fills, and work hours, which are hard and never moved. Sleep, meals and breaks come with the packer (3.3).
+- **A date that differs** (owner's choice: it replaces the day): Change this day paints that date's own windows, or Busy all day, with an optional note. Back to template undoes it. Changed days are tagged.
+- **Calendars**: add an ICS link (https, http or webcal; Google, Outlook and Apple guides on the page). The link is read before it is kept, and never shown back whole. Events are read from a week back to eight weeks ahead, again when you open the planner if over an hour old, or with Read now. A failed read keeps the events it had and says why. Up to 10 calendars.
+- **What blocks time** (owner's choice): timed events take their time out of free windows. All-day events, and events the calendar marks free, only show.
+- **Repeats and zones**: repeating events with excluded and moved dates, cancelled events dropped, IANA zones, Outlook's Windows zone names, and the feed's own zone definitions. Times are read in your time zone, taken from your browser on first open.
+- **Safe fetching**: the server reads a link only if every address it resolves to is public, and connects to the address it checked, on every redirect; 15 s and 5 MB at most.
+- New package `@questline/planner`: time zones, the template and its exceptions, ICS reading and fetching, shared with the planner jobs to come.
+- Database migration `0007_planner_inputs`: the account's time zone, `AvailabilityDay`, `CalendarFeed`, and feed fields on `FixedEvent`, all under row-level security; an event can point only at a feed of its own account. `Account.icsUrls`, never used, is dropped. Deploy runs it.
+
 ## 2.4.2
 
 Phone photos of the TV, and the French game. The owner reads GTA 6 on a PS5 that is not theirs, so they cannot take screenshots: they photograph the TV with the iPhone. And their game is in French (friends may play in English).

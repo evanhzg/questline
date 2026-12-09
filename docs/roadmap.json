@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "phases": [
     {
       "id": "p0",
@@ -219,8 +219,8 @@
           "kind": "step",
           "id": "3.1",
           "title": "Availability and ICS import",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Painted weekly template, dates that replace it, read-only ICS calendars"
         },
         {
           "kind": "step",
