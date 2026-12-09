@@ -9,6 +9,15 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 4.5.0
+
+General configuration at the bottom of `/settings`: devices and tokens, your data.
+
+- **Devices and tokens**: the devices that can post to your account, with their kind and when they were last seen. Make a desktop-agent token (named for its PC; shown once, only its hash is kept) and revoke any device: its token stops working at once, and what it already posted stays, no longer tied to it.
+- **Export**: everything the account holds as one JSON file. Left out as secrets: token hashes, the stored AI key, push subscription keys and the addresses of subscribed calendars.
+- **Delete**: removes the account and everything in it in one transaction (all or nothing), after you type your display name exactly, then signs you out. Migration 0016 adds the two row-level security policies the app needed to delete an account and the shares where it is the friend. Signing in with Steam again makes a new, empty account.
+- Notifications were built in 3.5 and stay where they are. The "Preview" banner is gone from `/settings`: nothing on it is example data any more.
+
 ## 4.4.0
 
 AI subscriptions on `/settings`: the plans your AI runs on, their limits and when they renew.

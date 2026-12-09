@@ -310,8 +310,8 @@
           "kind": "step",
           "id": "4.5",
           "title": "General configuration: notifications, devices and tokens, data export and delete",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Make and revoke device tokens, export as one JSON file, delete the account and its data after typing the display name; notifications came with 3.5"
         },
         {
           "kind": "line",

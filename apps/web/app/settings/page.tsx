@@ -3,11 +3,12 @@ import { signedIn } from "@/lib/page";
 import { loadPrefs } from "@/lib/prefs";
 import { loadAi } from "@/lib/ai";
 import { loadAiPlans } from "@/lib/aiPlans";
+import { loadAccount } from "@/lib/account";
+import { AccountSettings } from "@/components/AccountSettings";
 import { AiPlansSettings } from "@/components/AiPlansSettings";
 import { AiSettings } from "@/components/AiSettings";
 import { AiUsageSettings } from "@/components/AiUsageSettings";
 import { PageHead } from "@/components/PageHead";
-import { PreviewNote } from "@/components/Preview";
 import { NotifySettings } from "@/components/NotifySettings";
 import { PrefsSettings } from "@/components/PrefsSettings";
 import { Shell } from "@/components/Shell";
@@ -15,22 +16,13 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
-const GROUPS = [
-  {
-    title: "Account",
-    rows: [
-      ["Devices and tokens", "What can post to your account.", "Manage"],
-      ["Your data", "Export it or delete it.", "Export"],
-    ],
-  },
-] as const;
-
 export default async function Settings() {
   const { accountId, socketToken } = await signedIn();
-  const [view, ai, plans] = await Promise.all([
+  const [view, ai, plans, account] = await Promise.all([
     loadPrefs(db(), accountId),
     loadAi(db(), accountId),
     loadAiPlans(db(), accountId),
+    loadAccount(db(), accountId),
   ]);
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
@@ -90,27 +82,9 @@ export default async function Settings() {
         </div>
         <AiPlansSettings initial={plans} />
       </section>
-      <PreviewNote phase="p4" />
-      {GROUPS.map((g) => (
-        <section key={g.title}>
-          <div className="section-head">
-            <h2>
-              <em>{g.title}</em>
-            </h2>
-          </div>
-          {g.rows.map(([name, about, action]) => (
-            <div className="setting" key={name}>
-              <span>
-                <b>{name}</b>
-                <small>{about}</small>
-              </span>
-              <button className="btn ghost" disabled>
-                {action}
-              </button>
-            </div>
-          ))}
-        </section>
-      ))}
+      <section id="account">
+        <AccountSettings initial={account} />
+      </section>
     </Shell>
   );
 }
