@@ -10,6 +10,7 @@ const PAGES: { href: string; label: string; icon: IconName; preview?: boolean }[
   { href: "/todo", label: "Quests", icon: "quests" },
   { href: "/gta6", label: "GTA 6", icon: "gta6" },
   { href: "/camos", label: "Camos", icon: "camos" },
+  { href: "/atmons", label: "ATMons", icon: "atmons" },
   { href: "/planner", label: "Planner", icon: "planner" },
   { href: "/coach", label: "Coach", icon: "coach", preview: true },
   { href: "/progress", label: "Roadmap", icon: "roadmap" },

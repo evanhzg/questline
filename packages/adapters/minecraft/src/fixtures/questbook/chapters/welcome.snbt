@@ -1,0 +1,27 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "welcome"
+	group: ""
+	icon: {
+		id: "allthemons:pika_star"
+	}
+	id: "0D990A1D1E088701"
+	images: [ ]
+	order_index: 0
+	quest_links: [ ]
+	quests: [{
+		id: "2B9F7A1C0E4D5F60"
+		rewards: [{
+			description: "Welcome!"
+			id: "4C1D2E3F40516273"
+			type: "toast"
+		}]
+		tasks: [{
+			id: "43AA34BE686DADEE"
+			type: "checkmark"
+		}]
+		x: 0.0d
+		y: 0.0d
+	}]
+}

@@ -1,0 +1,46 @@
+import { AtmonsBookView } from "@/components/AtmonsBook";
+import { PageHead } from "@/components/PageHead";
+import { Shell } from "@/components/Shell";
+import { atmonsBook, atmonsChapter, atmonsDone } from "@/lib/atmons";
+import { db } from "@/lib/db";
+import { signedIn } from "@/lib/page";
+
+export const dynamic = "force-dynamic";
+
+export default async function Atmons({
+  searchParams,
+}: {
+  searchParams: Promise<{ chapter?: string }>;
+}) {
+  const { accountId, socketToken } = await signedIn();
+  const book = await atmonsBook(db());
+  const { chapter: wanted } = await searchParams;
+  const [done, chapter] = book
+    ? await Promise.all([
+        atmonsDone(db(), accountId, book.pack.id),
+        wanted ? atmonsChapter(db(), book, wanted) : null,
+      ])
+    : [[], null];
+
+  return (
+    <Shell accountId={accountId} socketToken={socketToken}>
+      <PageHead kicker="Module · All the Mons" title="Quest" accent="book" />
+      {book ? (
+        <AtmonsBookView
+          // A new chapter or pack starts from what the server read.
+          key={`${book.pack.id}:${chapter?.chapter.id ?? ""}`}
+          book={book}
+          chapter={chapter}
+          missing={!!wanted && !chapter}
+          initialDone={done}
+          socketToken={socketToken}
+        />
+      ) : (
+        <p className="summary">
+          The All the Mons quest book is not loaded on this server yet. It is imported from the
+          pack&apos;s files (deploy/README.md, &quot;Minecraft quest book&quot;).
+        </p>
+      )}
+    </Shell>
+  );
+}

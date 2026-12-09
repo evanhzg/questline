@@ -399,10 +399,10 @@
           "kind": "step",
           "id": "5.1",
           "title": "Quest-book import",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
-          "note": ""
+          "note": "The pack's FTB Quests book read from its files into atmons-quests@<version>; /atmons lists the chapters and their quests, tap to mark done. A new pack version carries progress over by quest id"
         },
         {
           "kind": "step",

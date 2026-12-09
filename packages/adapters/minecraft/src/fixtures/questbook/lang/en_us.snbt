@@ -1,0 +1,24 @@
+{
+	chapter.0D990A1D1E088701.title: "&6Welcome"
+	chapter.24151251C8730F2E.title: "The Aether"
+	chapter.31418B71DABE377A.chapter_subtitle: ["Your first steps"]
+	chapter.31418B71DABE377A.title: "Getting Started"
+	chapter_group.52E24F4D0DDFF37E.title: "Cobblemon"
+	chapter_group.5A4775CCD6D26C80.title: "Exploration"
+	quest.270BEFADE842144B.title: "&aWelcome to &lCobblemon"
+	quest.270BEFADE842144B.quest_subtitle: "Gotta catch 'em all"
+	quest.270BEFADE842144B.quest_desc: [
+		"Welcome to &6All the Mons&r!"
+		""
+		"{image:atm:textures/questpics/pokemon/poke_title.png width:150 height:50 align:center}"
+		"Read the \\&Cobblepedia\\n\\nthen catch your first Pokémon."
+		"{@pagebreak}"
+		"{\"clickEvent\":{\"action\":\"open_url\",\"value\":\"https://example.org/guide\"},\"color\":\"blue\",\"text\":\"Guide\",\"underlined\":true}"
+	]
+	quest.6214530BEC461C9D.title: "First Catch"
+	quest.5825892699A8DCB7.title: "The Aether"
+	quest.5825892699A8DCB7.quest_desc: ["Wow, it worked..."]
+	quest.7B758074DB4BD138.title: "A Secret"
+	task.43AA34BE686DADEE.title: "Read the rules"
+	reward_table.06C4634E81851A6C.title: "Reward: Common"
+}

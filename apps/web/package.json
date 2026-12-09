@@ -1,6 +1,6 @@
 {
   "name": "@questline/web",
-  "version": "4.5.0",
+  "version": "5.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,6 +20,7 @@
     "@questline/auth": "workspace:*",
     "@questline/db": "workspace:*",
     "@questline/gta6": "workspace:*",
+    "@questline/minecraft": "workspace:*",
     "@questline/mw4": "workspace:*",
     "@questline/planner": "workspace:*",
     "@questline/realtime": "workspace:*",

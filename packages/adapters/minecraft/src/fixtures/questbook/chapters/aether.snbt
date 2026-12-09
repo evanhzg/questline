@@ -1,0 +1,121 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: "rsquare"
+	filename: "aether"
+	group: "5A4775CCD6D26C80"
+	icon: {
+		id: "aether:angelic_stone"
+	}
+	id: "24151251C8730F2E"
+	images: [ ]
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{
+			dependencies: ["270BEFADE842144B"]
+			icon: {
+				id: "aether:golden_aercloud"
+			}
+			id: "5825892699A8DCB7"
+			rewards: [
+				{
+					id: "7ADBA654AB46B4AE"
+					item: "aether:book_of_lore"
+					type: "item"
+				}
+			]
+			tasks: [{
+				id: "6A0B50A408726C45"
+				dimension: "aether:the_aether"
+				type: "dimension"
+			}]
+			x: 0.0d
+			y: 14.5d
+		}
+		{
+			dependencies: ["5825892699A8DCB7"]
+			id: "3677156DC4D715D0"
+			tasks: [{
+				count: 10
+				id: "3677156DC4D715D5"
+				item: {
+					count: 1
+					id: "minecraft:glowstone"
+				}
+				type: "item"
+			}]
+			x: 2.0d
+			y: 14.5d
+		}
+		{
+			dependencies: ["5825892699A8DCB7"]
+			hide_until_deps_visible: true
+			id: "127807B986E056C0"
+			tasks: [{
+				entity: "aether:sheepuff"
+				id: "127807B986E056CB"
+				type: "kill"
+				value: 3
+			}]
+			x: 0.0d
+			y: 16.5d
+		}
+		{
+			dependencies: [
+				"3677156DC4D715D0"
+				"127807B986E056C0"
+			]
+			dependency_requirement: "one_completed"
+			id: "290BC3C90F2A2C40"
+			tasks: [
+				{
+					biome: "aether:skyroot_meadow"
+					id: "290BC3C90F2A2C42"
+					type: "biome"
+				}
+				{
+					id: "262F74C837037298"
+					observation_type: "block"
+					observe_type: 0
+					timer: 0L
+					to_observe: "aether:ambrosium_ore"
+					type: "observation"
+				}
+			]
+			x: 2.0d
+			y: 16.5d
+		}
+		{
+			dependencies: [
+				"290BC3C90F2A2C40"
+				"08AC2537F326D9C8"
+			]
+			id: "6B772FA03562537A"
+			min_required_dependencies: 1
+			tasks: [
+				{
+					dimension: "minecraft:overworld"
+					id: "6B772FA03562537D"
+					ignore_dimension: false
+					position: [I; -1000000000, 1, -1000000000]
+					size: [I; 2000000000, 1, 2000000000]
+					type: "location"
+				}
+				{
+					id: "24146672439051F5"
+					max_input: 1000000
+					type: "forge_energy"
+					value: 1000000L
+				}
+				{
+					id: "3710D647993D8DE7"
+					points: false
+					type: "xp"
+					value: 5
+				}
+			]
+			x: 4.0d
+			y: 16.5d
+		}
+	]
+}
