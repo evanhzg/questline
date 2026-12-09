@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { openSocket } from "@/lib/socket";
+import { useFormat } from "./Prefs";
 import { Proposals, type ProposalView } from "./Proposals";
 
 /** Home is drawn on the server, so a change from any screen asks for it again. */
@@ -33,10 +34,11 @@ export function HomeProposals({
 /** Today's date as the player's own clock has it, not the server's. */
 export function Today() {
   const [text, setText] = useState("Today");
+  const { day } = useFormat();
   useEffect(() => {
-    setText(
-      new Date().toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" }),
-    );
-  }, []);
+    const d = new Date();
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    setText(`${d.toLocaleDateString("en-GB", { weekday: "short" })} ${day(iso)}`);
+  }, [day]);
   return <>{text}</>;
 }

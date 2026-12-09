@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PendingProposal } from "@/lib/proposals";
 import { openSocket } from "@/lib/socket";
+import { useFormat } from "./Prefs";
 
 export type ProposalView = Omit<PendingProposal, "createdAt"> & { createdAt: string };
 
@@ -45,6 +46,7 @@ function Card({
   busy: boolean;
   onDecide: (body: unknown) => void;
 }) {
+  const { stamp } = useFormat();
   const [drafts, setDrafts] = useState(() => proposal.tasks.map(draftOf));
   const [why, setWhy] = useState("");
   const set = (i: number, change: Partial<Draft>) =>
@@ -75,10 +77,7 @@ function Card({
       <p className="when">
         Suggested{" "}
         <time dateTime={proposal.createdAt} suppressHydrationWarning>
-          {new Date(proposal.createdAt).toLocaleString(undefined, {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}
+          {stamp(proposal.createdAt)}
         </time>
       </p>
       <ul>

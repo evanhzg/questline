@@ -16,6 +16,7 @@ import type { PackSummary } from "@questline/planner/store";
 import type { FeedView, PlannerState, WeekDay, WeekEvent } from "@/lib/planner";
 import { openSocket } from "@/lib/socket";
 import { PaintGrid, type Brush, type GridLayout } from "./PaintGrid";
+import { useFormat } from "./Prefs";
 
 export type PlannerTab = "week" | "template" | "tuning" | "calendars";
 const TABS: Record<PlannerTab, string> = {
@@ -37,11 +38,6 @@ export function duration(min: number): string {
 
 const dateLabel = (day: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...opts }).format(dayAtUtc(day));
-
-const clock = (iso: string, tz: string) => {
-  const w = wallClock(new Date(iso), tz);
-  return hhmm(w.hour * 60 + w.minute);
-};
 
 /** Where an instant falls in `day`, in minutes, held to the day. */
 const minuteIn = (iso: string, day: string, tz: string) => {
@@ -396,6 +392,7 @@ function DayBlock({
   setEditing,
 }: ViewProps & { day: WeekDay; editing: boolean; setEditing: (on: boolean) => void }) {
   const tz = data.tz;
+  const { clock, minutes } = useFormat();
   // Once a day is planned its blocks stand for its windows.
   const planned = day.blocks.length > 0;
   const items: Item[] = [
@@ -445,7 +442,7 @@ function DayBlock({
             ) : it.type === "window" ? (
               <li key={`w${it.w.startMin}`} className={`slot-${it.w.kind}`}>
                 <span className="when">
-                  {hhmm(it.w.startMin)} – {hhmm(it.w.endMin)}
+                  {minutes(it.w.startMin)} – {minutes(it.w.endMin)}
                 </span>
                 <span className="what">
                   <b>{WINDOW_NAME[it.w.kind]}</b>
@@ -510,6 +507,7 @@ function BlockRow({
   tz: string;
   load: ViewProps["load"];
 }) {
+  const { clock } = useFormat();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nowMs = Date.now();

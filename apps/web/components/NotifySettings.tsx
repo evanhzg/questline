@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useFormat } from "./Prefs";
 
 interface Settings {
   leadMin: number;
@@ -30,6 +31,7 @@ const json = (method: string, body: unknown): RequestInit => ({
 
 /** Notifications on /settings (3.5): the heads-up, the channels, this device, and the Test button. */
 export function NotifySettings() {
+  const { minutes } = useFormat();
   const [state, setState] = useState<State | null>(null);
   const [ntfyServer, setNtfyServer] = useState("https://ntfy.sh");
   const [ntfyTopic, setNtfyTopic] = useState("");
@@ -109,10 +111,8 @@ export function NotifySettings() {
         quests?: { title: string; goal: string }[];
       };
       if (!res.ok || !body.firstAt) return setNote("Could not add the test quests.");
-      const at = new Date(body.firstAt).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+      const first = new Date(body.firstAt);
+      const at = minutes(first.getHours() * 60 + first.getMinutes());
       setNote(
         `Added ${body.quests!.length} test quests, the first at ${at}: ${body.quests!.map((q) => q.goal).join(" · ")}`,
       );

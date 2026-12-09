@@ -2,13 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PendingCheckIn } from "@questline/planner/checkin";
-import { wallClock, hhmm } from "@questline/planner/time";
+import { useFormat } from "./Prefs";
 import { openSocket } from "@/lib/socket";
-
-const clock = (iso: string, tz: string) => {
-  const w = wallClock(new Date(iso), tz);
-  return hhmm(w.hour * 60 + w.minute);
-};
 
 /** One check-in. `early`: the block is not over, so it starts on Partly with the minutes so far. */
 export function CheckInCard({
@@ -22,6 +17,7 @@ export function CheckInCard({
   done: () => void;
   early?: boolean;
 }) {
+  const { clock } = useFormat();
   const [partly, setPartly] = useState(early && c.lengthMin > 5);
   const [minutes, setMinutes] = useState(Math.min(c.suggestedMin, c.lengthMin - 5));
   const [note, setNote] = useState("");

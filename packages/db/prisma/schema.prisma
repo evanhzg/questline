@@ -84,6 +84,9 @@ model Account {
   planner        Json     @default("{}")
   /// Notification settings (3.5): lead time, channels, ntfy topic. Read through @questline/planner/notify.
   notify         Json     @default("{}")
+  /// Look and start-up preferences (4.1): theme, start page, hidden games, clock, date order.
+  /// Read through @questline/planner/prefs; missing fields are the defaults.
+  prefs          Json     @default("{}")
   isOwner        Boolean  @default(false)
   createdAt      DateTime @default(now())
 

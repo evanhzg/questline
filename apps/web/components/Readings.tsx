@@ -9,6 +9,7 @@ import type { Mode, ReadField as Mw4Field } from "@questline/mw4";
 import type { Counts } from "@/lib/camos";
 import type { Game, PendingReading, ReadField } from "@/lib/readings";
 import { openSocket } from "@/lib/socket";
+import { useFormat } from "./Prefs";
 
 const MODE_LABEL: Record<Mode, string> = { mp: "Multiplayer", dmz: "DMZ", wz: "Warzone" };
 const SOURCE_LABEL: Record<string, string> = {
@@ -61,6 +62,7 @@ export function Readings({
   /** Where the readings come from, in a sentence. */
   intro: string;
 }) {
+  const { minutes } = useFormat();
   const [readings, setReadings] = useState(initial);
   // Ticks the player changed, by reading; the others follow the defaults.
   const [picked, setPicked] = useState<Record<string, Set<number>>>({});
@@ -133,11 +135,8 @@ export function Readings({
       )}
       {readings.map((r) => {
         const picks = picksOf(r);
-        const at = new Date(r.capturedAt).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        });
+        const d = new Date(r.capturedAt);
+        const at = minutes(d.getHours() * 60 + d.getMinutes());
         return (
           <article key={r.id} className="reading">
             <header>

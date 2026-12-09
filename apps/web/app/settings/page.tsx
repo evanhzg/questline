@@ -1,20 +1,16 @@
+import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
+import { loadPrefs } from "@/lib/prefs";
 import { PageHead } from "@/components/PageHead";
 import { PreviewNote } from "@/components/Preview";
 import { NotifySettings } from "@/components/NotifySettings";
+import { PrefsSettings } from "@/components/PrefsSettings";
 import { Shell } from "@/components/Shell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
 const GROUPS = [
-  {
-    title: "General",
-    rows: [
-      ["Start page", "Where Questline opens.", "Home"],
-      ["Time and dates", "Time zone and format.", "24-hour"],
-    ],
-  },
   {
     title: "AI",
     rows: [
@@ -34,6 +30,7 @@ const GROUPS = [
 
 export default async function Settings() {
   const { accountId, socketToken } = await signedIn();
+  const view = await loadPrefs(db(), accountId);
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="Per account" title="Your" accent="settings" />
@@ -45,10 +42,11 @@ export default async function Settings() {
       <div className="setting">
         <span>
           <b>Theme</b>
-          <small>Moss or parchment, kept in this browser.</small>
+          <small>Moss or parchment, kept on your account.</small>
         </span>
         <ThemeToggle />
       </div>
+      <PrefsSettings initial={view} />
       {/* A phone has no rail, so sign out lives here too. */}
       <div className="setting">
         <span>

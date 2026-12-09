@@ -10,7 +10,7 @@ const NAME: Record<Theme, string> = { moss: "Moss", parchment: "Parchment" };
 const read = (): Theme =>
   document.documentElement.dataset.theme === "parchment" ? "parchment" : "moss";
 
-/** Moss or parchment. Moss until you choose; your choice is kept in this browser. */
+/** Moss or parchment. Moss until you choose; your choice is kept on your account. */
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>("moss");
 
@@ -31,6 +31,12 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       /* the choice just will not be remembered */
     }
     window.dispatchEvent(new Event(CHANGED));
+    // Kept on the account too, so your other devices follow.
+    void fetch("/api/prefs", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: next }),
+    }).catch(() => undefined);
   };
 
   const parchment = theme === "parchment";

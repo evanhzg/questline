@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mark, type MarkKind } from "./Mark";
 import { PageHead } from "./PageHead";
+import { useFormat } from "./Prefs";
 import { Proposals, type ProposalView } from "./Proposals";
 import { openSocket } from "@/lib/socket";
 
@@ -95,8 +96,6 @@ const WHO: Record<string, string> = {
 
 const fmt = (min: number) =>
   min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60}` : ""}` : `${min} min`;
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const hhmm = (m: number) =>
@@ -283,6 +282,7 @@ function Detail({
   onDelete: () => void;
   onClose: () => void;
 }) {
+  const { stamp } = useFormat();
   const [comments, setComments] = useState<Comment[]>([]);
   const [history, setHistory] = useState<Revision[]>([]);
   const [text, setText] = useState("");
@@ -337,7 +337,7 @@ function Detail({
               <li key={c.id}>
                 {c.body}
                 <span className="meta">
-                  From {WHO[c.author] ?? c.author}, {when(c.createdAt)}
+                  From {WHO[c.author] ?? c.author}, {stamp(c.createdAt)}
                 </span>
               </li>
             ))}
@@ -364,7 +364,7 @@ function Detail({
               <li key={h.id}>
                 {describe(h)}
                 <span className="meta">
-                  By {WHO[h.actor] ?? h.actor}, {when(h.createdAt)}
+                  By {WHO[h.actor] ?? h.actor}, {stamp(h.createdAt)}
                 </span>
               </li>
             ))}

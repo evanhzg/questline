@@ -35,7 +35,7 @@ export async function GET(req: Request) {
   });
   if (!accountId) return back("invite");
 
-  const res = NextResponse.redirect(`${appUrl}/`);
+  const res = NextResponse.redirect(`${appUrl}/start`);
   res.cookies.set(SESSION_COOKIE, signSession(accountId, env("SESSION_SECRET")), {
     httpOnly: true,
     sameSite: "lax",
