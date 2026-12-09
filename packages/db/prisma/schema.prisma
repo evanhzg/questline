@@ -97,6 +97,7 @@ model Account {
   calendars     CalendarFeed[]
   fixedEvents   FixedEvent[]
   dayPlans      DayPlan[]
+  planFeed      PlanFeed?
   usageReadings UsageReading[]
   readings      Reading[]
   invitesMade   Invite[]           @relation("InviteIssuer")
@@ -507,4 +508,13 @@ model Block {
   successCriterion String?
   checkIn          String?
   status           BlockStatus @default(PLANNED)
+}
+
+/// The secret link that publishes an account's plan as an ICS feed (3.2). Only a hash is kept.
+model PlanFeed {
+  id        String   @id @default(cuid())
+  accountId String   @unique
+  account   Account  @relation(fields: [accountId], references: [id])
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
 }

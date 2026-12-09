@@ -5,7 +5,28 @@ A small change or a design update inside a finished task is a patch release, 0.N
 
 Package versions follow the newest task that touched each package. A patch such as 0.4.3 labels a change in the area of task 0.4 and does not lower a package version.
 
+The release version only goes up: a task finished after a later one (for example 2.5 after Phase 3) takes the next minor above the newest entry, and its entry says "Task P.N, finished late". The roadmap gives each done step its release (`release` in `docs/roadmap.json`; without it, the task id plus `.0`).
+
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
+
+## 3.2.1
+
+A release rule for work finished out of phase order, no change to the plan.
+
+- **The release version only goes up.** A task finished after a later one (say 2.5 after Phase 3 is at 3.2.0) takes the next minor above the newest entry, and its entry and commit say "Task 2.5, finished late". Written in `CLAUDE.md` and at the top of this file.
+- **The roadmap shows the release of each done step**: `release` in `docs/roadmap.json` (the task id plus `.0` when absent), on `docs/ROADMAP.md` and the `/progress` page.
+- **Checked by tests**: the newest entry is the highest, equals the root `package.json`, and every done step's release has an entry.
+
+## 3.2.0
+
+An ICS feed of your plan, task 3.2. Your planned blocks as a calendar any app can subscribe to. The plan itself is made by the slot packer (3.3), so until then the feed is empty.
+
+- **A private link**: on `/planner`, Calendars, "Your plan as a calendar" makes a link to subscribe to by URL (Google Calendar, Apple, Outlook). Blocks show with their kind as the title and the goal and success criterion in the description. Skipped blocks are left out. It covers a week back to eight weeks ahead, and tells apps to refresh hourly.
+- **The link is a secret** (calendar apps cannot sign in): only its hash is stored, so it is shown once, when made. Make a new link to replace it (the old one stops working at once), or Turn off. A wrong or revoked link answers 404, the same as any other.
+- Times are written in UTC, so every app shows them in its own zone.
+- `@questline/planner` gains the calendar writer (escaping, 75-octet line folding).
+- Database migration `0008_plan_feed`: `PlanFeed`, one row per account, under row-level security with a read by token hash (as for devices). Deploy runs it.
+- Not run here: the Postgres test of the link (a new link revokes the old, one account's link never shows another's plan), because the local database refused the documented credentials. CI runs it.
 
 ## 3.1.0
 

@@ -7,6 +7,7 @@ import {
   currentPhase,
   doneCount,
   gateOf,
+  releaseOf,
   roadmap,
   steps,
   totals,
@@ -111,6 +112,7 @@ function PhaseDetail({ phase }: { phase: Phase }) {
                     {STATUS_TEXT[i.status]}
                   </span>
                 )}
+                {releaseOf(i) && <span className="tag boxed">v{releaseOf(i)}</span>}
                 {i.note && <span className="note">{i.note}</span>}
               </span>
             </div>

@@ -2373,3 +2373,7 @@ kbd {
     grid-template-columns: 200px minmax(0, 1fr) auto;
   }
 }
+
+.plan-feed {
+  margin-top: 1.5rem;
+}

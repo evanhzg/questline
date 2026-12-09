@@ -675,6 +675,7 @@ function CalendarsView({ data, load, now }: ViewProps & { now: number }) {
         </button>
       </form>
       {error && <p className="error">{error}</p>}
+      <PlanFeedBox />
       <p className="hint">
         Google Calendar: Settings, your calendar, Integrate calendar, Secret address in iCal format.
         Outlook: Settings, Calendar, Shared calendars, Publish a calendar, ICS. Apple: share the
@@ -682,6 +683,97 @@ function CalendarsView({ data, load, now }: ViewProps & { now: number }) {
         shows it back whole.
       </p>
     </>
+  );
+}
+
+/** The private link that publishes the plan as a calendar. It is shown once, when made. */
+function PlanFeedBox() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [link, setLink] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/plan/feed")
+      .then((r) => r.json() as Promise<{ enabled: boolean }>)
+      .then((d) => setEnabled(d.enabled))
+      .catch(() => setEnabled(false));
+  }, []);
+
+  const make = async () => {
+    if (enabled && !window.confirm("A new link stops the old one from working. Continue?")) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/plan/feed", { method: "POST" });
+      if (!res.ok) throw new Error();
+      setLink(((await res.json()) as { url: string }).url);
+      setEnabled(true);
+      setError(null);
+    } catch {
+      setError("Could not make the link.");
+    }
+    setBusy(false);
+  };
+  const stop = async () => {
+    setBusy(true);
+    const r = await send("/api/plan/feed", "DELETE");
+    setBusy(false);
+    if (!r.ok) return setError(r.error ?? null);
+    setEnabled(false);
+    setLink(null);
+    setError(null);
+  };
+  const copy = async () => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setError("Copy it by hand.");
+    }
+  };
+
+  return (
+    <section className="plan-feed">
+      <h3>Your plan as a calendar</h3>
+      <p className="summary">
+        A private link that shows your planned blocks in any calendar app (subscribe by URL). Anyone
+        with the link can read your plan, so keep it to yourself.
+      </p>
+      {link && (
+        <div className="add-feed">
+          <input
+            type="text"
+            readOnly
+            value={link}
+            aria-label="Plan calendar link"
+            onFocus={(e) => e.target.select()}
+          />
+          <button type="button" className="btn" onClick={() => void copy()}>
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      )}
+      {link && (
+        <p className="hint">
+          This is the only time the link is shown. Make a new one if you lose it.
+        </p>
+      )}
+      {enabled !== null && (
+        <p>
+          <button type="button" className="btn" disabled={busy} onClick={() => void make()}>
+            {enabled ? "Make a new link" : "Make a link"}
+          </button>{" "}
+          {enabled && (
+            <button type="button" className="btn" disabled={busy} onClick={() => void stop()}>
+              Turn off
+            </button>
+          )}
+        </p>
+      )}
+      {error && <p className="error">{error}</p>}
+    </section>
   );
 }
 

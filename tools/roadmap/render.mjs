@@ -56,7 +56,10 @@ export function roadmap() {
     );
     for (const i of p.items) {
       if (i.kind === "line") out.push("", `> **${flag(i)}:** ${i.label}`, "");
-      else out.push(`- ${MARK[i.status]} **${i.id}** ${i.title}${i.note ? ` (${i.note})` : ""}`);
+      else
+        out.push(
+          `- ${MARK[i.status]} **${i.id}** ${i.title}${i.status === "done" ? ` (v${i.release ?? `${i.id}.0`})` : ""}${i.note ? ` (${i.note})` : ""}`,
+        );
     }
     out.push("");
   }
