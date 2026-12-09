@@ -10,6 +10,9 @@ export type Step = {
   title: string;
   status: StepStatus;
   note: string;
+  /** The model and effort the task is run with, from the task table. Absent until it is scheduled. */
+  model?: string;
+  effort?: string;
   /** The release that finished it, when it is not the task id plus .0 (a task finished late). */
   release?: string;
 };
@@ -61,3 +64,20 @@ export function totals(r: Roadmap) {
     total: r.phases.reduce((n, p) => n + steps(p).length, 0),
   };
 }
+
+/** A phase as the phase buttons show it: all done, under way, paused on standby, or not started. */
+export type PhaseStatus = "done" | "doing" | "standby" | "planned";
+export function phaseStatus(p: Phase): PhaseStatus {
+  const all = steps(p);
+  if (all.every((s) => s.status === "done")) return "done";
+  if (all.some((s) => s.status === "doing" || s.status === "waiting")) return "doing";
+  const started = all.some((s) => s.status === "done");
+  if (all.some((s) => s.status === "standby")) return started ? "standby" : "planned";
+  return started ? "doing" : "planned";
+}
+
+/** "Opus 5.5, high", or just the model when the task has no effort ("owner" has none). */
+export const howOf = (s: Step): string | null => {
+  if (!s.model) return null;
+  return s.effort && s.effort !== "n/a" ? `${s.model}, ${s.effort}` : s.model;
+};

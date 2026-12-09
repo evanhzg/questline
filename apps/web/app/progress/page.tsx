@@ -7,12 +7,15 @@ import {
   currentPhase,
   doneCount,
   gateOf,
+  howOf,
+  phaseStatus,
   releaseOf,
   roadmap,
   steps,
   totals,
   type Line,
   type Phase,
+  type PhaseStatus,
   type StepStatus,
 } from "@/lib/roadmap";
 
@@ -34,6 +37,38 @@ const STATUS_TEXT: Record<StepStatus, string> = {
   standby: "On standby",
   planned: "Planned",
 };
+
+const PHASE_ICON: Record<PhaseStatus, string> = {
+  done: "M4.5 10.5 8.5 14.5 15.5 6",
+  doing: "M7 4.5 15 10 7 15.5Z",
+  standby: "M7.5 5v10M12.5 5v10",
+  planned: "M10 4.5v5.5l3.5 2",
+};
+const PHASE_TEXT: Record<PhaseStatus, string> = {
+  done: "done",
+  doing: "in progress",
+  standby: "on standby",
+  planned: "planned",
+};
+
+/** The phase button's icon, in the button's colour. */
+function PhaseIcon({ status }: { status: PhaseStatus }) {
+  return (
+    <svg className="ph-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      {status === "planned" && (
+        <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.6" />
+      )}
+      <path
+        d={PHASE_ICON[status]}
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill={status === "doing" ? "currentColor" : "none"}
+      />
+    </svg>
+  );
+}
 
 function Flag({ line }: { line: Line }) {
   return <span className="st">{line.state === "reached" ? "Reached" : "Not yet"}</span>;
@@ -107,6 +142,7 @@ function PhaseDetail({ phase }: { phase: Phase }) {
               <span className="t">
                 <span className="sr-only">{STATUS_TEXT[i.status]}: </span>
                 {i.title}
+                {howOf(i) && <span className="how">{howOf(i)}</span>}
                 {(i.status === "doing" || i.status === "waiting" || i.status === "standby") && (
                   <span className="tag boxed" aria-hidden="true">
                     {STATUS_TEXT[i.status]}
@@ -130,8 +166,10 @@ export default async function Progress({
 }) {
   const { accountId, socketToken } = await signedIn();
   const { phase: wanted } = await searchParams;
-  const shown = roadmap.phases.find((p) => p.id === wanted);
   const cur = currentPhase(roadmap);
+  // Opens on the phase under way; "?phase=overview" is the list of every phase.
+  const shown =
+    wanted === "overview" ? undefined : (roadmap.phases.find((p) => p.id === wanted) ?? cur?.phase);
   const all = totals(roadmap);
 
   return (
@@ -148,7 +186,7 @@ export default async function Progress({
         Each phase ends on a green line: what you can use once it is reached.
       </p>
       <nav className="tabs" aria-label="Phases">
-        <Link href="/progress" aria-current={shown ? undefined : "page"}>
+        <Link href="/progress?phase=overview" aria-current={shown ? undefined : "page"}>
           Overview
         </Link>
         {roadmap.phases.map((p) => (
@@ -156,9 +194,10 @@ export default async function Progress({
             key={p.id}
             href={`/progress?phase=${p.id}`}
             aria-current={p === shown ? "page" : undefined}
-            className={p === cur?.phase ? "cur" : undefined}
-            title={p.name}
+            className={`ph ${phaseStatus(p)}${p === cur?.phase ? " cur" : ""}`}
+            title={`${p.name}: ${PHASE_TEXT[phaseStatus(p)]}`}
           >
+            <PhaseIcon status={phaseStatus(p)} />
             {p.id.toUpperCase()}
           </Link>
         ))}
