@@ -9,6 +9,10 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 4.5.1
+
+The week % after task 4.5 is logged in `PROGRESS.md`: 13, read by the owner on 2026-12-09 (the week % before was not read). No change to the site.
+
 ## 4.5.0
 
 General configuration at the bottom of `/settings`: devices and tokens, your data.
