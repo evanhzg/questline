@@ -9,6 +9,18 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 4.4.0
+
+AI subscriptions on `/settings`: the plans your AI runs on, their limits and when they renew.
+
+- **Kept on the account** in an `aiPlans` column (migration 0015), per provider: the plan's name, a renewal date, how often it renews (once, monthly or yearly) and a note on its limits. Typed in by you: Questline reads no billing from Claude or Google and takes no payment.
+- **Renewals** show as a date and the days left. With a cycle, a date that has passed rolls forward to the next one (31 January stays the end of the month after a short February). Within 7 days, or once passed with no cycle, the row is flagged.
+- `@questline/ai` holds the rules: `readAiPlans`, `changeAiPlans` (a bad date, an over-long note or an unknown provider is refused with a reason) and `nextRenewal`. `PUT /api/ai/plans` takes a partial change. Not changed: the budget and limits of 4.3 still come from the plan's table, not from what you note here.
+
+## 4.3.1
+
+A test fix inside task 4.3: the runner's store test for 4.2's settings expected the old shape and failed in CI once 4.3 added the limits and ask-first list to it. It now checks the 4.2 fields it is about. No change to the site.
+
 ## 4.3.0
 
 AI usage on `/settings`: how much of your week Questline's AI may take, when it slows down, and what waits for your OK.

@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
 import { loadPrefs } from "@/lib/prefs";
 import { loadAi } from "@/lib/ai";
+import { loadAiPlans } from "@/lib/aiPlans";
+import { AiPlansSettings } from "@/components/AiPlansSettings";
 import { AiSettings } from "@/components/AiSettings";
 import { AiUsageSettings } from "@/components/AiUsageSettings";
 import { PageHead } from "@/components/PageHead";
@@ -25,7 +27,11 @@ const GROUPS = [
 
 export default async function Settings() {
   const { accountId, socketToken } = await signedIn();
-  const [view, ai] = await Promise.all([loadPrefs(db(), accountId), loadAi(db(), accountId)]);
+  const [view, ai, plans] = await Promise.all([
+    loadPrefs(db(), accountId),
+    loadAi(db(), accountId),
+    loadAiPlans(db(), accountId),
+  ]);
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="Per account" title="Your" accent="settings" />
@@ -75,6 +81,14 @@ export default async function Settings() {
           </h2>
         </div>
         <AiUsageSettings initial={ai} />
+      </section>
+      <section id="ai-plans">
+        <div className="section-head">
+          <h2>
+            <em>AI subscriptions</em>
+          </h2>
+        </div>
+        <AiPlansSettings initial={plans} />
       </section>
       <PreviewNote phase="p4" />
       {GROUPS.map((g) => (

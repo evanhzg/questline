@@ -93,6 +93,9 @@ model Account {
   /// What the runner last saw of each AI (4.2): sign-in from the last runs, agy found, executor reached.
   /// Written by the runner only; read through @questline/ai (readAiStatus). Holds no secret.
   aiStatus       Json     @default("{}")
+  /// The owner's AI subscriptions (4.4): plan name, renewal date and cycle, limits note, per provider.
+  /// Typed in on /settings; read through @questline/ai (readAiPlans).
+  aiPlans        Json     @default("{}")
   isOwner        Boolean  @default(false)
   createdAt      DateTime @default(now())
 

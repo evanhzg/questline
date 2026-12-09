@@ -303,8 +303,8 @@
           "kind": "step",
           "id": "4.4",
           "title": "Subscriptions: your AI plans, their limits and renewal dates",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Plan name, renewal date and cycle, and a limits note for Claude and Gemini, typed in on /settings; flagged a week before renewal"
         },
         {
           "kind": "step",
