@@ -226,8 +226,8 @@
           "kind": "step",
           "id": "3.2",
           "title": "An ICS feed of your plan",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Private, revocable link; empty until the slot packer"
         },
         {
           "kind": "step",

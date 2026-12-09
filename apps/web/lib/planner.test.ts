@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@questline/db";
 import { FeedError } from "@questline/planner/fetch";
+import { planFeedFor, rotatePlanFeed, removePlanFeed } from "./planfeed";
 import {
   addFeed,
   clearDay,
@@ -65,6 +66,7 @@ describe.skipIf(!process.env.DATABASE_URL)("planner inputs against Postgres", ()
 
   afterAll(async () => {
     for (const id of [a, b]) {
+      await admin.planFeed.deleteMany({ where: { accountId: id } });
       await admin.fixedEvent.deleteMany({ where: { accountId: id } });
       await admin.calendarFeed.deleteMany({ where: { accountId: id } });
       await admin.availabilityDay.deleteMany({ where: { accountId: id } });
@@ -73,6 +75,28 @@ describe.skipIf(!process.env.DATABASE_URL)("planner inputs against Postgres", ()
     }
     await db.$disconnect();
     await admin.$disconnect();
+  });
+
+  it("serves the plan only to the holder of the link, and a new link revokes the old", async () => {
+    const day = await admin.dayPlan.create({ data: { accountId: a, day: new Date("2026-12-10") } });
+    await admin.block.create({
+      data: {
+        dayPlanId: day.id,
+        startsAt: new Date("2026-12-10T18:00:00Z"),
+        endsAt: new Date("2026-12-10T19:00:00Z"),
+        kind: "CS2",
+        goal: "Smokes",
+      },
+    });
+    const t1 = await rotatePlanFeed(db, a);
+    expect(await planFeedFor(db, t1, now)).toContain("SUMMARY:CS2");
+    expect(await planFeedFor(db, "nope-nope-nope-nope-nope")).toBeNull();
+    const t2 = await rotatePlanFeed(db, a);
+    expect(await planFeedFor(db, t1, now)).toBeNull();
+    expect(await planFeedFor(db, t2, now)).toContain("SUMMARY:CS2");
+    await removePlanFeed(db, a);
+    expect(await planFeedFor(db, t2, now)).toBeNull();
+    await admin.dayPlan.deleteMany({ where: { accountId: a } });
   });
 
   it("keeps the template, and shows another account none of it", async () => {

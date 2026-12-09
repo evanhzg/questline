@@ -7,6 +7,17 @@ Package versions follow the newest task that touched each package. A patch such 
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 3.2.0
+
+An ICS feed of your plan, task 3.2. Your planned blocks as a calendar any app can subscribe to. The plan itself is made by the slot packer (3.3), so until then the feed is empty.
+
+- **A private link**: on `/planner`, Calendars, "Your plan as a calendar" makes a link to subscribe to by URL (Google Calendar, Apple, Outlook). Blocks show with their kind as the title and the goal and success criterion in the description. Skipped blocks are left out. It covers a week back to eight weeks ahead, and tells apps to refresh hourly.
+- **The link is a secret** (calendar apps cannot sign in): only its hash is stored, so it is shown once, when made. Make a new link to replace it (the old one stops working at once), or Turn off. A wrong or revoked link answers 404, the same as any other.
+- Times are written in UTC, so every app shows them in its own zone.
+- `@questline/planner` gains the calendar writer (escaping, 75-octet line folding).
+- Database migration `0008_plan_feed`: `PlanFeed`, one row per account, under row-level security with a read by token hash (as for devices). Deploy runs it.
+- Not run here: the Postgres test of the link (a new link revokes the old, one account's link never shows another's plan), because the local database refused the documented credentials. CI runs it.
+
 ## 3.1.0
 
 Availability and ICS import, task 3.1: the planner's inputs. `/planner` now shows your real week instead of example data. The half-hour blocks come with the slot packer (3.3).
