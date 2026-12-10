@@ -82,6 +82,8 @@ public final class LinkServer {
     private final Map<UUID, Corners> corners = new ConcurrentHashMap<>();
     /** Last known Questline language ("en" or "fr") per online player, for background HUD refreshes (5.13). */
     private final Map<UUID, String> playerLangs = new ConcurrentHashMap<>();
+    /** Each player's ghost (5.15). */
+    private final Ghosts ghosts;
     private volatile ShareStore shares = new ShareStore(null);
     private volatile Path dataDir;
     private volatile MinecraftServer server;
@@ -90,6 +92,11 @@ public final class LinkServer {
     public LinkServer(Api api, Lang lang) {
         this.api = api;
         this.lang = lang;
+        this.ghosts = new Ghosts(this, api);
+    }
+
+    Ghosts ghosts() {
+        return ghosts;
     }
 
     void useQuests(QuestSource source) {
@@ -127,6 +134,7 @@ public final class LinkServer {
         syncing.clear();
         unlinked.clear();
         corners.clear();
+        ghosts.stop();
         playerLangs.clear();
         server = null;
     }
@@ -149,6 +157,10 @@ public final class LinkServer {
     }
 
     /** Runs on the server thread for the player if they are still online. */
+    void onPlayerThread(UUID id, Consumer<ServerPlayer> fn) {
+        onPlayer(id, fn);
+    }
+
     private void onPlayer(UUID id, Consumer<ServerPlayer> fn) {
         MinecraftServer s = server;
         if (s == null) return;
@@ -179,6 +191,7 @@ public final class LinkServer {
 
     /** On login: the team's whole book is sent once (it fills any gap), then the HUD gets its step. */
     public void login(ServerPlayer p) {
+        ghosts.login(p);
         if (!api.configured()) return;
         QuestSource.TeamDone t = quests.teamDone(p);
         UUID id = p.getUUID();
@@ -199,6 +212,7 @@ public final class LinkServer {
     }
 
     public void logout(ServerPlayer p) {
+        ghosts.logout(p);
         last.remove(p.getUUID());
         busy.remove(p.getUUID());
         situationSent.remove(p.getUUID());
@@ -208,6 +222,7 @@ public final class LinkServer {
 
     /** A linked player changed dimension: where they are is sent at once (5.9). */
     public void changedDimension(ServerPlayer p) {
+        ghosts.changedDimension(p);
         if (api.configured() && !unlinked.contains(p.getUUID())) sync(p, false, null);
     }
 
@@ -323,7 +338,7 @@ public final class LinkServer {
     private record Corners(ResourceKey<Level> level, BlockPos a, BlockPos b) {}
 
     /** The block the player looks at, within 20 blocks, else the one they stand on. */
-    private static BlockPos target(ServerPlayer p) {
+    static BlockPos target(ServerPlayer p) {
         HitResult hit = p.pick(20.0, 0f, false);
         if (hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK) return b.getBlockPos();
         return p.blockPosition().below();

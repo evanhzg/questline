@@ -1,7 +1,6 @@
 {
   "key.categories.questline_link": "Questline Link",
   "key.questline_link.toggle_hud": "Afficher ou masquer le HUD Questline",
-
   "hud.questline_link.title": "Questline",
   "hud.questline_link.step": "Ensuite : %s",
   "hud.questline_link.chapter": "Chapitre : %s",
@@ -10,7 +9,7 @@
   "hud.questline_link.none": "Aucune quête ouverte pour l'instant",
   "hud.questline_link.on": "HUD Questline affiché",
   "hud.questline_link.off": "HUD Questline masqué",
-
+  "hud.questline_link.ghost": "Fantôme : %s, %s/%s construits",
   "commands.questline_link.help.title": "Commandes de Questline Link :",
   "commands.questline_link.help.link": "/ql link <code> : relie votre joueur à votre compte Questline (faites le code sur le site, Settings > Joueurs Minecraft)",
   "commands.questline_link.help.next": "/ql next : la prochaine quête à faire",
@@ -18,51 +17,43 @@
   "commands.questline_link.help.skip": "/ql skip : met cette quête de côté et montre la suivante",
   "commands.questline_link.help.ask": "/ql ask <question> : posez une question à Questline ; la réponse arrive dans le chat",
   "commands.questline_link.help.where": "/ql where [objet] : les quêtes qui demandent un objet ou le donnent (l'objet en main si aucun nom)",
-
   "commands.questline_link.not_configured": "Questline Link n'est pas encore configuré sur ce serveur. Le propriétaire du serveur ajoute l'adresse de Questline et un jeton de serveur Minecraft dans serverconfig/questline_link-server.toml.",
   "commands.questline_link.unreachable": "Questline n'a pas répondu. Réessayez dans un instant.",
   "commands.questline_link.refused": "Questline a refusé le jeton de ce serveur. Le propriétaire du serveur doit le vérifier dans la configuration.",
   "commands.questline_link.not_linked": "Votre joueur n'est pas encore relié à Questline. Sur le site, ouvrez Settings > Joueurs Minecraft, faites un code, puis tapez /ql link <code>.",
   "commands.questline_link.no_book": "Questline n'a pas encore de livre de quêtes pour ce pack.",
   "commands.questline_link.busy": "Toujours en attente de la dernière réponse de Questline.",
-
   "commands.questline_link.link.sent": "Liaison de votre joueur...",
   "commands.questline_link.link.ok": "Relié à votre compte Questline. Les quêtes que vous terminez ici sont cochées sur le site.",
   "commands.questline_link.link.bad": "Ce code est inconnu, déjà utilisé ou expiré. Faites-en un nouveau sur le site.",
-
   "commands.questline_link.next.step": "Ensuite : %s (%s)",
   "commands.questline_link.next.tasks": "À faire : %s",
   "commands.questline_link.next.tip": "Astuce : %s",
   "commands.questline_link.next.book": "Livre de quêtes : %s quêtes faites sur %s",
   "commands.questline_link.next.none": "Rien d'ouvert pour l'instant : chaque quête que vous pouvez commencer est faite ou mise de côté.",
-
   "commands.questline_link.done.ok": "Marquée comme faite : %s",
   "commands.questline_link.done.none": "Il n'y a pas de quête à marquer comme faite.",
   "commands.questline_link.skip.ok": "Mise de côté : %s",
   "commands.questline_link.skip.none": "Il n'y a pas de quête à mettre de côté.",
-
   "commands.questline_link.ask.sent": "Question envoyée. La réponse s'affichera ici, dans le chat.",
   "commands.questline_link.ask.too_many": "Vous avez déjà des questions en attente. Attendez d'abord leurs réponses.",
   "commands.questline_link.ask.answer": "Questline : %s",
   "commands.questline_link.ask.failed": "Questline n'a pas pu répondre à cette question.",
   "commands.questline_link.ask.late": "Pas encore de réponse. Elle s'affichera sur le site dès qu'elle sera prête.",
-
   "commands.questline_link.where.no_item": "Tenez un objet, ou nommez-en un : /ql where <objet>.",
   "commands.questline_link.where.none": "Aucune quête ne demande ni ne donne %s.",
   "commands.questline_link.where.head": "%s dans le livre de quêtes :",
   "commands.questline_link.where.task": "- %s (%s) : le demande",
   "commands.questline_link.where.reward": "- %s (%s) : le donne",
   "commands.questline_link.where.done": "%s, faite",
-
   "commands.questline_link.help.sync": "/ql sync : envoyer maintenant à Questline ce que vous partagez (c'est aussi envoyé à la connexion, toutes les 5 minutes si ça a changé, et quand vous changez de dimension)",
   "commands.questline_link.help.share": "/ql share [type on|off] : voir ou changer ce que ce serveur envoie à Questline sur vous",
+  "commands.questline_link.help.ghost": "/ql ghost [build] : placer un guide transparent d'une construction là où vous regardez ; puis here, turn [left], move x y z, hide, show, remove",
   "commands.questline_link.help.export": "/ql export : envoyer à Questline les recettes et les tags d'objets du serveur (opérateurs)",
   "commands.questline_link.help.capture": "/ql capture pos1, pos2, puis <clé du build> : envoyer un build en 3D à Questline (opérateurs)",
-
   "commands.questline_link.sync.ok": "Envoyé à Questline. Vous le verrez sur le site, dans All the Mons.",
   "commands.questline_link.sync.nothing": "Rien à envoyer : ce serveur ne partage rien sur vous, ou vous avez tout désactivé (/ql share).",
   "commands.questline_link.sync.failed": "Questline ne l'a pas accepté. Le propriétaire du serveur peut regarder le journal du serveur.",
-
   "commands.questline_link.share.head": "Ce que ce serveur envoie à Questline sur vous :",
   "commands.questline_link.share.line": "- %s : %s",
   "commands.questline_link.share.on": "activé",
@@ -78,13 +69,11 @@
   "commands.questline_link.share.set_off": "%s : n'est plus envoyé, et Questline oublie ce qu'il en avait.",
   "commands.questline_link.share.server_off_note": "Ce serveur ne l'envoie pas de toute façon : le propriétaire l'a désactivé.",
   "commands.questline_link.share.not_saved": "Votre choix n'a pas pu être enregistré : il dure jusqu'au redémarrage du serveur.",
-
   "commands.questline_link.export.started": "Lecture des recettes du serveur...",
   "commands.questline_link.export.sending": "Envoi de %s recettes et %s tags d'objets en %s parties...",
   "commands.questline_link.export.ok": "Export des recettes envoyé : %s recettes, %s tags d'objets. Questline s'en sert d'ici quelques minutes.",
   "commands.questline_link.export.failed": "L'export des recettes a échoué (%s). Voir le journal du serveur.",
   "commands.questline_link.export.busy": "Un export des recettes est déjà en cours.",
-
   "commands.questline_link.capture.corner": "Coin %s : %s %s %s.",
   "commands.questline_link.capture.box": "La zone fait %s × %s × %s blocs. Tapez maintenant /ql capture <clé du build> : la clé est sur la page du build dans Questline.",
   "commands.questline_link.capture.too_big": "La zone fait %s × %s × %s blocs : %s au plus par côté. Déplacez un coin.",
@@ -97,5 +86,28 @@
   "commands.questline_link.capture.sent": "Envoyé : %s blocs pour %s. Il apparaît sur la page du build après le prochain passage du runner.",
   "commands.questline_link.capture.no_build": "Questline n'a pas de build %s dans sa bibliothèque.",
   "commands.questline_link.capture.not_owner": "Seul le serveur du propriétaire envoie des builds en 3D.",
-  "commands.questline_link.capture.refused": "Questline l'a refusé : %s"
+  "commands.questline_link.capture.refused": "Questline l'a refusé : %s",
+  "commands.questline_link.ghost.pick": "Constructions de votre étape (cliquez pour placer son fantôme) :",
+  "commands.questline_link.ghost.none_here": "Aucune construction avec un modèle 3D pour votre étape. Tapez /ql ghost <clé> : la clé est sur la page de la construction sur Questline.",
+  "commands.questline_link.ghost.fetching": "Récupération de %s...",
+  "commands.questline_link.ghost.no_build": "Questline n'a pas encore de modèle 3D pour %s.",
+  "commands.questline_link.ghost.unreadable": "Le modèle de %s envoyé par Questline est illisible.",
+  "commands.questline_link.ghost.placed": "Fantôme de %s placé : %s × %s × %s, %s blocs. Vous seul le voyez ; /ql ghost turn, move ou here pour l'ajuster.",
+  "commands.questline_link.ghost.no_ghost": "Vous n'avez pas de fantôme. Tapez /ql ghost pour choisir une construction.",
+  "commands.questline_link.ghost.hidden": "Fantôme caché. /ql ghost show le fait revenir.",
+  "commands.questline_link.ghost.shown": "Fantôme affiché.",
+  "commands.questline_link.ghost.removed": "Fantôme de %s retiré.",
+  "commands.questline_link.ghost.built": "%s est construit : son fantôme a disparu.",
+  "commands.questline_link.ghost.need_client": "Les fantômes sont dessinés par Questline Link sur votre jeu : installez le mod pour les voir. Le fantôme est placé et disparaît quand même une fois la construction finie.",
+  "commands.questline_link.builder.not_storage": "Regardez un coffre, un tonneau ou un autre bloc de stockage pour le lier.",
+  "commands.questline_link.builder.too_far": "Ce stockage est trop loin du fantôme : %s blocs au plus.",
+  "commands.questline_link.builder.not_yours": "Vous ne pouvez pas utiliser ce stockage ici.",
+  "commands.questline_link.builder.linked": "Stockage lié au fantôme de %s. Remplissez-le avec ce que demande la construction : il commence dès qu'il a tout.",
+  "commands.questline_link.builder.none": "Aucun stockage n'est lié à votre fantôme.",
+  "commands.questline_link.builder.unlinked": "Stockage délié.",
+  "commands.questline_link.builder.gone": "Le stockage lié a disparu : liez-en un autre avec /ql ghost link.",
+  "commands.questline_link.builder.missing": "Il manque encore au stockage : %s",
+  "commands.questline_link.builder.start": "Le stockage a tout : construction de %s blocs de %s.",
+  "commands.questline_link.builder.paused": "Le stockage manque de blocs et s'arrête : remplissez-le et il reprend.",
+  "commands.questline_link.builder.finished": "Le stockage a posé %s blocs. Ce qu'il n'a pas pu poser (gêné, à poser à la main, ou zone protégée) vous revient."
 }
