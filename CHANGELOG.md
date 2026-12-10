@@ -9,6 +9,10 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.11.1
+
+The menu groups Minecraft's pages: ATMons, Walkthrough and Builds sit under one Minecraft heading that opens and closes, set in on a line. It opens by itself on those pages (a build's 3D page included) and shows the builds waiting for review while closed. On a phone, the More sheet shows the same group.
+
 ## 5.11.0
 
 Task 5.11: 3D structures on the website.
