@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +79,9 @@ public final class LinkServer {
     /** Players Questline answered "not linked" for since they logged in: not sent again until /ql. */
     private final Set<UUID> unlinked = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean exporting = new AtomicBoolean();
+    /** A look for ghosts sent from the website is under way (5.16). */
+    private final AtomicBoolean ghostLook = new AtomicBoolean();
+    private static final long GHOST_POLL_SECONDS = 10;
     /** Per operator, the corners of the box /ql capture sends (5.11), and their dimension. */
     private final Map<UUID, Corners> corners = new ConcurrentHashMap<>();
     /** Last known Questline language ("en" or "fr") per online player, for background HUD refreshes (5.13). */
@@ -122,6 +126,8 @@ public final class LinkServer {
         ghosts.load(dataDir.resolve("ghosts.json"));
         timer.scheduleWithFixedDelay(() -> s.execute(this::syncAll), SITUATION_MINUTES, SITUATION_MINUTES,
                 TimeUnit.MINUTES);
+        timer.scheduleWithFixedDelay(() -> s.execute(this::lookForGhosts), GHOST_POLL_SECONDS, GHOST_POLL_SECONDS,
+                TimeUnit.SECONDS);
         if (!api.configured()) {
             LOG.info("Questline Link: no url or token in serverconfig/questline_link-server.toml; nothing is sent.");
         } else if (LinkConfig.exportRecipes()) {
@@ -289,6 +295,32 @@ public final class LinkServer {
     boolean shared(ServerPlayer p, String kind) {
         return LinkConfig.shares(kind) && !shares.isOff(p.getUUID(), kind)
                 && (!Situation.POKEDEX.equals(kind) || CobblemonBridge.installed());
+    }
+
+    /**
+     * Every few seconds (5.16): the ghosts asked for on the website for the linked players online here,
+     * each placed where its player looks, as {@code /ql ghost} would.
+     */
+    private void lookForGhosts() {
+        MinecraftServer s = server;
+        if (s == null || !api.configured()) return;
+        List<UUID> online = new ArrayList<>();
+        for (ServerPlayer p : s.getPlayerList().getPlayers())
+            if (!unlinked.contains(p.getUUID()) && online.size() < 200) online.add(p.getUUID());
+        if (online.isEmpty() || !ghostLook.compareAndSet(false, true)) return;
+        api.post("/api/minecraft/ghosts", Api.ghostsBody(online)).whenComplete((r, err) -> {
+            ghostLook.set(false);
+            if (err != null || r == null || !r.ok()) return;
+            for (String[] g : Api.ghostDeliveries(r.body())) {
+                UUID id;
+                try {
+                    id = UUID.fromString(g[0]);
+                } catch (IllegalArgumentException bad) {
+                    continue;
+                }
+                onPlayer(id, p -> ghosts.place(p, g[1], true));
+            }
+        });
     }
 
     private void syncAll() {

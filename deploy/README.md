@@ -296,6 +296,7 @@ Put the new jar (5.15.0 or later) on the server, and in each player's own `mods/
 - **Adjust it.** `/ql ghost turn` (or `turn left`), `/ql ghost here`, `/ql ghost move <x> <y> <z>`, `/ql ghost hide`, `show`, `remove`. Or hold a compass and type `/ql remote`: right-click a block to move the ghost there, right-click the air to hide or show it, sneak + right-click the air to turn it, sneak + left-click to remove it.
 - **It goes by itself** once every block is in place, and you are told. Ghosts are kept in `world/questline_link/ghosts.json` across restarts.
 - **The builder storage.** With the remote, sneak + right-click a chest, barrel or other storage within 16 blocks of the ghost (or look at it and type `/ql ghost link`). It says what it still needs; once it holds everything, it builds the ghost bottom first, 10 blocks a second, using what it holds. It builds only while you are online, only on air or grass, snow and water, and only where you may build (spawn protection, claims). `/ql ghost unlink` stops it.
+- **From the website (5.16.0 or later).** In the walkthrough, a step's build has a **Ghost in game** button: within 10 seconds the ghost appears where your linked player looks (or at your next login, for a day). The server's jar must be 5.16.0 or later.
 - **Game tests.** `cd mods/questline-link && ./gradlew runGameTestServer` runs the builder on a real server (it downloads NeoForge's run files the first time); they are never in the jar.
 
 ## Gemini

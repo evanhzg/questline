@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildsNear } from "./ghosts";
+import { buildsNear, ghostDeliveryInput, ghostRequestInput } from "./ghosts";
 
 describe("builds near a walkthrough step (5.15)", () => {
   const chapter = { steps: ["a", "b", "c", "d", "e", "f"].map((id) => ({ id })) } as never;
@@ -23,5 +23,22 @@ describe("builds near a walkthrough step (5.15)", () => {
       { key: "far-farm", title: "Far farm" },
     ]);
     expect(buildsNear(chapter, "zz", builds, model)).toEqual([]);
+  });
+});
+
+describe("a ghost asked for on the website (5.16)", () => {
+  it("takes a build key and nothing else", () => {
+    expect(ghostRequestInput.safeParse({ build: "ore-smelter" }).success).toBe(true);
+    expect(ghostRequestInput.safeParse({ build: "Ore Smelter" }).success).toBe(false);
+    expect(ghostRequestInput.safeParse({ build: "a".repeat(61) }).success).toBe(false);
+    expect(ghostRequestInput.safeParse({ build: "x", player: "y" }).success).toBe(false);
+  });
+
+  it("lets a server ask for up to 200 player UUIDs", () => {
+    const id = "123e4567-e89b-12d3-a456-426614174000";
+    expect(ghostDeliveryInput.safeParse({ players: [id] }).success).toBe(true);
+    expect(ghostDeliveryInput.safeParse({ players: [] }).success).toBe(false);
+    expect(ghostDeliveryInput.safeParse({ players: ["steve"] }).success).toBe(false);
+    expect(ghostDeliveryInput.safeParse({ players: Array(201).fill(id) }).success).toBe(false);
   });
 });

@@ -201,3 +201,34 @@ export function holding(
   if (have === 0) return "you have none";
   return `you have ${fmtCount(have, "en")}, ${fmtCount(need - have, "en")} to go`;
 }
+
+/** Where you are (5.16): the next step to play, its place in the walkthrough, and the one after it. */
+export type UpNext<S> = {
+  chapterId: string;
+  step: S;
+  /** 1-based, among every step shown. */
+  position: number;
+  total: number;
+  after: S | null;
+};
+
+/**
+ * The first step not done, in the walkthrough's order, that counts: not optional, and not a step the AI
+ * added that you finished. Null when everything that counts is done.
+ */
+export function upNext<
+  S extends Pick<WalkthroughStep, "id" | "quests" | "optional"> & { tailor?: { added?: unknown } },
+>(chapters: { id: string; steps: S[] }[], done: ReadonlySet<string>): UpNext<S> | null {
+  const all = chapters.flatMap((c) => c.steps.map((step) => ({ chapterId: c.id, step })));
+  const counts = (s: S) => !s.optional && (s.tailor?.added ? true : !stepDone(s, done));
+  const at = all.findIndex((e) => counts(e.step));
+  if (at < 0) return null;
+  const next = all.slice(at + 1).find((e) => counts(e.step));
+  return {
+    chapterId: all[at]!.chapterId,
+    step: all[at]!.step,
+    position: at + 1,
+    total: all.length,
+    after: next?.step ?? null,
+  };
+}

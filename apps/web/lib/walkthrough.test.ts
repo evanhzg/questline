@@ -13,6 +13,7 @@ import {
   sourceLabel,
   stepDone,
   terms,
+  upNext,
   visibleChapters,
 } from "./walkthrough";
 import { kindLabel } from "./builds-view";
@@ -217,5 +218,28 @@ describe("walkthrough labels in French (5.13)", () => {
     expect(holding(10, 0, "fr")).toBe("vous n'en avez aucun");
     expect(holding(10, 4, "fr")).toBe("vous en avez 4, encore 6");
     expect(holding(10, 12, "fr")).toBe("vous en avez 12");
+  });
+});
+
+describe("up next (5.16)", () => {
+  const chapters = [
+    chapter("c1", [step("a"), step("b", { optional: true }), step("c")]),
+    chapter("c2", [step("d"), step("e")]),
+  ];
+
+  it("is the first step that counts and is not done, with the one after it", () => {
+    const n = upNext(chapters, done("a"));
+    expect(n).toMatchObject({ chapterId: "c1", position: 3, total: 5 });
+    expect(n?.step.id).toBe("c");
+    expect(n?.after?.id).toBe("d");
+    // Optional steps are skipped; the last step has nothing after it.
+    expect(upNext(chapters, done("a", "c", "d"))?.after).toBeNull();
+    expect(upNext(chapters, done("a", "c", "d", "e"))).toBeNull();
+  });
+
+  it("counts a step the AI added until you finish it", () => {
+    const added = { ...step("x", { quests: [] }), tailor: { added: { reason: "r" } } };
+    const n = upNext([{ id: "t", steps: [added, step("y")] }], done());
+    expect(n?.step.id).toBe("x");
   });
 });

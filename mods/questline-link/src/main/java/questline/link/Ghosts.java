@@ -123,6 +123,11 @@ final class Ghosts {
 
     /** {@code /ql ghost <build>}: fetches the build and places its ghost where the player looks. */
     int place(ServerPlayer p, String key) {
+        return place(p, key, false);
+    }
+
+    /** As {@code /ql ghost <build>}, or as asked from the website (5.16), which the player is told. */
+    int place(ServerPlayer p, String key, boolean fromSite) {
         if (!api.configured()) {
             link.say(p, "not_configured");
             return 0;
@@ -132,7 +137,7 @@ final class Ghosts {
             return 0;
         }
         UUID id = p.getUUID();
-        link.say(p, "ghost.fetching", key);
+        link.say(p, fromSite ? "ghost.from_site" : "ghost.fetching", key);
         String path = "/api/minecraft/builds?build=" + URLEncoder.encode(key, StandardCharsets.UTF_8);
         api.get(path).thenAccept(r -> link.onPlayerThread(id, pl -> {
             if (r.unreachable()) link.say(pl, "unreachable");

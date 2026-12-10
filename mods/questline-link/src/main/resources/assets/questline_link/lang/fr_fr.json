@@ -118,5 +118,6 @@
   "commands.questline_link.remote.lore_remove": "Accroupi + clic gauche : retirer le fantôme",
   "commands.questline_link.remote.need_compass": "Tenez une boussole en main principale : /ql remote en fait une télécommande.",
   "commands.questline_link.remote.already": "Cette boussole est déjà une télécommande.",
-  "commands.questline_link.remote.made": "Télécommande prête. Choisissez une construction avec /ql ghost, puis placez-la, tournez-la et liez-la avec la télécommande."
+  "commands.questline_link.remote.made": "Télécommande prête. Choisissez une construction avec /ql ghost, puis placez-la, tournez-la et liez-la avec la télécommande.",
+  "commands.questline_link.ghost.from_site": "Depuis Questline : placement du fantôme de %s là où vous regardez..."
 }

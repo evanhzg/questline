@@ -159,6 +159,28 @@ public final class Api {
         return o;
     }
 
+    /** The online players to ask for ghosts sent from the website (5.16). */
+    public static JsonObject ghostsBody(List<UUID> players) {
+        JsonObject o = new JsonObject();
+        JsonArray a = new JsonArray();
+        for (UUID p : players) a.add(p.toString());
+        o.add("players", a);
+        return o;
+    }
+
+    /** Questline's answer: each player's build key, in order. */
+    public static List<String[]> ghostDeliveries(JsonObject o) {
+        List<String[]> out = new ArrayList<>();
+        if (o == null || !o.has("ghosts") || !o.get("ghosts").isJsonArray()) return out;
+        for (com.google.gson.JsonElement e : o.getAsJsonArray("ghosts")) {
+            if (!e.isJsonObject()) continue;
+            String player = str(e.getAsJsonObject(), "player");
+            String build = str(e.getAsJsonObject(), "build");
+            if (!player.isEmpty() && !build.isEmpty()) out.add(new String[]{player, build});
+        }
+        return out;
+    }
+
     public static JsonObject eventsBody(List<Outbox.Advancement> list) {
         JsonArray events = new JsonArray();
         for (Outbox.Advancement a : list) {

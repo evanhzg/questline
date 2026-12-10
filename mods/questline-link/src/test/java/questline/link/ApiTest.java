@@ -88,6 +88,18 @@ class ApiTest {
     }
 
     @Test
+    void asksForAndReadsGhostsFromTheWebsite() {
+        java.util.UUID a = java.util.UUID.randomUUID();
+        assertEquals("{\"players\":[\"" + a + "\"]}", Api.ghostsBody(java.util.List.of(a)).toString());
+        JsonObject reply = Api.parse("{\"ghosts\":[{\"player\":\"" + a + "\",\"build\":\"smelter\"},"
+                + "{\"player\":\"\",\"build\":\"x\"},\"junk\"]}");
+        java.util.List<String[]> got = Api.ghostDeliveries(reply);
+        assertEquals(1, got.size());
+        assertEquals("smelter", got.get(0)[1]);
+        assertTrue(Api.ghostDeliveries(null).isEmpty());
+    }
+
+    @Test
     void staysQuietWithoutAnAddressOrToken() {
         assertFalse(new Api(() -> "", () -> "qld_x").configured());
         assertFalse(new Api(() -> "https://q.example", () -> " ").configured());
