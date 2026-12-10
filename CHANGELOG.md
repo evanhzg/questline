@@ -9,6 +9,10 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.11.3
+
+The classics now link to better walkthrough steps. Run on the server, the first words matched the wrong quests: "water" found Water Stones, "iron" found Iron Jetpacks, "start" found a Draconic Evolution step. The words are now narrower, and a classic with no close step falls back to New Beginning.
+
 ## 5.11.2
 
 The builds library gets 3D models for every build, and classic builds of its own.

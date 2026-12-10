@@ -333,7 +333,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "Endless basalt for building: lava flowing over soul soil, beside blue ice, turns to basalt. Needs blue ice (trade or find it in icebergs) and soul soil from the Nether.",
-    match: ["basalt", "nether", "blue ice"],
+    match: ["basalt", "blue ice", "cobblestone"],
     machines: parts(
       ["minecraft:lava_bucket", 1],
       ["minecraft:blue_ice", 1],
@@ -354,7 +354,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "Three blocks in a row with water at both ends: the middle refills every time you take a bucket. Enough water for every farm and machine of the early game.",
-    match: ["water", "bucket"],
+    match: ["infinite water", "cobblestone"],
     machines: parts(["minecraft:water_bucket", 2]),
     materials: parts(["minecraft:cobblestone", 27]),
     steps: [
@@ -370,7 +370,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "Sugar cane for paper and sugar without lifting a finger: observers watch the cane grow and fire pistons that break it, and hoppers under the water collect it into a chest.",
-    match: ["sugar cane", "paper", "sugar", "book"],
+    match: ["paper", "farming"],
     machines: parts(
       ["minecraft:sugar_cane", 6],
       ["minecraft:piston", 6],
@@ -457,7 +457,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "Iron without mining: three villagers with beds and workstations, scared by a zombie they can see, call iron golems that fall into lava and drop their iron into a hopper.",
-    match: ["iron", "villager", "golem"],
+    match: ["golem", "villager", "mining"],
     machines: parts(
       ["minecraft:red_bed", 3],
       ["minecraft:composter", 3],
@@ -487,7 +487,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "Monster drops and experience: monsters spawn on a dark floor, water pushes them into a shaft, and the fall leaves them on one heart for you to finish. Bones, string, gunpowder and arrows.",
-    match: ["mob", "monster", "gunpowder", "string", "bone", "experience"],
+    match: ["mob farm", "combat"],
     machines: parts(["minecraft:hopper", 1], ["minecraft:chest", 1], ["minecraft:water_bucket", 8]),
     materials: parts(["minecraft:cobblestone", 400]),
     steps: [
@@ -522,7 +522,7 @@ export const CLASSICS: Classic[] = [
     kind: "other",
     summary:
       "The classic island to start a skyblock world on: a little dirt and grass, one oak tree and a chest. Plant the saplings, make a cobblestone generator and grow from there.",
-    match: ["skyblock", "island", "start"],
+    match: ["skyblock", "island"],
     machines: parts(["minecraft:oak_sapling", 1], ["minecraft:chest", 1]),
     materials: parts(["minecraft:dirt", 55], ["minecraft:grass_block", 26]),
     steps: [
@@ -569,7 +569,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "A big wood farm: dark oak trees grown with bone meal and cut by machines, the logs carried by water to chests. A lot of wood an hour; it takes time and materials to build.",
-    match: ["wood", "log", "tree", "dark oak"],
+    match: ["tree farm", "logs"],
     machines: parts(
       ["minecraft:observer", 32],
       ["minecraft:dispenser", 3],
@@ -598,7 +598,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "Iron from cobblestone with Create: a drill mines cobblestone from a generator, crushing wheels turn it to gravel, and washing the gravel gives iron nuggets.",
-    match: ["crushing", "create", "iron"],
+    match: ["create"],
     machines: parts(
       ["create:mechanical_drill", 1],
       ["create:crushing_wheel", 2],
