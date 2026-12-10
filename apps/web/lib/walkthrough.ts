@@ -88,15 +88,22 @@ export function overallProgress(
   return { done: d, total, chaptersDone };
 }
 
-export type Filters = { hideDone: boolean; showOptional: boolean };
-export const DEFAULT_FILTERS: Filters = { hideDone: false, showOptional: true };
+export type Filters = { hideDone: boolean; showOptional: boolean; showSecrets: boolean };
+export const DEFAULT_FILTERS: Filters = {
+  hideDone: false,
+  showOptional: true,
+  showSecrets: false,
+};
 
-/** Whether the filters let a step show. */
+/** Whether the filters let a step show. Completed secrets always show unless done steps are hidden. */
 export const passesFilters = (
-  step: Pick<WalkthroughStep, "quests" | "optional">,
+  step: Pick<WalkthroughStep, "quests" | "optional" | "secret">,
   done: ReadonlySet<string>,
   f: Filters,
-) => (f.showOptional || !step.optional) && !(f.hideDone && stepDone(step, done));
+) =>
+  (f.showOptional || !step.optional) &&
+  (!step.secret || f.showSecrets || stepDone(step, done)) &&
+  !(f.hideDone && stepDone(step, done));
 
 /** Lower case, accents off and spaces folded, so "Nether" finds "nether" and "e" finds "é". */
 export const normalize = (s: string) =>

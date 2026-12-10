@@ -69,6 +69,8 @@ export type WalkthroughStep = {
   quests: string[];
   /** Every quest in it is optional. */
   optional: boolean;
+  /** Optional quest(s) hidden in the quest book until done (5.14). */
+  secret?: boolean;
   /** What to do: a line per task. */
   do: WalkthroughLine[];
   /** Why: what it opens and what it gives. */
@@ -312,7 +314,7 @@ export function chapterOrder(book: QuestBook): Chapter[] {
 
 /**
  * A chapter's quests as steps: in the chapter's dependency order, the quests opened by the same quests
- * of the chapter, at the same depth and equally optional, kept together up to STEP_MAX.
+ * of the chapter, at the same depth, equally optional and equally secret, kept together up to STEP_MAX.
  */
 export function groupSteps(quests: Quest[]): Quest[][] {
   const inChapter = new Set(quests.map((q) => q.id));
@@ -333,7 +335,7 @@ export function groupSteps(quests: Quest[]): Quest[][] {
   const open = new Map<string, Quest[]>();
   for (const q of quests) {
     const parents = q.dependencies.filter((d) => inChapter.has(d)).sort();
-    const key = `${depthOf(q.id)}|${q.optional}|${parents.join(",")}`;
+    const key = `${depthOf(q.id)}|${q.optional}|${isSecretQuest(q)}|${parents.join(",")}`;
     const g = open.get(key);
     if (g && g.length < STEP_MAX) g.push(q);
     else {
@@ -347,12 +349,57 @@ export function groupSteps(quests: Quest[]): Quest[][] {
 
 // --- The walkthrough -----------------------------------------------------------------------------
 
+/** Why an invisible optional quest was classified the way it was (5.14). */
+export type HiddenQuestKind = "editor" | "leftover" | "secret";
+
+const EDITOR_NOTE =
+  /\b(all\s*rights\s*reserved|quests\s+by\s+allthemods|in\s+editing\s+mode|allthemods\s+(?:staff|team))\b/i;
+
 /**
- * Whether a quest has a place in the walkthrough. A quest both invisible and optional is left out: the
- * player never sees it in the book (packs keep editor notes and secrets that way).
+ * Classifies an invisible optional quest by its quest-book signals (5.14):
+ * - "editor": checkmark-only copyright/authoring note with no dependencies
+ * - "leftover": untitled, empty checkmark-only placeholder with no text, rewards or dependencies
+ * - "secret": player-facing secret, easter egg or hidden challenge
  */
-export const inWalkthrough = (q: Pick<Quest, "hidden" | "optional">) =>
-  !(q.hidden === "invisible" && q.optional);
+export function hiddenQuestKind(
+  q: Pick<
+    Quest,
+    "title" | "titled" | "subtitle" | "description" | "dependencies" | "tasks" | "rewards"
+  >,
+): HiddenQuestKind {
+  const checkmarksOnly = q.tasks.every((t) => t.type === "checkmark");
+  if (checkmarksOnly && q.dependencies.length === 0) {
+    const text = [q.title, q.subtitle ?? "", ...q.description, ...q.tasks.map((t) => t.title)].join(
+      "\n",
+    );
+    if (EDITOR_NOTE.test(text)) return "editor";
+    if (!q.titled && !q.subtitle && !q.description.length && !q.rewards.length) return "leftover";
+  }
+  return "secret";
+}
+
+/** An optional quest kept invisible in the quest book until done (5.14). */
+export const isSecretQuest = (q: Pick<Quest, "hidden" | "optional">) =>
+  q.hidden === "invisible" && q.optional;
+
+/**
+ * Whether a quest has a place in the walkthrough. Invisible optional editor notes and blank dev
+ * leftovers are left out; player secrets and easter eggs stay as marked optional steps (5.14).
+ */
+export const inWalkthrough = (
+  q: Pick<
+    Quest,
+    | "hidden"
+    | "optional"
+    | "title"
+    | "titled"
+    | "subtitle"
+    | "description"
+    | "dependencies"
+    | "tasks"
+    | "rewards"
+  >,
+) => !(isSecretQuest(q) && hiddenQuestKind(q) !== "secret");
 
 export function buildWalkthrough(
   book: QuestBook,
@@ -371,7 +418,8 @@ export function buildWalkthrough(
   const position = new Map(order.map((c, i) => [c.id, i]));
   const opens = new Map<string, string[]>();
   for (const q of book.quests)
-    if (inWalkthrough(q))
+    // Do not advertise hidden optional secrets under the parent quest's "Opens ..." line (5.14).
+    if (inWalkthrough(q) && !isSecretQuest(q))
       for (const d of q.dependencies) opens.set(d, [...(opens.get(d) ?? []), q.id]);
   const title = (id: string) => quests.get(id)?.title ?? id;
   const chapterTitle = (id: string) => chapters.get(id)?.title ?? id;
@@ -432,15 +480,20 @@ export function buildWalkthrough(
             ? `Récompenses : ${listOf([...new Set(rewards)], 4, "and", "fr")}.`
             : `Rewards: ${listOf([...new Set(rewards)], 4)}.`,
         );
+      const secret = group.every(isSecretQuest);
       if (!why.length)
         why.push(
-          group.every((q) => q.optional)
+          secret
             ? fr
-              ? "Optionnel : pour terminer tout le livre."
-              : "Optional: for the full book."
-            : fr
-              ? "Compte pour l'avancement du chapitre."
-              : "Counts toward the chapter.",
+              ? "Secret optionnel : caché dans le livre de quêtes jusqu'à ce qu'il soit terminé."
+              : "Optional secret: hidden in the quest book until it is done."
+            : group.every((q) => q.optional)
+              ? fr
+                ? "Optionnel : pour terminer tout le livre."
+                : "Optional: for the full book."
+              : fr
+                ? "Compte pour l'avancement du chapitre."
+                : "Counts toward the chapter.",
         );
 
       const bring = new Map<string, BringItem>();
@@ -583,6 +636,7 @@ export function buildWalkthrough(
       const body = {
         title: stepTitle,
         quests: ids,
+        ...(secret ? { secret: true } : {}),
         do: doLines,
         why,
         bring: [...bring.values()],
@@ -593,6 +647,7 @@ export function buildWalkthrough(
         title: stepTitle,
         quests: ids,
         optional: group.every((q) => q.optional),
+        ...(secret ? { secret: true } : {}),
         do: doLines,
         why,
         bring: body.bring,
@@ -851,6 +906,7 @@ function stepInput(s: WalkthroughStep) {
     step: s.id,
     title: s.title,
     optional: s.optional,
+    ...(s.secret ? { secret: true } : {}),
     do: s.do.map((l) => l.text + (l.optional ? " (optional)" : "")),
     why: s.why,
     bring: s.bring.map((b) => `${b.count}× ${b.name} (${b.item})`),
@@ -1157,8 +1213,9 @@ export function walkthroughMarkdown(w: Walkthrough): string[] {
     lines.push(c.intro, "");
     for (const d of c.details) lines.push(`> ${label[d.kind]}: ${d.text}`, "");
     c.steps.forEach((s, i) => {
+      const mark = s.secret ? " (optional, secret)" : s.optional ? " (optional)" : "";
       lines.push(
-        `### ${c.position + 1}.${i + 1} ${s.title}${s.optional ? " (optional)" : ""}`,
+        `### ${c.position + 1}.${i + 1} ${s.title}${mark}`,
         "",
         `Quests: ${s.quests.join(", ")}. About ${duration(s.minutes)}.`,
         "",
