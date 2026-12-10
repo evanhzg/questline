@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.12.0
+
+Task 5.12: AI-generated structures.
+
+- **The AI draws the builds that have no 3D model.** While `RUNNER_STRUCTURE=1`, the runner's new `structure` job (Sonnet at medium, no tools, waits when the budget is lean) draws one library build at a time, in walkthrough order: builds with no model first, then the ones that only show their machines in a row. Questline's drawn models and the real builds stay as they are. It is given the build, its parts with the states their blocks take, and the limits.
+- **Shapes, not block lists.** The AI writes boxes, hollow shells, frames, lines and single blocks over a short palette, and Questline turns them into the structure format (`docs/structure-format.md`). Short answers, few tokens.
+- **Checked against the block list and size limits before you see it.** Every block is one the pack's files have; no creative or admin block (command, structure, barrier, jigsaw, spawners, bedrock, any mod's creative blocks); each property takes a value its blockstate uses; every machine of the build is placed; at most 32 blocks a side and 4,096 blocks. A drawing turned down is asked again with the reason, up to three times a build. The AI may say it does not know how a build looks, and that build is not asked again.
+- **Reviewed by you on the build's page.** The model shows in 3D with what it uses, the AI's note on the layout, and Accept this model or Turn it down (with a reason). `/atmons/builds` lists the models waiting, and the menu's Builds count includes them. Accepted, the runner publishes it for every account, labelled as the AI's; your own upload or capture always wins, and `library:import` never replaces it.
+- **Settings:** the job shows as "3D models of builds" under AI management.
+- Assumed, owner to confirm: which builds (no model, and the 14 in a row), shapes, the pack's blocks at 32 a side and 4,096 blocks, and Sonnet at medium. The job has not run on a real model yet.
+
 ## 5.11.6
 
 The 3D viewer draws blocks in their real shapes, and joins the blocks that link together.

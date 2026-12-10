@@ -104,7 +104,7 @@ export function RailNav({
   hidden = [],
 }: {
   waiting: number;
-  /** Build drafts waiting for review on /atmons/builds (5.8). */
+  /** Build drafts (5.8) and AI 3D models (5.12) waiting for review on /atmons/builds. */
   buildsWaiting?: number;
   hidden?: string[];
 }) {
@@ -118,7 +118,7 @@ export function RailNav({
       <span
         key={p.href}
         className="count"
-        title={`${buildsWaiting} build drafts waiting for review`}
+        title={`${buildsWaiting} builds or 3D models waiting for review`}
       >
         {buildsWaiting}
       </span>

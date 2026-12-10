@@ -1,7 +1,7 @@
 // The library's classics and 3D models (5.11.2), into the current pack. From the repository root:
 //   pnpm --filter @questline/minecraft library:import [--dry-run]
 // Writes the classics (library/classics.ts) at the walkthrough step each fits, then a model for every
-// build that has none from the owner: a real build from an open-source project when one fits
+// build that has none from the owner (or from the AI, accepted by the owner, 5.12): a real build from an open-source project when one fits
 // (library/found/, credited), else one Questline draws from the build's parts. An owner's upload or
 // capture is never replaced. Run `blocks:import` first, so the models know which parts are blocks.
 // Safe to run again: it rewrites the classics and the models it wrote before.
@@ -11,7 +11,7 @@ import { publishBuilds } from "./builds-store";
 import { CLASSICS, classicModel, stepFor } from "./library/classics";
 import { FOUND, foundModel, libraryModel } from "./library/found";
 import { currentPack } from "./load";
-import { publishStructure } from "./structures-store";
+import { KEPT_SOURCES, publishStructure, type StructureSource } from "./structures-store";
 import type { WalkthroughChapter } from "./walkthrough";
 
 const dry = process.argv.includes("--dry-run");
@@ -57,8 +57,9 @@ try {
   if (!blocks.length)
     console.log("No block looks for this pack: run blocks:import first for the best models.");
   const known = new Set(blocks.map((b) => b.block));
+  // The owner's uploads and captures, and the AI's models the owner accepted (5.12), stay.
   const owners = new Set(
-    have.filter((h) => h.source === "upload" || h.source === "capture").map((h) => h.key),
+    have.filter((h) => KEPT_SOURCES.includes(h.source as StructureSource)).map((h) => h.key),
   );
   const classic = new Map(CLASSICS.map((c) => [c.key, c]));
   const keys = new Set(builds.map((b) => b.key));

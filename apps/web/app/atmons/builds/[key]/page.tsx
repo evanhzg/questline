@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Build } from "@questline/minecraft";
 import { PageHead } from "@/components/PageHead";
 import { Shell } from "@/components/Shell";
+import { StructureReview } from "@/components/StructureReview";
 import { StructureUpload } from "@/components/StructureUpload";
 import { StructureViewer } from "@/components/StructureViewer";
 import { currentGamePack } from "@/lib/atmons-route";
@@ -10,7 +11,13 @@ import { stepRefs } from "@/lib/builds";
 import { buildHref, stepHref } from "@/lib/builds-view";
 import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
-import { lastUpload, loadStructureView, maySendStructures } from "@/lib/structures";
+import {
+  lastUpload,
+  loadStructureView,
+  maySendStructures,
+  structureView,
+  waitingStructures,
+} from "@/lib/structures";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +38,21 @@ export default async function BuildPage({ params }: { params: Promise<{ key: str
     maySendStructures(db(), accountId),
     stepRefs(db(), pack.id),
   ]);
-  const upload = owner ? await lastUpload(db(), accountId, pack.id, key) : null;
+  const [upload, waiting] = owner
+    ? await Promise.all([
+        lastUpload(db(), accountId, pack.id, key),
+        waitingStructures(db(), accountId, pack.id),
+      ])
+    : [null, []];
+  // The AI's model of this build waiting for the owner (5.12), drawn the same way.
+  const proposed = waiting.find((w) => w.key === key) ?? null;
+  const proposedView = proposed
+    ? await structureView(db(), pack.id, {
+        structure: proposed.structure,
+        source: "ai",
+        updatedAt: new Date(proposed.createdAt),
+      })
+    : null;
   const where = steps[build.step];
   // The head shows the title's last word in italic.
   const words = build.title.split(" ");
@@ -50,6 +71,39 @@ export default async function BuildPage({ params }: { params: Promise<{ key: str
           Pays off at <Link href={stepHref(where.step)}>{where.title}</Link>
         </p>
       )}
+      {proposed && proposedView && (
+        <section className="structure-proposed">
+          <h2>The AI&apos;s 3D model, waiting for you</h2>
+          <p className="hint">
+            {proposed.about} {proposed.blocks.toLocaleString("en-US")} blocks,{" "}
+            {proposed.size.join(" × ")}. Checked: only the pack&apos;s blocks, no creative or admin
+            block, every machine placed.{" "}
+            {view
+              ? "Accepting it replaces the model below; your own file or capture always wins over it."
+              : "Accepting it shows it here for everyone."}
+          </p>
+          <div className="build-3d">
+            <div>
+              <StructureViewer view={proposedView} packId={pack.id} title={build.title} />
+            </div>
+            <aside className="build-side">
+              <StructureReview id={proposed.id} />
+              {proposedView.materials.length > 0 && (
+                <>
+                  <h2>It uses</h2>
+                  <ul className="build-materials">
+                    {proposedView.materials.map((m) => (
+                      <li key={m.item}>
+                        {m.count} × {m.name}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </aside>
+          </div>
+        </section>
+      )}
       <div className="build-3d">
         <div>
           {view ? (
@@ -65,6 +119,8 @@ export default async function BuildPage({ params }: { params: Promise<{ key: str
                     by {view.structure.credit.by} ({view.structure.credit.licence}). Your parts list
                     may differ.
                   </>
+                ) : view.source === "ai" ? (
+                  "Drawn by the AI from the build's parts, checked against the pack's blocks and accepted by the owner: a guide to the layout."
                 ) : view.source === "generated" ? (
                   "Drawn by Questline from the build's parts: a guide to the layout, not a copy of a real build."
                 ) : view.source === "capture" ? (

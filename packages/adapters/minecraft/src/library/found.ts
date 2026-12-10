@@ -3,7 +3,8 @@
 // else the build's parts in a row. Reads the files next to it: for the CLI and tests, not the website.
 import { readdirSync, readFileSync } from "node:fs";
 import { checkStructure, type Structure } from "../structure";
-import { autoModel, modelFor } from "./models";
+import { CLASSICS } from "./classics";
+import { autoModel, MODEL_KEYS, modelFor } from "./models";
 
 const DIR = new URL("./found/", import.meta.url);
 
@@ -35,3 +36,10 @@ export function libraryModel(
   const auto = autoModel(parts, isBlock);
   return auto ? { structure: auto, how: "auto" } : null;
 }
+
+/**
+ * True when Questline has a real or drawn model for a build (a found file, a drawn model or a classic):
+ * the AI's models (5.12) are only for builds with none, or with their machines in a row.
+ */
+export const questlineDraws = (key: string) =>
+  FOUND.includes(key) || MODEL_KEYS.includes(key) || CLASSICS.some((c) => c.key === key);

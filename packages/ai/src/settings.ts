@@ -59,6 +59,11 @@ export const JOB_INFO: Record<string, { label: string; about: string }> = {
     about:
       "Skips, moves, adds and notes steps of your walkthrough from your progress and what you hold, when your game moved (at most every 2 hours), while RUNNER_TAILOR is on. Applied at once; undo any change under For you on /atmons/walkthrough.",
   },
+  structure: {
+    label: "3D models of builds",
+    about:
+      "Draws a 3D model for a library build that has none, or only its machines in a row, one build at a time, while RUNNER_STRUCTURE is on. Only the pack's blocks, at most 32 a side. You review each one on the build's page.",
+  },
 };
 
 /**
@@ -73,6 +78,7 @@ export const BUILT_JOBS = [
   "walkthrough",
   "builds",
   "tailor",
+  "structure",
 ] as const;
 
 export interface JobSetting {
