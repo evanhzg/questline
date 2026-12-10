@@ -81,7 +81,7 @@ describe.skipIf(!ready)("the walkthrough in the database", () => {
       done: asked.length,
     });
 
-    // 5.15: saved AI notes are synced into PackText, translated, and overlaid in loadWalkthrough & tip.
+    // 5.13: saved AI notes are synced into PackText, translated, and overlaid in loadWalkthrough & tip.
     const noteKey = wtKey.stepDetail(asked[0]!, "Mind the edge of the islands.");
     const todo = await untranslated(db, a.packId, "fr", 50);
     expect(todo).toContainEqual({ key: noteKey, text: "Mind the edge of the islands." });

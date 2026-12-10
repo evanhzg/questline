@@ -26,7 +26,7 @@ import { questOf, type PackContent, type QuestCriteria } from "./graph";
 import { questMinutes } from "./route";
 import { WALKTHROUGH_TEXT_PREFIX } from "./texts";
 
-/** Languages with built-in rules templates for the default walkthrough (5.15). */
+/** Languages with built-in rules templates for the default walkthrough (5.13). */
 export const WALKTHROUGH_LANGS = ["en", "fr"] as const;
 export type WalkthroughLang = (typeof WALKTHROUGH_LANGS)[number];
 export const walkthroughLang = (lang?: string): WalkthroughLang => (lang === "fr" ? "fr" : "en");
@@ -916,7 +916,7 @@ export function addNotes(
   return out;
 }
 
-/** PackText keys for walkthrough AI notes (5.15), kept under the `walkthrough.` prefix. */
+/** PackText keys for walkthrough AI notes (5.13), kept under the `walkthrough.` prefix. */
 export const wtKey = {
   chapterIntro: (chapterId: string) => `${WALKTHROUGH_TEXT_PREFIX}chapter.${chapterId}.intro`,
   stepWhy: (stepId: string) => `${WALKTHROUGH_TEXT_PREFIX}step.${stepId}.why`,

@@ -370,7 +370,7 @@ describe("the AI's notes", () => {
   });
 });
 
-describe("walkthrough in French (5.15)", () => {
+describe("walkthrough in French (5.13)", () => {
   it("lists names in French with et/ou and autres", () => {
     expect(listOf(["A", "B"], 3, "and", "fr")).toBe("A et B");
     expect(listOf(["A", "B", "C"], 3, "or", "fr")).toBe("A, B ou C");

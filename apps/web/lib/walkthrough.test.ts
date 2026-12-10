@@ -153,7 +153,7 @@ describe("links", () => {
   });
 });
 
-describe("walkthrough labels in French (5.15)", () => {
+describe("walkthrough labels in French (5.13)", () => {
   it("translates detail kinds, sources, build kinds and holding counts", () => {
     expect(detailLabel("tip", "en")).toBe("Tip");
     expect(detailLabel("tip", "fr")).toBe("Astuce");

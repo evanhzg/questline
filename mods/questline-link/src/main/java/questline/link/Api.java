@@ -35,7 +35,7 @@ public final class Api {
         }
     }
 
-    /** The quest Questline shows a player as next, with an optional short walkthrough tip (5.15). */
+    /** The quest Questline shows a player as next, with an optional short walkthrough tip (5.13). */
     public record Step(String quest, String title, String chapter, List<String> tasks, String tip) {}
 
     /** What {@code next}, {@code done} and {@code skip} answer. */
@@ -132,7 +132,7 @@ public final class Api {
         return commandBody(command, player, quest, null);
     }
 
-    /** The same, carrying the player's game language ("en" or "fr") when known (5.15). */
+    /** The same, carrying the player's game language ("en" or "fr") when known (5.13). */
     public static JsonObject commandBody(String command, UUID player, String quest, String lang) {
         JsonObject o = new JsonObject();
         o.addProperty("command", command);

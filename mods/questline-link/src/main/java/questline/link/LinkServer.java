@@ -80,7 +80,7 @@ public final class LinkServer {
     private final AtomicBoolean exporting = new AtomicBoolean();
     /** Per operator, the corners of the box /ql capture sends (5.11), and their dimension. */
     private final Map<UUID, Corners> corners = new ConcurrentHashMap<>();
-    /** Last known Questline language ("en" or "fr") per online player, for background HUD refreshes (5.15). */
+    /** Last known Questline language ("en" or "fr") per online player, for background HUD refreshes (5.13). */
     private final Map<UUID, String> playerLangs = new ConcurrentHashMap<>();
     private volatile ShareStore shares = new ShareStore(null);
     private volatile Path dataDir;
