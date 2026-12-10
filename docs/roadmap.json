@@ -498,7 +498,7 @@
           "kind": "step",
           "id": "5.12",
           "title": "AI-generated structures",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
           "note": "The AI proposes a build for a step when the library has none; checked against the block list and size limits before it can be shown, reviewed by you like any proposal"

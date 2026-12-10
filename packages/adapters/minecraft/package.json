@@ -31,6 +31,7 @@
     "./recipes-store": "./src/recipes-store.ts",
     "./tailor-store": "./src/tailor-store.ts",
     "./block-files": "./src/block-files.ts",
-    "./structures-store": "./src/structures-store.ts"
+    "./structures-store": "./src/structures-store.ts",
+    "./library": "./src/library/found.ts"
   }
 }

@@ -11,12 +11,23 @@ The release version is the newest entry below. It lives in the root `package.jso
 
 ## 5.13.0
 
-Task 5.15: Walkthrough in French (released as 5.13.0 alongside 5.12.0).
+Task 5.15: Walkthrough in French, released as 5.13.0 (finished before 5.13 and 5.14).
 
 - **Hybrid walkthrough localization.** Rules-generated walkthrough prose (chapter intros, task verbs, `why` lines, checkpoints, warnings and tips) renders directly in French from the pack's `PackText` quest, chapter and task translations (`bookFromPack`, `overlayBookTexts`, `buildWalkthrough(..., "fr")`), with zero extra AI quota for repetitive templates. Active walkthrough AI notes (`PackWalkthrough.notes`) are synced into `PackText` under `walkthrough.*` keys (`syncWalkthroughTexts`, `syncPackWalkthroughTexts`) whenever notes are saved or the runner runs `translateTick`, and translated through the existing `translate` job; inline SNBT quest/chapter text missing from `en_us.snbt` is picked up too (`bookFallbackTexts`). Anything not translated yet falls back to English.
 - **Walkthrough page (`/atmons/walkthrough`) and For you (5.10).** Both the Default and For you views follow the account's Language setting (`prefs.language`): walkthrough content, goal text, detail/source labels, build kind badges, search/filters, stats and tailored controls all switch to French, replacing the English-only notice with the live `TranslationProgress` panel (now including a "Walkthrough notes" / "Notes du guide" row when AI notes exist). The runner's `tailor` job receives the account's `lang` and localized steps so new tailored notes and added steps match the player's language.
 - **In game (Questline Link 5.13.0).** `/ql next`, `/ql done`, `/ql skip`, `/ql where` and background HUD refreshes now send the player's Minecraft client language (`en` or `fr`) to `/api/minecraft/command` (optional on the API, falling back to account settings for older jars). `/ql where` translates quest and chapter titles, and `/ql next` appends a concise localized walkthrough tip (`Tip: ...` / `Astuce : ...`) from `loadWalkthroughTip`.
 - **Checks.** Unit tests cover French walkthrough generation, `PackText` AI-note sync and fallback, inline SNBT text extraction, chat tip selection, web French labels and command inputs, and Questline Link `ApiTest` + `LangFilesTest`. The database tests run in CI only; the page and mod jar were not tried in a browser or live game yet.
+
+## 5.12.0
+
+Task 5.12: AI-generated structures.
+
+- **The AI draws the builds that have no 3D model.** While `RUNNER_STRUCTURE=1`, the runner's new `structure` job (Sonnet at medium, no tools, waits when the budget is lean) draws one library build at a time, in walkthrough order: builds with no model first, then the ones that only show their machines in a row. Questline's drawn models and the real builds stay as they are. It is given the build, its parts with the states their blocks take, and the limits.
+- **Shapes, not block lists.** The AI writes boxes, hollow shells, frames, lines and single blocks over a short palette, and Questline turns them into the structure format (`docs/structure-format.md`). Short answers, few tokens.
+- **Checked against the block list and size limits before you see it.** Every block is one the pack's files have; no creative or admin block (command, structure, barrier, jigsaw, spawners, bedrock, any mod's creative blocks); each property takes a value its blockstate uses; every machine of the build is placed; at most 32 blocks a side and 4,096 blocks. A drawing turned down is asked again with the reason, up to three times a build. The AI may say it does not know how a build looks, and that build is not asked again.
+- **Reviewed by you on the build's page.** The model shows in 3D with what it uses, the AI's note on the layout, and Accept this model or Turn it down (with a reason). `/atmons/builds` lists the models waiting, and the menu's Builds count includes them. Accepted, the runner publishes it for every account, labelled as the AI's; your own upload or capture always wins, and `library:import` never replaces it.
+- **Settings:** the job shows as "3D models of builds" under AI management.
+- Assumed, owner to confirm: which builds (no model, and the 14 in a row), shapes, the pack's blocks at 32 a side and 4,096 blocks, and Sonnet at medium. The job has not run on a real model yet.
 
 ## 5.11.6
 

@@ -17,6 +17,7 @@ export * from "./builds";
 export * from "./recipes";
 export * from "./tailor";
 export * from "./structure";
+export * from "./ai-structure";
 export * from "./blocks";
 export { readNbt, isGzip, type Nbt } from "./nbt";
 export type { Ingredient, ItemRecipe, PackItem, ItemIndex } from "./items";

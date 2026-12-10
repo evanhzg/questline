@@ -6,15 +6,21 @@ import { asAccount, type Db } from "@questline/db";
 import {
   asBuildsOps,
   BUILDS_PROPOSAL,
+  STRUCTURE_PROPOSAL,
   type BuildDraft,
   type WalkthroughChapter,
 } from "@questline/minecraft";
 import type { StepRef } from "./builds-view";
 import { json } from "./tasks";
 
-/** True for a builds proposal's ops, which the task proposals panel leaves out. */
-export const isBuildsProposal = (ops: unknown) =>
-  (ops as { kind?: unknown } | null)?.kind === BUILDS_PROPOSAL;
+/**
+ * True for a builds proposal's ops, or an AI model's (5.12): both are reviewed on /atmons/builds, and the
+ * task proposals panel leaves them out.
+ */
+export const isBuildsProposal = (ops: unknown) => {
+  const kind = (ops as { kind?: unknown } | null)?.kind;
+  return kind === BUILDS_PROPOSAL || kind === STRUCTURE_PROPOSAL;
+};
 
 export const buildsDecision = z.discriminatedUnion("action", [
   z

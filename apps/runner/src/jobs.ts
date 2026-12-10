@@ -93,6 +93,18 @@ export const JOBS: Record<string, JobSpec> = {
     maxBudgetUsd: 1,
     timeoutMs: 8 * 60_000,
   },
+  // 5.12: a 3D model for one library build with none (or only its machines in a row), queued by the
+  // runner itself (ai-structures.ts), checked against the block list and size limits, then reviewed by
+  // the owner on the build's page. No tools.
+  structure: {
+    job: "structure",
+    mcpTools: [],
+    builtinTools: [],
+    structured: true,
+    maxTurns: 3,
+    maxBudgetUsd: 1,
+    timeoutMs: 10 * 60_000,
+  },
 };
 
 export async function loadJob(spec: JobSpec, input: unknown) {

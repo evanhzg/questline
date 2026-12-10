@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "properties": {
+    "structure": {
+      "type": ["object", "null"],
+      "properties": {
+        "palette": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "block": { "type": "string" },
+              "props": { "type": "object", "additionalProperties": { "type": "string" } },
+              "item": { "type": "string" }
+            },
+            "required": ["block"],
+            "additionalProperties": false
+          }
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "shape": { "type": "string", "enum": ["block", "line", "box", "shell", "edges"] },
+              "from": { "type": "array", "items": { "type": "integer" } },
+              "to": { "type": "array", "items": { "type": "integer" } },
+              "use": { "type": "integer" }
+            },
+            "required": ["shape", "from", "use"],
+            "additionalProperties": false
+          }
+        },
+        "about": { "type": "string" }
+      },
+      "required": ["palette", "shapes", "about"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["structure"],
+  "additionalProperties": false
+}

@@ -82,7 +82,7 @@ Week 9. Make the site yours, and manage the AI from it. 5 of 5 steps done.
 
 ## P5 Minecraft
 
-Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrough, and one tailored to you with 3D builds. 12 of 16 steps done.
+Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrough, and one tailored to you with 3D builds. 13 of 16 steps done.
 
 - [x] **5.1** Quest-book import (v5.1.0) (The pack's FTB Quests book read from its files into atmons-quests@<version>; /atmons lists the chapters and their quests, tap to mark done. A new pack version carries progress over by quest id)
 - [x] **5.2** Save watcher (v5.2.0) (A watcher reads FTB Quests team progress from the world files and posts completed quests; the server marks them done; not installed on the VPS yet)
@@ -95,7 +95,7 @@ Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrou
 - [x] **5.9** Link mod: your situation, in depth (v5.9.0) (The mod reports each linked player's inventory, dimension and chunk, Pokedex and recipe book (at login, every 5 minutes when changed, on a dimension change, /ql sync), with the server and each player choosing what is sent (/ql share); /atmons shows it with advancements per mod. The server's recipes and tags, as loaded after the pack's scripts (/ql export, and at start when they changed), become the pack's recipe graph)
 - [x] **5.10** Tailored walkthrough: the AI's route for you (v5.10.0) (The default walkthrough rewritten for each player from their real progress and situation: steps skipped, reordered or added, materials checked against what they own; proposals through the validator, refreshed as the mod reports)
 - [x] **5.11** 3D structures on the website (v5.11.0) (An interactive viewer for the library's builds: turn, zoom, go layer by layer, list the materials, follow the build step by step; a structure format shared by the site and the mod)
-- [ ] **5.12** AI-generated structures (The AI proposes a build for a step when the library has none; checked against the block list and size limits before it can be shown, reviewed by you like any proposal)
+- [x] **5.12** AI-generated structures (v5.12.0) (The AI proposes a build for a step when the library has none; checked against the block list and size limits before it can be shown, reviewed by you like any proposal)
 - [ ] **5.13** Ghost structures in game (An item in game, the remote, places a transparent, non-solid copy of a build on the server as a guide: move, rotate, hide or remove it, and it disappears by itself once the build is made; per player, nothing to collide with. A storage block linked to a ghost with the same remote builds it once it holds every material: block by block, fast and animated, using up what it holds)
 - [ ] **5.14** 3D builds in the tailored walkthrough (Each step that needs a build shows it in 3D in your tailored walkthrough, with a button that gives you its ghost in game)
 - [x] **5.15** Walkthrough in French (v5.13.0) (The default walkthrough in French, and other languages later, through the translate job; shown in the player's language on the page and in game, English where not translated yet)

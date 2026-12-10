@@ -160,6 +160,13 @@ export interface TranslateOptions {
  * run did not fail lately. A batch never holds an entry another batch is still working on. Returns the
  * run ids queued.
  */
+/**
+ * The packs whose walkthrough notes were synced into PackText since the runner started. Importing the
+ * walkthrough and saving notes keep them in step afterwards, so one sync a pack per start is enough
+ * (notes written before 5.13.0); it reads every chapter, too much for every look.
+ */
+const walkthroughTextsSynced = new Set<string>();
+
 export async function translateTick(
   db: Db,
   packDb: Db,
@@ -202,7 +209,6 @@ export async function translateTick(
   const lanes: (RunLane | null)[] = laned ? opts.lanes! : [null];
   const queued: string[] = [];
   let pack: Awaited<ReturnType<typeof currentPack>> | undefined;
-  let synced = false;
   for (const lane of lanes) {
     if (lane) {
       if (busy.some((i) => i?.lane?.name === lane.name)) continue;
@@ -218,9 +224,9 @@ export async function translateTick(
 
     pack ??= await currentPack(db, gameKey);
     if (!pack) return queued;
-    if (!synced) {
-      synced = true;
+    if (!walkthroughTextsSynced.has(pack.id)) {
       await syncPackWalkthroughTexts(packDb, pack.id);
+      walkthroughTextsSynced.add(pack.id);
     }
     for (const lang of langs) {
       const next = await untranslated(db, pack.id, lang, BATCH_ITEMS * 4 + taken.size);
