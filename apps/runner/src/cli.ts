@@ -23,6 +23,7 @@ import { notifyTick } from "./notify";
 import { parseLanes, translateTick } from "./translate";
 import { walkthroughTick } from "./walkthrough";
 import { buildsTick } from "./builds";
+import { tailorTick } from "./tailor";
 import { applyExports } from "./recipes";
 import { prismaNotify } from "./notify-send";
 import { executorInfo, remoteExecutor } from "./remote";
@@ -161,6 +162,8 @@ async function worker(db: Db, accountId: string, loop: boolean) {
   if (walkthroughNotes) log("writing notes on the default walkthrough");
   const buildDrafts = ["1", "true", "on"].includes((env.RUNNER_BUILDS ?? "").trim());
   if (buildDrafts) log("drafting the builds library");
+  const tailorRuns = ["1", "true", "on"].includes((env.RUNNER_TAILOR ?? "").trim());
+  if (tailorRuns) log("tailoring the walkthrough when the game moves");
   // Shared game data is written with the connection that owns the tables (the app role only reads it).
   const packDb = env.APP_DATABASE_URL && env.DATABASE_URL ? createDb(env.DATABASE_URL) : db;
   const notifyDeps = prismaNotify(db, accountId, env, log);
@@ -200,6 +203,12 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await buildsTick(db, packDb, accountId, buildDrafts, new Date(), log);
     } catch (err) {
       log(`builds library failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      // The tailored walkthrough (5.10): runs while RUNNER_TAILOR is on; finished ones always apply.
+      await tailorTick(db, packDb, accountId, tailorRuns, new Date(), log);
+    } catch (err) {
+      log(`tailored walkthrough failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       // Block notifications need no AI either.

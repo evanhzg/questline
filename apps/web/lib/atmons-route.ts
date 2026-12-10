@@ -1,6 +1,7 @@
 // The route through the All the Mons quest book (5.4): the pathfinder of @questline/minecraft run on
 // the pack loaded last and the account's own progress. The goal the player picked is kept on the
-// account, so the website and `/ql next` in game follow the same route.
+// account, so the website and `/ql next` in game follow the same route. Reading the quests and the
+// progress lives in @questline/minecraft/tailor-store (5.10), shared with the runner.
 import { z } from "zod";
 import { readPrefs } from "@questline/planner/prefs";
 import { line, packTexts } from "./atmons-text";
@@ -10,17 +11,16 @@ import {
   currentPack,
   GAME_KEY,
   goalString,
-  paceFactors,
-  parseGoal,
-  questMinutes,
-  questOf,
-  QUEST_REF,
-  type ChapterContent,
-  type Goal,
   type PackContent,
-  type QuestCriteria,
-  type RouteQuest,
 } from "@questline/minecraft";
+import {
+  accountProgress,
+  bookChapters,
+  checkGoal,
+  paceOf,
+  readRouteQuests,
+  type RouteQuests,
+} from "@questline/minecraft/tailor-store";
 
 export type Pack = { id: string; content: PackContent };
 export type Step = {
@@ -38,75 +38,20 @@ export type RouteStepView = Step & {
 };
 
 /** Chapters as the book shows them: those in no group first, then group by group. */
-export function chapterOrder(content: Pick<PackContent, "groups" | "chapters">): ChapterContent[] {
-  const groups = ["", ...content.groups.map((g) => g.id)];
-  return groups.flatMap((g) => content.chapters.filter((c) => c.group === g));
-}
-
-type Loaded = {
-  quests: RouteQuest[];
-  byId: Map<
-    string,
-    { title: string; tasks: { id: string; title: string }[]; chapter: ChapterContent }
-  >;
-};
+export const chapterOrder = bookChapters;
+export { checkGoal };
 
 // A pack's quests do not change once loaded (a new version is a new pack), so each is read once.
-const loaded = new Map<string, Promise<Loaded>>();
+const loaded = new Map<string, Promise<RouteQuests>>();
 
-function loadQuests(db: Db, pack: Pack): Promise<Loaded> {
+export function loadQuests(db: Db, pack: Pack): Promise<RouteQuests> {
   let p = loaded.get(pack.id);
   if (!p) {
-    p = read(db, pack);
+    p = readRouteQuests(db, pack);
     loaded.set(pack.id, p);
     p.catch(() => loaded.delete(pack.id));
   }
   return p;
-}
-
-async function read(db: Db, pack: Pack): Promise<Loaded> {
-  const nodes = await db.node.findMany({
-    where: { packId: pack.id, packRef: { startsWith: QUEST_REF } },
-    select: { packRef: true, title: true, criteria: true },
-  });
-  const nodeOf = new Map(nodes.map((n) => [questOf(n.packRef)!, n]));
-  const quests: RouteQuest[] = [];
-  const byId: Loaded["byId"] = new Map();
-  for (const chapter of chapterOrder(pack.content)) {
-    const optional = new Set(chapter.optional);
-    for (const id of chapter.quests) {
-      const n = nodeOf.get(id);
-      if (!n || byId.has(id)) continue;
-      const c = n.criteria as unknown as QuestCriteria;
-      const tasks = c.tasks.filter((t) => !t.optional);
-      quests.push({
-        id,
-        chapter: chapter.id,
-        dependencies: c.dependencies,
-        requirement: c.requirement,
-        ...(c.minRequired ? { minRequired: c.minRequired } : {}),
-        ...(c.hidden ? { hidden: c.hidden } : {}),
-        optional: optional.has(id) || c.optional,
-        tasks: tasks.map((t) => ({ type: t.type, ...(t.count ? { count: t.count } : {}) })),
-      });
-      byId.set(id, {
-        title: n.title,
-        tasks: c.tasks.slice(0, 5).map((t) => ({ id: t.id, title: t.title })),
-        chapter,
-      });
-    }
-  }
-  return { quests, byId };
-}
-
-/** The goal as a string, if it names something the pack has. */
-export function checkGoal(pack: Pack, loadedQuests: Loaded | null, text: string): Goal | null {
-  const goal = parseGoal(text);
-  if (!goal) return null;
-  if (goal.kind === "chapter")
-    return pack.content.chapters.some((c) => c.id === goal.chapter) ? goal : null;
-  if (goal.kind === "quest") return loadedQuests?.byId.has(goal.quest) ? goal : null;
-  return goal;
 }
 
 export type RouteView = {
@@ -126,43 +71,19 @@ export async function questRoute(
   pack: Pack,
   opts: { goal?: string; limit?: number; lang?: string } = {},
 ): Promise<RouteView> {
-  const [account, rows, all] = await Promise.all([
-    asAccount(db, accountId, (tx) =>
-      tx.account.findUniqueOrThrow({
-        where: { id: accountId },
-        select: { atmonsGoal: true, prefs: true },
-      }),
-    ),
-    asAccount(db, accountId, (tx) =>
-      tx.progress.findMany({
-        where: {
-          accountId,
-          state: { in: ["done", "skipped"] },
-          node: { packId: pack.id, packRef: { startsWith: QUEST_REF } },
-        },
-        select: { state: true, updatedAt: true, node: { select: { packRef: true } } },
-      }),
-    ),
-    loadQuests(db, pack),
-  ]);
-  const goal = checkGoal(pack, all, opts.goal ?? account.atmonsGoal) ?? { kind: "all" as const };
-  const t = await packTexts(db, pack.id, opts.lang ?? readPrefs(account.prefs).language);
-  const done = new Set<string>();
-  const skipped = new Set<string>();
-  const finished: { id: string; chapter: string; at: number }[] = [];
-  const chapterOf = new Map(all.quests.map((q) => [q.id, q.chapter]));
-  const questOfId = new Map(all.quests.map((q) => [q.id, q]));
-  for (const r of rows) {
-    const id = questOf(r.node.packRef)!;
-    if (r.state === "skipped") skipped.add(id);
-    else {
-      done.add(id);
-      const chapter = chapterOf.get(id);
-      if (chapter) finished.push({ id, chapter, at: r.updatedAt.getTime() });
-    }
-  }
-  const pace = paceFactors(finished, (id) => questMinutes(questOfId.get(id) ?? { tasks: [] }));
-  const route = buildRoute({ quests: all.quests, goal, done, skipped, pace, limit: opts.limit });
+  const all = await loadQuests(db, pack);
+  const progress = await accountProgress(db, accountId, pack.id, all);
+  const goal = checkGoal(pack, all, opts.goal ?? progress.goal) ?? { kind: "all" as const };
+  const t = await packTexts(db, pack.id, opts.lang ?? readPrefs(progress.prefs).language);
+  const pace = paceOf(all, progress.finished);
+  const route = buildRoute({
+    quests: all.quests,
+    goal,
+    done: progress.done,
+    skipped: progress.skipped,
+    pace,
+    limit: opts.limit,
+  });
   return {
     goal: goalString(goal),
     steps: route.steps.map((s) => {

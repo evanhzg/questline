@@ -54,6 +54,11 @@ export const JOB_INFO: Record<string, { label: string; about: string }> = {
     about:
       "Drafts farms, processing, auto-crafting, storage and power builds, a chapter at a time, while RUNNER_BUILDS is on. You review each one on /atmons/builds.",
   },
+  tailor: {
+    label: "Tailored walkthrough",
+    about:
+      "Skips, moves, adds and notes steps of your walkthrough from your progress and what you hold, when your game moved (at most every 2 hours), while RUNNER_TAILOR is on. Applied at once; undo any change under For you on /atmons/walkthrough.",
+  },
 };
 
 /**
@@ -67,6 +72,7 @@ export const BUILT_JOBS = [
   "translate",
   "walkthrough",
   "builds",
+  "tailor",
 ] as const;
 
 export interface JobSetting {

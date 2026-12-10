@@ -3,10 +3,18 @@
 // The default walkthrough (5.7): chapters and steps you open, search and filter. A step is done when
 // all its quests are; checking it off marks the quests it still has open, by the same route a tap on
 // /atmons uses, and never marks one not done. Progress follows your quest state, live.
+//
+// For you (5.10): the same view over your tailored walkthrough. Its "chapters" are runs of one chapter
+// in your route's order; each item to bring says how many you hold; the AI's changes are marked, each
+// with Undo, and the steps it added are marked done here, since they have no quest.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import type {
   BuildKind,
+  ChangeRef,
+  TailoredStep,
+  TailoredWalkthrough,
   Walkthrough,
   WalkthroughChapter,
   WalkthroughStep,
@@ -18,6 +26,7 @@ import {
   DETAIL_LABEL,
   SOURCE_LABEL,
   chapterProgress,
+  holding,
   missingQuests,
   overallProgress,
   questHref,
@@ -31,6 +40,12 @@ import { Mark } from "./Mark";
 
 /** A build of the library, as a step lists it (5.8). */
 export type StepBuild = { key: string; title: string; kind: BuildKind };
+
+/** What For you shows besides its steps (5.10). */
+export type TailoredExtras = Pick<TailoredWalkthrough, "skipped" | "counts"> & {
+  goal: string;
+  player: { name: string; at: string; inventory: boolean } | null;
+};
 
 function Meter({ n, of }: { n: number; of: number }) {
   return (
@@ -62,6 +77,31 @@ function Details({ details }: { details: WalkthroughStep["details"] }) {
   );
 }
 
+/** Undo one of the AI's changes, or mark a step it added done. */
+type OnTailor = (ref: ChangeRef, action: "undo" | "finish") => void;
+
+function UndoButton({
+  refTo,
+  onTailor,
+  label,
+}: {
+  refTo: ChangeRef;
+  onTailor?: OnTailor;
+  label: string;
+}) {
+  if (!onTailor) return null;
+  return (
+    <button
+      type="button"
+      className="btn ghost small"
+      aria-label={label}
+      onClick={() => onTailor(refTo, "undo")}
+    >
+      Undo
+    </button>
+  );
+}
+
 function StepRow({
   step,
   chapterId,
@@ -70,34 +110,50 @@ function StepRow({
   toggle,
   check,
   builds,
+  onTailor,
 }: {
-  step: WalkthroughStep;
+  step: WalkthroughStep | TailoredStep;
   chapterId: string;
   done: Set<string>;
   open: boolean;
   toggle: () => void;
   check: (quests: string[]) => void;
   builds?: StepBuild[];
+  onTailor?: OnTailor;
 }) {
+  const t = "tailor" in step ? step.tailor : undefined;
+  const added = t?.added;
   const has = stepDone(step, done);
   const left = missingQuests(step, done).length;
   const panel = `wt-step-${step.id}`;
   return (
     <li className={has ? "done" : undefined} id={`step-${step.id}`}>
-      <button
-        type="button"
-        className="tick"
-        disabled={has || step.quests.length === 0}
-        aria-label={
-          has
-            ? `${step.title}: done`
-            : `${step.title}: mark ${left === 1 ? "the quest" : `${left} quests`} done`
-        }
-        title={has ? "Done" : "Mark the quests of this step done"}
-        onClick={() => check(missingQuests(step, done))}
-      >
-        <Mark kind={has ? "done" : step.quests.length > left ? "doing" : "todo"} />
-      </button>
+      {added ? (
+        <button
+          type="button"
+          className="tick"
+          aria-label={`${step.title}: mark done`}
+          title="Mark this step done"
+          onClick={() => onTailor?.(added.ref, "finish")}
+        >
+          <Mark kind="todo" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="tick"
+          disabled={has || step.quests.length === 0}
+          aria-label={
+            has
+              ? `${step.title}: done`
+              : `${step.title}: mark ${left === 1 ? "the quest" : `${left} quests`} done`
+          }
+          title={has ? "Done" : "Mark the quests of this step done"}
+          onClick={() => check(missingQuests(step, done))}
+        >
+          <Mark kind={has ? "done" : step.quests.length > left ? "doing" : "todo"} />
+        </button>
+      )}
       <button
         type="button"
         className="wt-open"
@@ -109,10 +165,14 @@ function StepRow({
           <b>{step.title}</b>
           <small>
             {[
+              added ? "Added by the AI" : "",
+              t?.moved ? "Moved by the AI" : "",
               step.optional ? "Optional" : "",
+              t?.ready ? "You have what to bring" : "",
+              t?.blocked ? "Waits on a quest off your route" : "",
               builds?.length ? `${builds.length} build${builds.length > 1 ? "s" : ""}` : "",
-              `${step.quests.length - left} / ${step.quests.length} quests`,
-              minutes(step.minutes),
+              added ? "" : `${step.quests.length - left} / ${step.quests.length} quests`,
+              added ? "" : minutes(step.minutes),
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -124,6 +184,26 @@ function StepRow({
       </button>
       {open && (
         <div className="wt-body" id={panel}>
+          {added && (
+            <p className="hint wt-ai">
+              Added for you by the AI: {added.reason}{" "}
+              <UndoButton
+                refTo={added.ref}
+                onTailor={onTailor}
+                label={`Undo: remove ${step.title}`}
+              />
+            </p>
+          )}
+          {t?.moved && (
+            <p className="hint wt-ai">
+              Moved here by the AI: {t.moved.reason}{" "}
+              <UndoButton
+                refTo={t.moved.ref}
+                onTailor={onTailor}
+                label={`Undo the move of ${step.title}`}
+              />
+            </p>
+          )}
           {step.do.length > 0 && (
             <>
               <h4>Do</h4>
@@ -134,7 +214,7 @@ function StepRow({
               </ul>
             </>
           )}
-          {step.why.length > 0 && (
+          {step.why.length > 0 && !added && (
             <>
               <h4>Why</h4>
               <ul>
@@ -148,16 +228,43 @@ function StepRow({
             <>
               <h4>Bring</h4>
               <ul>
-                {step.bring.map((b) => (
-                  <li key={b.item}>
-                    {b.count > 1 ? `${b.count} × ` : ""}
-                    {b.name}
-                  </li>
-                ))}
+                {step.bring.map((b, i) => {
+                  const have = t?.have[i];
+                  const words = holding(b.count, have);
+                  const enough = have !== null && have !== undefined && have >= b.count;
+                  return (
+                    <li key={b.item} className={enough ? "done" : undefined}>
+                      {enough ? "✓ " : ""}
+                      {b.count > 1 ? `${b.count} × ` : ""}
+                      {b.name}
+                      {words && <small className="wt-source"> {words}</small>}
+                    </li>
+                  );
+                })}
               </ul>
             </>
           )}
           <Details details={step.details} />
+          {t && t.notes.length > 0 && (
+            <ul className="wt-details">
+              {t.notes.map((n) => (
+                <li key={`${n.ref.proposal}:${n.ref.index}`} className={`wt-detail ${n.kind}`}>
+                  <span className="wt-kind" aria-hidden="true">
+                    {DETAIL_ICON[n.kind]}
+                  </span>
+                  <span>
+                    <b>{DETAIL_LABEL[n.kind]}</b> {n.text}
+                    <small className="wt-source">AI note, for you</small>{" "}
+                    <UndoButton
+                      refTo={n.ref}
+                      onTailor={onTailor}
+                      label={`Undo the note: ${n.text}`}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {builds && builds.length > 0 && (
             <>
               <h4>Builds for this step</h4>
@@ -171,7 +278,7 @@ function StepRow({
               </ul>
             </>
           )}
-          <h4>Quests</h4>
+          {step.quests.length > 0 && <h4>Quests</h4>}
           <ul className="wt-quests">
             {step.quests.map((q) => (
               <li key={q} className={done.has(q) ? "done" : undefined}>
@@ -194,6 +301,7 @@ export function WalkthroughView({
   socketToken,
   builds = {},
   initialStep,
+  tailored,
 }: {
   walkthrough: Walkthrough;
   initialDone: string[];
@@ -202,10 +310,16 @@ export function WalkthroughView({
   builds?: Record<string, StepBuild[]>;
   /** A step to open and show first, from ?step= (a build's "pays off at" link). */
   initialStep?: string;
+  /** For you (5.10): `walkthrough` then holds the tailored segments; this is the rest of it. */
+  tailored?: TailoredExtras;
 }) {
+  const router = useRouter();
   const startChapter = initialStep
     ? walkthrough.chapters.find((c) => c.steps.some((s) => s.id === initialStep))?.id
-    : undefined;
+    : // For you opens its first run of steps: what to do now.
+      tailored
+      ? walkthrough.chapters[0]?.id
+      : undefined;
   const [done, setDone] = useState(() => new Set(initialDone));
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
@@ -270,6 +384,24 @@ export function WalkthroughView({
     }
   };
 
+  /** Undoes one of the AI's changes, or marks a step it added done, then reads the page again. */
+  const onTailor: OnTailor = (ref, action) => {
+    setError(null);
+    void (async () => {
+      try {
+        const res = await fetch("/api/atmons/tailor", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ proposal: ref.proposal, index: ref.index, action }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        router.refresh();
+      } catch {
+        setError("That change was not saved. Check your connection and try again.");
+      }
+    })();
+  };
+
   const flip = (set: Set<string>, id: string) => {
     const next = new Set(set);
     if (!next.delete(id)) next.add(id);
@@ -282,27 +414,8 @@ export function WalkthroughView({
   const titles = new Map(walkthrough.chapters.map((c) => [c.id, c.title]));
   const setFilter = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
 
-  return (
+  const finder = (
     <>
-      <dl className="stats">
-        <div className="stat">
-          <dt>Steps done</dt>
-          <dd>
-            {total.done} / {total.total}
-          </dd>
-          <Meter n={total.done} of={total.total} />
-        </div>
-        <div className="stat">
-          <dt>Chapters done</dt>
-          <dd>
-            {total.chaptersDone} / {walkthrough.chapters.length}
-          </dd>
-        </div>
-        <div className="stat">
-          <dt>Pack</dt>
-          <dd className="mono">{walkthrough.packVersion ?? "?"}</dd>
-        </div>
-      </dl>
       <div className="finder" role="search">
         <input
           type="search"
@@ -333,10 +446,17 @@ export function WalkthroughView({
           {error}
         </p>
       )}
+    </>
+  );
+
+  const list = (
+    <>
       <p className="hint" aria-live="polite">
         {searching
           ? `${shown.reduce((n, v) => n + v.steps.length, 0)} steps in ${shown.length} chapters match.`
-          : `${walkthrough.counts.steps} steps in ${walkthrough.chapters.length} chapters, in the order to play them.`}
+          : tailored
+            ? `${tailored.counts.steps} steps, in the order of your route.`
+            : `${walkthrough.counts.steps} steps in ${walkthrough.chapters.length} chapters, in the order to play them.`}
       </p>
       {shown.length === 0 && (
         <p className="summary">Nothing matches. Clear the search or the filters.</p>
@@ -356,9 +476,106 @@ export function WalkthroughView({
             check={check}
             titles={titles}
             builds={builds}
+            onTailor={tailored ? onTailor : undefined}
           />
         ))}
       </ul>
+    </>
+  );
+
+  if (tailored) {
+    // Steps still to do, live: checking one off here takes it off the count.
+    const all = walkthrough.chapters.flatMap((c) => c.steps);
+    const togo = all.filter((s) => !s.optional && !stepDone(s, done));
+    const left = togo.reduce((n, s) => n + s.minutes, 0);
+    return (
+      <>
+        <dl className="stats">
+          <div className="stat">
+            <dt>Steps to go</dt>
+            <dd>{togo.length}</dd>
+          </div>
+          <div className="stat">
+            <dt>About</dt>
+            <dd>{minutes(left)}</dd>
+          </div>
+          <div className="stat">
+            <dt>AI changes</dt>
+            <dd>{tailored.counts.ai}</dd>
+          </div>
+          <div className="stat">
+            <dt>Pack</dt>
+            <dd className="mono">{walkthrough.packVersion ?? "?"}</dd>
+          </div>
+        </dl>
+        <p className="hint">
+          Your route to {tailored.goal}, in the order to play it: {tailored.counts.done} steps done
+          {tailored.counts.outside > 0
+            ? `, ${tailored.counts.outside} outside your goal or set aside (in Default)`
+            : ""}
+          .{" "}
+          {tailored.player
+            ? tailored.player.inventory
+              ? `What to bring is checked against what ${tailored.player.name} holds (inventory and ender chest, as Questline Link last reported).`
+              : `${tailored.player.name} does not share their inventory, so what to bring is not checked.`
+            : "Link your Minecraft player (Settings) to check what to bring against your inventory."}
+        </p>
+        {finder}
+        {list}
+        {tailored.skipped.length > 0 && (
+          <section className="wt-skipped" aria-label="Skipped for you">
+            <h3>Skipped for you ({tailored.skipped.length})</h3>
+            <p className="hint">
+              The AI took these out of your route here only: their quests stay on your route, in /ql
+              next and in the quest book.
+            </p>
+            <ul className="lines">
+              {tailored.skipped.map(({ step, ref, reason }) => (
+                <li key={step.id}>
+                  <span className="line-main">
+                    <b>{step.title}</b>
+                    <small>{reason}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    aria-label={`Show ${step.title} again`}
+                    onClick={() => onTailor(ref, "undo")}
+                  >
+                    Show again
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <dl className="stats">
+        <div className="stat">
+          <dt>Steps done</dt>
+          <dd>
+            {total.done} / {total.total}
+          </dd>
+          <Meter n={total.done} of={total.total} />
+        </div>
+        <div className="stat">
+          <dt>Chapters done</dt>
+          <dd>
+            {total.chaptersDone} / {walkthrough.chapters.length}
+          </dd>
+        </div>
+        <div className="stat">
+          <dt>Pack</dt>
+          <dd className="mono">{walkthrough.packVersion ?? "?"}</dd>
+        </div>
+      </dl>
+      {finder}
+      {list}
     </>
   );
 }
@@ -374,7 +591,9 @@ function ChapterRow({
   check,
   titles,
   builds,
+  onTailor,
 }: {
+  onTailor?: OnTailor;
   builds: Record<string, StepBuild[]>;
   titles: Map<string, string>;
   chapter: WalkthroughChapter;
@@ -437,12 +656,14 @@ function ChapterRow({
                 <StepRow
                   key={s.id}
                   step={s}
-                  chapterId={chapter.id}
+                  // A run of For you knows its chapter in the book.
+                  chapterId={"chapterId" in chapter ? String(chapter.chapterId) : chapter.id}
                   done={done}
                   open={openSteps.has(s.id)}
                   toggle={() => toggleStep(s.id)}
                   check={check}
                   builds={builds[s.id]}
+                  onTailor={onTailor}
                 />
               ))}
             </ul>

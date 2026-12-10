@@ -15,4 +15,5 @@ export * from "./texts";
 export * from "./walkthrough";
 export * from "./builds";
 export * from "./recipes";
+export * from "./tailor";
 export type { Ingredient, ItemRecipe, PackItem, ItemIndex } from "./items";

@@ -2813,6 +2813,30 @@ a.budget-chip {
   color: var(--ink);
 }
 
+/* ---------- the tailored walkthrough (5.10): For you ---------- */
+.wt-ai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.wt-body li.done {
+  color: var(--green);
+}
+.btn.small {
+  padding: 2px 10px;
+  font-size: 12px;
+}
+.wt-skipped {
+  margin: 28px 0 0;
+}
+.wt-skipped > .lines > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 /* ---------- in game (5.9): a linked player's situation ---------- */
 .situation {
   margin: 0 0 20px;
