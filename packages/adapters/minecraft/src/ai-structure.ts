@@ -22,8 +22,9 @@ import { textProblem } from "./walkthrough";
 
 /** Smaller than the format's: an AI model is a guide to the layout, never a whole base. */
 export const AI_STRUCTURE_LIMITS = {
-  side: 32,
-  blocks: 4096,
+  // The owner's choice (2026-12-10): the same limits as any structure, 64 a side and 32,768 blocks.
+  side: 64,
+  blocks: 32_768,
   shapes: 200,
   palette: 48,
   about: 300,
@@ -274,8 +275,11 @@ export function aiStructureInput(
 /** `Proposal.ops.kind` of the AI's model for one build, waiting for the owner on the build's page. */
 export const STRUCTURE_PROPOSAL = "structure";
 
-/** What the model replaces: no model at all, or the build's machines in a row. */
-export type StructureGap = "none" | "row";
+/**
+ * What the model replaces: no model at all, the build's machines in a row, or another model Questline
+ * drew. Every build but a real one and the owner's own (owner's choice, 2026-12-10).
+ */
+export type StructureGap = "none" | "row" | "drawn";
 
 export type StructureOps = {
   kind: typeof STRUCTURE_PROPOSAL;

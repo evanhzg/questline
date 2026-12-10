@@ -9,6 +9,14 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.15.1
+
+The AI's 3D models (5.12) follow the owner's answers to the choice card (2026-12-10), in place of the defaults 5.12.0 assumed:
+
+- **Which builds:** every build but a real one (from an open-source project) and the owner's own upload or capture, so the models Questline drew are asked too, after the builds with no model and those with their machines in a row. A proposal says which it replaces ("in place of the model Questline drew").
+- **Limits:** the same as any structure, 64 blocks a side and 32,768 blocks (it was 32 and 4,096).
+- **Confirmed as built:** shapes (boxes, shells, lines, blocks) over the pack's blocks, and Sonnet at medium.
+
 ## 5.15.0
 
 Task 5.15: Ghost structures in game (numbered 5.13 until 5.13.1). Questline Link 5.15.0.
