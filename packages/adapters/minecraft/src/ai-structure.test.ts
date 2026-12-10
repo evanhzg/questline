@@ -120,17 +120,17 @@ describe("the AI's 3D models (5.12)", () => {
   });
 
   it("holds the size limits", () => {
-    expect(checkAiStructure(answer([{ shape: "block", from: [32, 0, 0], use: 1 }]), ctx)).toEqual({
-      error: "shape 0: corners must be whole numbers from 0 to 31",
+    expect(checkAiStructure(answer([{ shape: "block", from: [64, 0, 0], use: 1 }]), ctx)).toEqual({
+      error: "shape 0: corners must be whole numbers from 0 to 63",
     });
     const big = checkAiStructure(
       answer([
-        { shape: "box", from: [0, 0, 0], to: [31, 4, 31], use: 0 },
-        { shape: "block", from: [0, 5, 0], use: 1 },
+        { shape: "box", from: [0, 0, 0], to: [63, 7, 63], use: 0 },
+        { shape: "block", from: [0, 8, 0], use: 1 },
       ]),
       ctx,
     );
-    expect(big).toEqual({ error: "5121 blocks, more than 4,096" });
+    expect(big).toEqual({ error: "32769 blocks, more than 32,768" });
     expect(
       checkAiStructure(answer([{ shape: "line", from: [0, 0, 0], to: [2, 2, 0], use: 1 }]), ctx),
     ).toEqual({ error: "shape 0: a line runs along one axis" });
@@ -196,7 +196,7 @@ describe("the AI's 3D models (5.12)", () => {
     });
     expect(input.build.materials[0]).toMatchObject({ block: false });
     expect(input.lastTry).toBe("palette 0: not a block id");
-    expect(input.limits.side).toBe(32);
+    expect(input.limits.side).toBe(64);
   });
 
   it("reads a structure proposal's ops", () => {

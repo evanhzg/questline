@@ -244,12 +244,16 @@ export async function nextStructureBuild(db: Db, packDb: Db, accountId: string, 
   const gap = (key: string): StructureGap | null => {
     const s = sources.get(key);
     if (!s) return "none";
-    return s === "generated" && !questlineDraws(key) ? "row" : null;
+    // Every build but a real one ("library") and the owner's own or accepted (owner's choice, 2026-12-10).
+    if (s !== "generated") return null;
+    return questlineDraws(key) ? "drawn" : "row";
   };
   const open = builds.filter(
     (b) => gap(b.key) && !asked.has(b.key) && (tries.get(b.key) ?? 0) < AI_STRUCTURE_LIMITS.tries,
   );
-  const build = open.find((b) => gap(b.key) === "none") ?? open[0];
+  // No model first, then machines in a row, then Questline's own drawings; walkthrough order in each.
+  const build =
+    open.find((b) => gap(b.key) === "none") ?? open.find((b) => gap(b.key) === "row") ?? open[0];
   if (!build) return null;
   const looks = await blockLooks(
     packDb,

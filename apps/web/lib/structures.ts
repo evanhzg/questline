@@ -177,7 +177,7 @@ export type WaitingStructure = {
   id: string;
   key: string;
   title: string;
-  replaces: "none" | "row";
+  replaces: "none" | "row" | "drawn";
   about: string;
   blocks: number;
   size: [number, number, number];

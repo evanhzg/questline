@@ -46,7 +46,9 @@ export default async function BuildsPage() {
                 <small>
                   {m.replaces === "row"
                     ? "in place of its machines in a row"
-                    : "it has no model yet"}
+                    : m.replaces === "drawn"
+                      ? "in place of the model Questline drew"
+                      : "it has no model yet"}
                   , {m.blocks.toLocaleString("en-US")} blocks
                 </small>
               </li>

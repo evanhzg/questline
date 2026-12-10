@@ -37,7 +37,7 @@ Either way the structure waits on the owner's account (`StructureUpload`) until 
   - `generated`: drawn by Questline in code (`library/models.ts`, `library/classics.ts`), or the build's machines in a row with their cables.
   - An upload or a capture always wins over these, and running the import again never replaces one.
 
-- **The AI's** (5.12, `ai`): for a build with no model, or only its machines in a row, the runner's `structure` job draws one as shapes over a short palette (`ai-structure.ts` in `@questline/minecraft`):
+- **The AI's** (5.12, `ai`): for every build but a real one and the owner's own (no model, its machines in a row, or another model Questline drew; owner's choice, 5.15.1), the runner's `structure` job draws one as shapes over a short palette (`ai-structure.ts` in `@questline/minecraft`):
 
   ```json
   {
@@ -53,7 +53,7 @@ Either way the structure waits on the owner's account (`StructureUpload`) until 
   }
   ```
 
-  `block` places one block at `from`; `line` is a row along one axis; `box` fills; `shell` is the six faces; `edges` the twelve edges. Shapes apply in order; air carves. Questline turns them into this format and keeps the drawing only when every block is one the pack's files have and none is a creative or admin block, each property takes a value the block's blockstate file uses, every machine of the build is placed, and it fits 32 blocks a side and 4,096 blocks (at most 200 shapes, 48 palette entries). It then waits on the owner's account as a proposal, answered on the build's page; accepted, it is published with the source `ai`. An upload or a capture wins over it, and the library's import never replaces it.
+  `block` places one block at `from`; `line` is a row along one axis; `box` fills; `shell` is the six faces; `edges` the twelve edges. Shapes apply in order; air carves. Questline turns them into this format and keeps the drawing only when every block is one the pack's files have and none is a creative or admin block, each property takes a value the block's blockstate file uses, every machine of the build is placed, and it fits 64 blocks a side and 32,768 blocks (at most 200 shapes, 48 palette entries). It then waits on the owner's account as a proposal, answered on the build's page; accepted, it is published with the source `ai`. An upload or a capture wins over it, and the library's import never replaces it.
 
 ## How blocks look
 

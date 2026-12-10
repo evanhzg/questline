@@ -53,6 +53,9 @@ describe.skipIf(!process.env.DATABASE_URL)("the AI's 3D models in the runner", (
     for (const [key, title] of [
       ["test-smelter", "A smelter"],
       ["test-row", "Machines in a row"],
+      // A key Questline draws a model of, and a real build: the first is asked last, the second never.
+      ["mekanism-fission-reactor-failsafe", "A drawn reactor"],
+      ["test-real", "A real build"],
     ] as const)
       await admin.packBuild.create({
         data: {
@@ -92,6 +95,22 @@ describe.skipIf(!process.env.DATABASE_URL)("the AI's 3D models in the runner", (
       },
       "generated",
     );
+    for (const [key, source] of [
+      ["mekanism-fission-reactor-failsafe", "generated"],
+      ["test-real", "library"],
+    ] as const)
+      await publishStructure(
+        admin,
+        packId,
+        key,
+        {
+          format: 1,
+          size: [1, 1, 1],
+          palette: [{ block: "minecraft:stone" }],
+          blocks: [[0, 0, 0, 0]],
+        },
+        source,
+      );
   });
 
   afterAll(async () => {
@@ -174,8 +193,17 @@ describe.skipIf(!process.env.DATABASE_URL)("the AI's 3D models in the runner", (
       replaces: "row",
     });
     await finish(next!, { structure: null });
-    expect(await tick(true, (m) => log.push(m))).toBeNull();
-    expect(log.at(-1)).toBe("structure for test-row: the AI does not know how it looks");
+    const drawn = await tick(true, (m) => log.push(m));
+    expect(log).toContain("structure for test-row: the AI does not know how it looks");
     expect((await loadStructure(admin, packId, "test-row"))?.source).toBe("generated");
+
+    // Then a model Questline drew; never the real build.
+    expect((await admin.aiRun.findUniqueOrThrow({ where: { id: drawn! } })).input).toMatchObject({
+      key: "mekanism-fission-reactor-failsafe",
+      replaces: "drawn",
+    });
+    await finish(drawn!, { structure: null });
+    expect(await tick(true, (m) => log.push(m))).toBeNull();
+    expect((await loadStructure(admin, packId, "test-real"))?.source).toBe("library");
   });
 });
