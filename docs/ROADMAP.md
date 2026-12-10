@@ -82,13 +82,13 @@ Week 9. Make the site yours, and manage the AI from it. 5 of 5 steps done.
 
 ## P5 Minecraft
 
-Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrough, and one tailored to you with 3D builds. 4 of 14 steps done.
+Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrough, and one tailored to you with 3D builds. 5 of 14 steps done.
 
 - [x] **5.1** Quest-book import (v5.1.0) (The pack's FTB Quests book read from its files into atmons-quests@<version>; /atmons lists the chapters and their quests, tap to mark done. A new pack version carries progress over by quest id)
 - [x] **5.2** Save watcher (v5.2.0) (A watcher reads FTB Quests team progress from the world files and posts completed quests; the server marks them done; not installed on the VPS yet)
 - [x] **5.3** Questline Link mod (v5.3.0) (NeoForge 1.21.1 mod, server side first: FTB Quests completions and advancements sent with the server token, /ql link, next, done, skip, ask and where in chat in English or French, a small HUD on a toggle key for clients with the mod. Players link on /settings. Builds and its unit tests pass; not yet run in game. Later: Cobblemon events, recipe export, map waypoints, the Walkthrough screen)
 - [x] **5.4** ATMons pathfinder (v5.4.0) (Where to go next in the quest book: the quests that open the most for the time come first, toward the whole book or one chapter, timed by your own pace. On /atmons, and /ql next in game gives its first step. Recipes, tips and the AI's refinement come with 5.9 and 5.10)
-- [ ] **5.5** Quest translations: French (French only, English stays the default: the quest book's names, descriptions and tasks, shown on the website and in game in the player's language, from the pack's lang files where they exist)
+- [x] **5.5** Quest translations: French (v5.5.0) (French only, English stays the default: the quest book's names, descriptions and tasks, shown on the website and in game in the player's language, from the pack's lang files where they exist)
 - [ ] **5.6** Default walkthrough: the whole pack, start to end (A written route through every chapter, in order: what to do, why, what to bring, and the small details (tips, warnings, checkpoints), built from the quest book, the recipes and the wiki; the same for every player)
 - [ ] **5.7** Interactive walkthrough page (Chapters, steps and details you can open, check off and search; each step links to its quests; progress follows your quest state and works on a phone)
 - [ ] **5.8** Builds and automation library (The constructions the pack needs and the machines worth building (farms, auto-crafting, storage, processing), each with its materials, its build steps and the step of the walkthrough where it pays off)

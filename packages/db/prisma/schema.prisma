@@ -212,8 +212,28 @@ model KnowledgePack {
   createdAt  DateTime @default(now())
 
   nodes Node[]
+  texts PackText[]
 
   @@unique([gameKey, version])
+}
+
+/// The quest book's text per language (5.5): English is the source, the rest comes from the pack's own
+/// language files or from the AI. Shared game data like Node: no account.
+model PackText {
+  id        String        @id @default(cuid())
+  packId    String
+  pack      KnowledgePack @relation(fields: [packId], references: [id])
+  lang      String
+  /// The pack's own language key, for example "quest.<ID>.title". A description's lines are joined by a newline.
+  key       String
+  text      String
+  /// "pack" (the pack's language file), "ai", or "failed" (the AI's text broke the rules; `tries` counts).
+  source    String
+  tries     Int           @default(0)
+  updatedAt DateTime      @default(now()) @updatedAt
+
+  @@unique([packId, lang, key])
+  @@index([packId, lang])
 }
 
 model Node {

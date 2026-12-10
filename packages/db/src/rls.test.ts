@@ -5,7 +5,7 @@ import { asAccount, createDb, findDevice, scoped, type Db } from "./index";
 const ready = !!(process.env.DATABASE_URL && process.env.APP_DATABASE_URL);
 
 /** Shared game data, readable by everyone. Every other table must have row-level security. */
-const SHARED = ["Edge", "Game", "KnowledgePack", "Node", "_prisma_migrations"];
+const SHARED = ["Edge", "Game", "KnowledgePack", "Node", "PackText", "_prisma_migrations"];
 
 describe.skipIf(!ready)("row-level security", () => {
   let app: Db;

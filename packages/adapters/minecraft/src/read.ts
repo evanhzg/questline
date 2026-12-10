@@ -38,18 +38,25 @@ export function readQuestBookFiles(dir: string): QuestBookFiles {
     text: readFileSync(path, "utf8"),
   }));
   const groupsPath = join(root, "chapter_groups.snbt");
-  const langFile = join(root, "lang", "en_us.snbt");
-  const langDir = join(root, "lang", "en_us");
-  const lang = existsSync(langFile)
-    ? [readFileSync(langFile, "utf8")]
-    : existsSync(langDir)
-      ? snbtFiles(langDir).map((p) => readFileSync(p, "utf8"))
-      : [];
   return {
     chapters,
     ...(existsSync(groupsPath) ? { chapterGroups: readFileSync(groupsPath, "utf8") } : {}),
-    lang,
+    lang: readLangFiles(root, "en_us"),
   };
+}
+
+/**
+ * One language's files of the pack: lang/<code>.snbt, or the files of lang/<code>/ when the pack splits
+ * them. Empty when the pack has none.
+ */
+export function readLangFiles(root: string, code: string): string[] {
+  const file = join(root, "lang", `${code}.snbt`);
+  const dir = join(root, "lang", code);
+  return existsSync(file)
+    ? [readFileSync(file, "utf8")]
+    : existsSync(dir)
+      ? snbtFiles(dir).map((p) => readFileSync(p, "utf8"))
+      : [];
 }
 
 /**

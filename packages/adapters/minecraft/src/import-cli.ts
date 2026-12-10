@@ -7,7 +7,8 @@ import { describeReport, parseQuestBook } from "./book";
 import { PACK_NAME } from "./graph";
 import { checkVersion, importQuestBook } from "./load";
 import { resolve } from "node:path";
-import { packVersionNear, questsDir, readQuestBookFiles } from "./read";
+import { packVersionNear, questsDir, readLangFiles, readQuestBookFiles } from "./read";
+import { importTexts, readTexts } from "./texts";
 
 function arg(name: string): string | undefined {
   const args = process.argv.slice(2);
@@ -47,6 +48,14 @@ try {
   console.log(
     `${r.created ? "Loaded" : "Updated"}: ${r.nodes} quests, ${r.edges} edges, ${r.written} written.` +
       (r.stale ? ` ${r.stale} older quests kept for existing progress.` : ""),
+  );
+  // The quest text in English, and the pack's own French where it has some (5.5).
+  const texts = await importTexts(db, r.packId, readTexts(readLangFiles(root, "en_us")), {
+    fr: readTexts(readLangFiles(root, "fr_fr")),
+  });
+  console.log(
+    `Texts: ${texts.entries} in English, ${texts.fromPack.fr ?? 0} in French from the pack, ` +
+      `${texts.carried} translations carried over.`,
   );
   if (r.diff) {
     console.log(

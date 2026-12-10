@@ -2,6 +2,8 @@
 // the pack loaded last and the account's own progress. The goal the player picked is kept on the
 // account, so the website and `/ql next` in game follow the same route.
 import { z } from "zod";
+import { readPrefs } from "@questline/planner/prefs";
+import { line, packTexts } from "./atmons-text";
 import { asAccount, type Db } from "@questline/db";
 import {
   buildRoute,
@@ -43,7 +45,10 @@ export function chapterOrder(content: Pick<PackContent, "groups" | "chapters">):
 
 type Loaded = {
   quests: RouteQuest[];
-  byId: Map<string, { title: string; tasks: string[]; chapter: ChapterContent }>;
+  byId: Map<
+    string,
+    { title: string; tasks: { id: string; title: string }[]; chapter: ChapterContent }
+  >;
 };
 
 // A pack's quests do not change once loaded (a new version is a new pack), so each is read once.
@@ -84,7 +89,11 @@ async function read(db: Db, pack: Pack): Promise<Loaded> {
         optional: optional.has(id) || c.optional,
         tasks: tasks.map((t) => ({ type: t.type, ...(t.count ? { count: t.count } : {}) })),
       });
-      byId.set(id, { title: n.title, tasks: c.tasks.slice(0, 5).map((t) => t.title), chapter });
+      byId.set(id, {
+        title: n.title,
+        tasks: c.tasks.slice(0, 5).map((t) => ({ id: t.id, title: t.title })),
+        chapter,
+      });
     }
   }
   return { quests, byId };
@@ -115,11 +124,14 @@ export async function questRoute(
   db: Db,
   accountId: string,
   pack: Pack,
-  opts: { goal?: string; limit?: number } = {},
+  opts: { goal?: string; limit?: number; lang?: string } = {},
 ): Promise<RouteView> {
   const [account, rows, all] = await Promise.all([
     asAccount(db, accountId, (tx) =>
-      tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { atmonsGoal: true } }),
+      tx.account.findUniqueOrThrow({
+        where: { id: accountId },
+        select: { atmonsGoal: true, prefs: true },
+      }),
     ),
     asAccount(db, accountId, (tx) =>
       tx.progress.findMany({
@@ -134,6 +146,7 @@ export async function questRoute(
     loadQuests(db, pack),
   ]);
   const goal = checkGoal(pack, all, opts.goal ?? account.atmonsGoal) ?? { kind: "all" as const };
+  const t = await packTexts(db, pack.id, opts.lang ?? readPrefs(account.prefs).language);
   const done = new Set<string>();
   const skipped = new Set<string>();
   const finished: { id: string; chapter: string; at: number }[] = [];
@@ -156,9 +169,12 @@ export async function questRoute(
       const info = all.byId.get(s.quest)!;
       return {
         quest: s.quest,
-        title: info.title,
-        chapter: { id: info.chapter.id, title: info.chapter.title },
-        tasks: info.tasks,
+        title: line(t, `quest.${s.quest}.title`, info.title),
+        chapter: {
+          id: info.chapter.id,
+          title: line(t, `chapter.${info.chapter.id}.title`, info.chapter.title),
+        },
+        tasks: info.tasks.map((x) => line(t, `task.${x.id}.title`, x.title)),
         minutes: s.minutes,
         after: s.after,
         unlocks: s.unlocks,

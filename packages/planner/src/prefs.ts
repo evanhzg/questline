@@ -25,6 +25,13 @@ export const GAMES = [
 ] as const;
 export type GameKey = (typeof GAMES)[number]["key"];
 
+/** The site's language for the text that has a translation (5.5): the quest book. English is the default. */
+export const LANGUAGES = [
+  { key: "en", label: "English" },
+  { key: "fr", label: "Français" },
+] as const;
+export type Language = (typeof LANGUAGES)[number]["key"];
+
 export const CLOCKS = ["24h", "12h"] as const;
 export const DATE_ORDERS = ["dmy", "mdy", "ymd"] as const;
 
@@ -35,6 +42,7 @@ export interface Prefs {
   hiddenGames: GameKey[];
   clock: (typeof CLOCKS)[number];
   dateOrder: (typeof DATE_ORDERS)[number];
+  language: Language;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -43,6 +51,7 @@ export const DEFAULT_PREFS: Prefs = {
   hiddenGames: [],
   clock: "24h",
   dateOrder: "dmy",
+  language: "en",
 };
 
 export class PrefsError extends Error {}
@@ -56,6 +65,7 @@ export function checkPrefs(p: Prefs): Prefs {
     throw new PrefsError("Unknown game.");
   if (!CLOCKS.includes(p.clock)) throw new PrefsError("The clock is 24-hour or 12-hour.");
   if (!DATE_ORDERS.includes(p.dateOrder)) throw new PrefsError("Unknown date order.");
+  if (!LANGUAGES.some((l) => l.key === p.language)) throw new PrefsError("Unknown language.");
   const hidden = [...new Set(p.hiddenGames)];
   // A start page on a hidden game would open a page the menu hides.
   const game = GAMES.find((g) => g.href === p.startPage);

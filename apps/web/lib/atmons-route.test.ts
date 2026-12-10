@@ -1,8 +1,15 @@
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@questline/db";
-import { importQuestBook, parseQuestBook } from "@questline/minecraft";
-import { readQuestBookFiles } from "@questline/minecraft/read";
+import {
+  importQuestBook,
+  importTexts,
+  parseQuestBook,
+  readTexts,
+  saveTranslations,
+  untranslated,
+} from "@questline/minecraft";
+import { readLangFiles, readQuestBookFiles } from "@questline/minecraft/read";
 import { setAtmons, tally } from "./atmons";
 import { currentGamePack, goalInput, questRoute, setGoal, type Pack } from "./atmons-route";
 import { nextStep } from "./mcquest";
@@ -89,4 +96,40 @@ describe.skipIf(!process.env.DATABASE_URL)("the route against Postgres", () => {
     const next = await nextStep(db, a, game.key);
     expect(next!.step?.quest).toBe(route.steps[0]?.quest);
   });
+});
+
+describe.skipIf(!process.env.DATABASE_URL)("translations against Postgres", () => {
+  it("imports English, takes the AI's text only when it passes", async () => {
+    const admin = createDb(process.env.DATABASE_URL);
+    const db = createDb();
+    const game = { key: `atmons-text-${Date.now()}`, name: "Texts test" };
+    const r = await importQuestBook(
+      admin,
+      parseQuestBook(readQuestBookFiles(fixture)),
+      "1.0.0",
+      game,
+    );
+    const en = readTexts(readLangFiles(fixture, "en_us"));
+    expect(en.size).toBeGreaterThan(1);
+    const [first, second] = [...en];
+    const done = await importTexts(admin, r.packId, en, { fr: new Map([[first![0], "Bonjour"]]) });
+    expect(done.fromPack.fr).toBe(1);
+    expect((await untranslated(admin, r.packId, "fr", 1000)).length).toBe(en.size - 1);
+    const asked = [{ key: second![0], text: second![1] }];
+    expect(
+      await saveTranslations(admin, r.packId, "fr", asked, [{ key: second![0], text: "" }]),
+    ).toEqual({
+      kept: 0,
+      failed: 1,
+    });
+    const ok = await saveTranslations(admin, r.packId, "fr", asked, [
+      { key: second![0], text: second![1] },
+    ]);
+    expect(ok.kept).toBe(1);
+    expect((await untranslated(admin, r.packId, "fr", 1000)).length).toBe(en.size - 2);
+    // Shared game data: the app role can read it.
+    expect(await db.packText.count({ where: { packId: r.packId, lang: "fr" } })).toBe(2);
+    await admin.$disconnect();
+    await db.$disconnect();
+  }, 60_000);
 });

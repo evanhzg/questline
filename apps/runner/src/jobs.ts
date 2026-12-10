@@ -50,6 +50,16 @@ export const JOBS: Record<string, JobSpec> = {
     maxBudgetUsd: 0.25,
     timeoutMs: 3 * 60_000,
   },
+  // 5.5: the quest book translated, a batch at a time, queued by the runner itself (translate.ts). No tools.
+  translate: {
+    job: "translate",
+    mcpTools: [],
+    builtinTools: [],
+    structured: true,
+    maxTurns: 3,
+    maxBudgetUsd: 0.5,
+    timeoutMs: 5 * 60_000,
+  },
 };
 
 export async function loadJob(spec: JobSpec, input: unknown) {

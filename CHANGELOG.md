@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.5.0
+
+Quest translations, task 5.5: the quest book in French. English stays the default.
+
+- **Where the French comes from** (owner's choice): the pack's own French where it has some, and the AI for everything else, every description included. On the real All the Mons book that is 273 of 9,095 texts from the pack; about 8,800 are left for the AI.
+- **Storage**: a `PackText` table (migration `0019_pack_text`; the deploy applies it), one row per pack, language and the pack's own language key. It is shared game data like the pack's quests, so the app role can read it and not write it. `quests:import` now loads the English texts and the pack's French, and carries the AI's work over to a new pack version where the English did not change.
+- **The AI job**: `translate`, queued by the runner itself while `RUNNER_TRANSLATE=fr` is set. It sends about 30 texts per run, no tools, Gemini first like the other jobs, and waits when the budget is lean. What comes back is kept only if the colour codes, `{...}` references, `%s` and `\n` are the same and the line count matches; otherwise the text stays in English after three tries. A failed run pauses the next one for 30 minutes.
+- **Website and game**: a Language setting (English or Français) on `/settings`, kept on the account. `/atmons`, Your route and the answers of `/ql next`, `done` and `skip` show chapter, quest, subtitle, description and task names in that language, English where a text has no translation yet.
+- Not in this task: the mod sending the player's game language (the account's setting decides for now), and the Questline pages themselves, which stay in English.
+- To start it on the VPS: set `RUNNER_TRANSLATE=fr` in the runner's environment, run `quests:import` once to load the texts, restart the runner. Progress shows in the runs list.
+
 ## 5.4.0
 
 The pathfinder, task 5.4: where to go next in the quest book.
