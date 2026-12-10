@@ -3,7 +3,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readBlockLooks } from "./block-files";
-import { blockVariants, modelLook, variantFor, type BlockLook } from "./blocks";
+import {
+  blockParts,
+  blockVariants,
+  connectOf,
+  modelLook,
+  partsFor,
+  variantFor,
+  whenHolds,
+  type BlockLook,
+} from "./blocks";
 
 describe("modelLook", () => {
   it("knows the common vanilla parents without their files", () => {
@@ -49,6 +58,58 @@ describe("modelLook", () => {
     expect(look.faces.down).toEqual({ tex: "minecraft:block/oak_log", tint: true });
     // Sides no element textures take the particle.
     expect(look.faces.north).toEqual({ tex: "mod:block/top" });
+    // And each element as it is, for the viewer to draw the real shape.
+    expect(look.elements).toEqual([
+      {
+        from: [0, 12, 0],
+        to: [16, 14, 16],
+        faces: { up: { tex: "mod:block/top" }, down: { tex: "mod:block/top" } },
+      },
+      {
+        from: [1, 0, 1],
+        to: [3, 12, 3],
+        faces: { down: { tex: "minecraft:block/oak_log", tint: true } },
+      },
+    ]);
+  });
+
+  it("keeps an element's uv, turns, cullface and rotation; a plain cube keeps none", () => {
+    const look = modelLook([
+      {
+        name: "mod:block/pipe",
+        json: {
+          textures: { 0: "mod:block/pipe" },
+          elements: [
+            {
+              from: [5, 5, 0],
+              to: [11, 11, 5],
+              rotation: { origin: [8, 8, 8], axis: "y", angle: 22.5 },
+              faces: {
+                up: { texture: "#0", uv: [0, 0, 5, 6], rotation: 90, cullface: "north" },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+    expect(look.elements).toEqual([
+      {
+        from: [5, 5, 0],
+        to: [11, 11, 5],
+        rot: { origin: [8, 8, 8], axis: "y", angle: 22.5 },
+        faces: { up: { tex: "mod:block/pipe", uv: [0, 0, 5, 6], rot: 90, cull: "north" } },
+      },
+    ]);
+    const cube = modelLook([
+      {
+        name: "minecraft:block/cube",
+        json: {
+          textures: { all: "block/stone" },
+          elements: [{ from: [0, 0, 0], to: [16, 16, 16], faces: { up: { texture: "#all" } } }],
+        },
+      },
+    ]);
+    expect(cube.elements).toBeUndefined();
   });
 
   it("draws plants as crossed planes", () => {
@@ -103,6 +164,59 @@ describe("blockstates", () => {
       }),
     ).toEqual([{ when: {}, ref: { model: "block/fence_post" } }]);
     expect(blockVariants({})).toEqual([]);
+  });
+});
+
+describe("multipart blocks", () => {
+  const pipe = {
+    multipart: [
+      { apply: { model: "mod:block/core" } },
+      { when: { north: "true" }, apply: { model: "mod:block/arm" } },
+      { when: { east: "true" }, apply: { model: "mod:block/arm", y: 90 } },
+      {
+        when: { OR: [{ up: "true" }, { down: "true|false", north: "false" }] },
+        apply: { model: "mod:block/x" },
+      },
+    ],
+  };
+
+  it("reads every part with its condition", () => {
+    const parts = blockParts(pipe);
+    expect(parts).toHaveLength(4);
+    expect(parts[0]).toEqual({ ref: { model: "mod:block/core" } });
+    expect(parts[2]).toEqual({ when: { east: "true" }, ref: { model: "mod:block/arm", y: 90 } });
+    expect(blockParts({ variants: { "": { model: "a:b" } } })).toEqual([]);
+  });
+
+  it("tells which parts a state draws; a side left out counts as not joined", () => {
+    const look: BlockLook = {
+      models: [{ faces: {} }, { faces: {} }, { faces: {} }],
+      variants: [{ when: {}, m: 0 }],
+      parts: blockParts(pipe).map((p, i) => ({
+        ...(p.when ? { when: p.when } : {}),
+        m: Math.min(i, 2),
+      })),
+    };
+    expect(partsFor(look, { north: "true" })).toHaveLength(2);
+    expect(partsFor(look, {})).toHaveLength(2); // the core, and the OR's "north false" branch
+    expect(whenHolds({ AND: [{ a: "1" }, { b: "2|3" }] }, { a: "1", b: "3" })).toBe(true);
+    expect(whenHolds({ AND: [{ a: "1" }, { b: "2" }] }, { a: "1", b: "3" })).toBe(false);
+  });
+
+  it("finds the sides a block joins on, with their values", () => {
+    expect(connectOf(blockParts(pipe), [])).toEqual({
+      north: ["true", "false"],
+      east: ["true", "false"],
+      up: ["true", "false"],
+      down: ["true", "false"],
+    });
+    // Redstone's values, and a facing that is not a join.
+    expect(
+      connectOf(
+        [{ when: { north: "side|up" } }, { when: { north: "none" } }],
+        [{ when: { facing: "north" } }],
+      ),
+    ).toEqual({ north: ["side", "up", "none"] });
   });
 });
 

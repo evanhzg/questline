@@ -227,6 +227,8 @@ Each library build has a page, `/atmons/builds/<key>` (5.11, "See it in 3D" or "
 
    It loads into the pack the site shows, the version loaded last.
 
+   Looks read before 5.11.6 have no shapes or joins: read them again, and the viewer draws pipes, fences and detailed blocks as they are in the game.
+
 3. **Load the library's models and classics** (5.11.2), after the looks:
    ```bash
    sudo -u questline --preserve-env=DATABASE_URL bash -c 'cd /opt/questline && pnpm --filter @questline/minecraft library:import'
