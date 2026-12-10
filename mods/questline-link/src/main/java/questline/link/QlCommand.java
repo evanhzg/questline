@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * {@code /ql capture} are for operators.
  */
 final class QlCommand {
-    private static final String[] HELP = {"link", "next", "done", "skip", "ask", "where", "sync", "share", "ghost"};
+    private static final String[] HELP = {"link", "next", "done", "skip", "ask", "where", "sync", "share", "ghost", "remote"};
 
     private QlCommand() {}
 
@@ -45,6 +45,7 @@ final class QlCommand {
                 .then(Commands.literal("sync").executes(c -> link.syncNow(player(c))))
                 .then(share(link))
                 .then(ghost(link.ghosts()))
+                .then(Commands.literal("remote").executes(c -> link.remote().make(player(c))))
                 // The server's recipes for Questline's builds library: operators only.
                 .then(Commands.literal("export")
                         .requires(s -> s.hasPermission(2))

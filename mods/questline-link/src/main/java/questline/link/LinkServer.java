@@ -84,6 +84,7 @@ public final class LinkServer {
     private final Map<UUID, String> playerLangs = new ConcurrentHashMap<>();
     /** Each player's ghost (5.15). */
     private final Ghosts ghosts;
+    private final Remote remote;
     private volatile ShareStore shares = new ShareStore(null);
     private volatile Path dataDir;
     private volatile MinecraftServer server;
@@ -93,10 +94,15 @@ public final class LinkServer {
         this.api = api;
         this.lang = lang;
         this.ghosts = new Ghosts(this, api);
+        this.remote = new Remote(this, ghosts);
     }
 
     Ghosts ghosts() {
         return ghosts;
+    }
+
+    Remote remote() {
+        return remote;
     }
 
     void useQuests(QuestSource source) {
@@ -113,6 +119,7 @@ public final class LinkServer {
         timer.scheduleWithFixedDelay(this::flushQuietly, FLUSH_SECONDS, FLUSH_SECONDS, TimeUnit.SECONDS);
         dataDir = s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().resolve("questline_link");
         shares = new ShareStore(dataDir.resolve("share.json")).load();
+        ghosts.load(dataDir.resolve("ghosts.json"));
         timer.scheduleWithFixedDelay(() -> s.execute(this::syncAll), SITUATION_MINUTES, SITUATION_MINUTES,
                 TimeUnit.MINUTES);
         if (!api.configured()) {

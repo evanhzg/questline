@@ -10,6 +10,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -35,6 +36,9 @@ public final class QuestlineLink {
         game.addListener((ServerStartedEvent e) -> link.start(e.getServer()));
         game.addListener((ServerStoppingEvent e) -> link.stop());
         game.addListener((ServerTickEvent.Post e) -> link.ghosts().tick(e.getServer()));
+        game.addListener((PlayerInteractEvent.RightClickBlock e) -> link.remote().rightClickBlock(e));
+        game.addListener((PlayerInteractEvent.RightClickItem e) -> link.remote().rightClickItem(e));
+        game.addListener((PlayerInteractEvent.LeftClickBlock e) -> link.remote().leftClickBlock(e));
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) link.login(p);
         });

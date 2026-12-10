@@ -49,6 +49,7 @@
   "commands.questline_link.help.sync": "/ql sync : envoyer maintenant à Questline ce que vous partagez (c'est aussi envoyé à la connexion, toutes les 5 minutes si ça a changé, et quand vous changez de dimension)",
   "commands.questline_link.help.share": "/ql share [type on|off] : voir ou changer ce que ce serveur envoie à Questline sur vous",
   "commands.questline_link.help.ghost": "/ql ghost [build] : placer un guide transparent d'une construction là où vous regardez ; puis here, turn [left], move x y z, hide, show, remove",
+  "commands.questline_link.help.remote": "/ql remote : transformer la boussole en main en télécommande de fantôme",
   "commands.questline_link.help.export": "/ql export : envoyer à Questline les recettes et les tags d'objets du serveur (opérateurs)",
   "commands.questline_link.help.capture": "/ql capture pos1, pos2, puis <clé du build> : envoyer un build en 3D à Questline (opérateurs)",
   "commands.questline_link.sync.ok": "Envoyé à Questline. Vous le verrez sur le site, dans All the Mons.",
@@ -109,5 +110,13 @@
   "commands.questline_link.builder.missing": "Il manque encore au stockage : %s",
   "commands.questline_link.builder.start": "Le stockage a tout : construction de %s blocs de %s.",
   "commands.questline_link.builder.paused": "Le stockage manque de blocs et s'arrête : remplissez-le et il reprend.",
-  "commands.questline_link.builder.finished": "Le stockage a posé %s blocs. Ce qu'il n'a pas pu poser (gêné, à poser à la main, ou zone protégée) vous revient."
+  "commands.questline_link.builder.finished": "Le stockage a posé %s blocs. Ce qu'il n'a pas pu poser (gêné, à poser à la main, ou zone protégée) vous revient.",
+  "commands.questline_link.remote.name": "Télécommande Questline",
+  "commands.questline_link.remote.lore_place": "Clic droit sur un bloc : y déplacer le fantôme",
+  "commands.questline_link.remote.lore_link": "Accroupi + clic droit sur un stockage : le lier comme constructeur",
+  "commands.questline_link.remote.lore_air": "Clic droit dans le vide : cacher ou montrer ; accroupi, le tourner",
+  "commands.questline_link.remote.lore_remove": "Accroupi + clic gauche : retirer le fantôme",
+  "commands.questline_link.remote.need_compass": "Tenez une boussole en main principale : /ql remote en fait une télécommande.",
+  "commands.questline_link.remote.already": "Cette boussole est déjà une télécommande.",
+  "commands.questline_link.remote.made": "Télécommande prête. Choisissez une construction avec /ql ghost, puis placez-la, tournez-la et liez-la avec la télécommande."
 }

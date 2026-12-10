@@ -55,6 +55,7 @@ final class Ghosts {
     private final Map<UUID, Builder> builders = new ConcurrentHashMap<>();
     /** Players told once that they need the client mod to see ghosts. */
     private final java.util.Set<UUID> hinted = ConcurrentHashMap.newKeySet();
+    private volatile GhostStore store;
     private volatile View view = new View() {
         @Override
         public void show(ServerPlayer p, Ghost g, Ghost.Progress progress) {
@@ -149,7 +150,7 @@ final class Ghosts {
                 g.moveTo(spot(pl, g));
                 live.put(id, new Live(pl.level().dimension(), g));
                 link.say(pl, "ghost.placed", g.title, g.sx, g.sy, g.sz, g.parts.size());
-                redraw(pl);
+                changed(pl);
             }
         }));
         return 1;
@@ -159,6 +160,57 @@ final class Ghosts {
     static int[] spot(ServerPlayer p, Ghost g) {
         BlockPos at = LinkServer.target(p).above();
         return new int[]{at.getX(), at.getY(), at.getZ()};
+    }
+
+    /** After a change: saved, and drawn again. */
+    private void changed(ServerPlayer p) {
+        save(p.getUUID());
+        redraw(p);
+    }
+
+    private void save(UUID id) {
+        Live l = live.get(id);
+        if (store == null || l == null) return;
+        Ghost g = l.ghost();
+        Builder b = builders.get(id);
+        store.put(id, new GhostStore.Saved(g.key, l.level().location().toString(), g.origin.clone(), g.turns,
+                g.hidden, b == null ? null : new int[]{b.pos.getX(), b.pos.getY(), b.pos.getZ()}));
+    }
+
+    /** Reads the saved ghosts, on server start. */
+    void load(java.nio.file.Path file) {
+        store = new GhostStore(file).load();
+    }
+
+    /** After a restart: the player's saved ghost, fetched again from Questline. */
+    private void restore(ServerPlayer p) {
+        UUID id = p.getUUID();
+        GhostStore.Saved s = store == null ? null : store.get(id);
+        if (s == null || live.containsKey(id) || !api.configured()) return;
+        String path = "/api/minecraft/builds?build=" + URLEncoder.encode(s.key(), StandardCharsets.UTF_8);
+        api.get(path).thenAccept(r -> link.onPlayerThread(id, pl -> {
+            if (live.containsKey(id)) return;
+            if (r.status() == 404) {
+                store.put(id, null);
+                return;
+            }
+            Ghost g = r.ok() && r.body() != null ? Ghost.parse(r.body()) : null;
+            if (g == null) return;
+            ResourceKey<Level> level;
+            try {
+                level = ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                        net.minecraft.resources.ResourceLocation.parse(s.level()));
+            } catch (RuntimeException bad) {
+                return;
+            }
+            g.moveTo(s.origin());
+            g.turns = s.turns();
+            g.hidden = s.hidden();
+            live.put(id, new Live(level, g));
+            if (s.storage() != null)
+                builders.put(id, new Builder(level, new BlockPos(s.storage()[0], s.storage()[1], s.storage()[2])));
+            redraw(pl);
+        }));
     }
 
     private Live mine(ServerPlayer p) {
@@ -173,7 +225,17 @@ final class Ghosts {
         if (l == null) return 0;
         l.ghost().moveTo(spot(p, l.ghost()));
         live.put(p.getUUID(), new Live(p.level().dimension(), l.ghost()));
-        redraw(p);
+        changed(p);
+        return 1;
+    }
+
+    /** The remote's right-click on a block: the ghost's corner goes there. */
+    int moveTo(ServerPlayer p, int[] at) {
+        Live l = mine(p);
+        if (l == null) return 0;
+        l.ghost().moveTo(at);
+        live.put(p.getUUID(), new Live(p.level().dimension(), l.ghost()));
+        changed(p);
         return 1;
     }
 
@@ -182,7 +244,7 @@ final class Ghosts {
         Live l = mine(p);
         if (l == null) return 0;
         l.ghost().turnBy(by);
-        redraw(p);
+        changed(p);
         return 1;
     }
 
@@ -191,7 +253,7 @@ final class Ghosts {
         Live l = mine(p);
         if (l == null) return 0;
         l.ghost().moveBy(dx, dy, dz);
-        redraw(p);
+        changed(p);
         return 1;
     }
 
@@ -200,6 +262,7 @@ final class Ghosts {
         Live l = mine(p);
         if (l == null) return 0;
         l.ghost().hidden = hidden;
+        save(p.getUUID());
         if (hidden) view.clear(p);
         else redraw(p);
         link.say(p, hidden ? "ghost.hidden" : "ghost.shown");
@@ -210,6 +273,7 @@ final class Ghosts {
     int remove(ServerPlayer p) {
         Live l = live.remove(p.getUUID());
         builders.remove(p.getUUID());
+        if (store != null) store.put(p.getUUID(), null);
         if (l == null) {
             link.say(p, "ghost.no_ghost");
             return 0;
@@ -249,6 +313,7 @@ final class Ghosts {
             if (progress.done()) {
                 live.remove(e.getKey());
                 builders.remove(e.getKey());
+                if (store != null) store.put(e.getKey(), null);
                 view.clear(p);
                 link.say(p, "ghost.built", l.ghost().title);
             } else {
@@ -285,6 +350,7 @@ final class Ghosts {
             return 0;
         }
         builders.put(p.getUUID(), new Builder(p.level().dimension(), at));
+        save(p.getUUID());
         link.say(p, "builder.linked", l.ghost().title);
         ready(p, l);
         return 1;
@@ -296,6 +362,7 @@ final class Ghosts {
             link.say(p, "builder.none");
             return 0;
         }
+        save(p.getUUID());
         link.say(p, "builder.unlinked");
         return 1;
     }
@@ -340,6 +407,11 @@ final class Ghosts {
             ServerLevel level = p.serverLevel();
             net.neoforged.neoforge.items.IItemHandler h = Builder.storage(level, b.pos);
             if (h == null) continue;
+            if (!Builder.near(l.ghost(), b.pos)) {
+                b.building = false;
+                link.say(p, "builder.too_far", Builder.REACH);
+                continue;
+            }
             switch (b.placeNext(l.ghost(), p, level, h)) {
                 case PLACED -> {}
                 case LACKING -> {
@@ -355,7 +427,8 @@ final class Ghosts {
     }
 
     void login(ServerPlayer p) {
-        redraw(p);
+        if (live.containsKey(p.getUUID())) redraw(p);
+        else restore(p);
     }
 
     void changedDimension(ServerPlayer p) {

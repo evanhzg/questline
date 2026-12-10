@@ -143,13 +143,19 @@ final class Builder {
         return out;
     }
 
-    /** Takes one of an item out of the storage; false when it has none. */
-    static boolean take(IItemHandler h, Item item) {
-        for (int i = 0; i < h.getSlots(); i++) {
+    /** Takes {@code n} of an item out of the storage, all or none; false when it has fewer. */
+    static boolean take(IItemHandler h, Item item, int n) {
+        if (n <= 0) return true;
+        int have = 0;
+        for (int i = 0; i < h.getSlots() && have < n; i++) {
             ItemStack s = h.getStackInSlot(i);
-            if (!s.isEmpty() && s.is(item) && !h.extractItem(i, 1, false).isEmpty()) return true;
+            if (s.is(item)) have += h.extractItem(i, n - have, true).getCount();
         }
-        return false;
+        if (have < n) return false;
+        int left = n;
+        for (int i = 0; i < h.getSlots() && left > 0; i++)
+            if (h.getStackInSlot(i).is(item)) left -= h.extractItem(i, left, false).getCount();
+        return true;
     }
 
     /** What one step of building did. */
@@ -160,14 +166,16 @@ final class Builder {
         for (Ghost.Placed p : todo(g, player, level)) {
             Item item = item(p);
             BlockState state = state(p.state());
-            if (!take(h, item)) return Step.LACKING;
+            int cost = Ghost.cost(p.state());
+            if (!take(h, item, cost)) return Step.LACKING;
             BlockPos at = new BlockPos(p.x(), p.y(), p.z());
             BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, at);
             level.setBlock(at, state, 3);
             if (EventHooks.onBlockPlace(player, before, Direction.UP)) {
                 // A claim or another mod said no: put things back, and do not try that spot again.
                 before.restore(3);
-                net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, new ItemStack(item), false);
+                if (cost > 0)
+                    net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, new ItemStack(item, cost), false);
                 refused.add(at.asLong());
                 continue;
             }

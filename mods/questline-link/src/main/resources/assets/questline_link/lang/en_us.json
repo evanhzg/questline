@@ -49,6 +49,7 @@
   "commands.questline_link.help.sync": "/ql sync: send Questline what you share now (it is also sent at login, every 5 minutes when it changed, and when you change dimension)",
   "commands.questline_link.help.share": "/ql share [kind on|off]: see or change what this server sends Questline about you",
   "commands.questline_link.help.ghost": "/ql ghost [build]: place a see-through guide of a build where you look; then here, turn [left], move x y z, hide, show, remove",
+  "commands.questline_link.help.remote": "/ql remote: turn the compass in your hand into a ghost remote",
   "commands.questline_link.help.export": "/ql export: send the server's recipes and item tags to Questline (operators)",
   "commands.questline_link.help.capture": "/ql capture pos1, pos2, then <build key>: send a build to Questline in 3D (operators)",
   "commands.questline_link.sync.ok": "Sent to Questline. See it on the website, under All the Mons.",
@@ -109,5 +110,13 @@
   "commands.questline_link.builder.missing": "The storage still needs: %s",
   "commands.questline_link.builder.start": "The storage has everything: building %s blocks of %s.",
   "commands.questline_link.builder.paused": "The storage ran short and stopped: fill it again and it carries on.",
-  "commands.questline_link.builder.finished": "The storage placed %s blocks. What it could not place (in the way, by hand only, or not yours to build on) is left to you."
+  "commands.questline_link.builder.finished": "The storage placed %s blocks. What it could not place (in the way, by hand only, or not yours to build on) is left to you.",
+  "commands.questline_link.remote.name": "Questline remote",
+  "commands.questline_link.remote.lore_place": "Right-click a block: move the ghost there",
+  "commands.questline_link.remote.lore_link": "Sneak + right-click a storage: link it as the builder",
+  "commands.questline_link.remote.lore_air": "Right-click the air: hide or show; sneaking, turn it",
+  "commands.questline_link.remote.lore_remove": "Sneak + left-click: remove the ghost",
+  "commands.questline_link.remote.need_compass": "Hold a compass in your main hand: /ql remote turns it into a remote.",
+  "commands.questline_link.remote.already": "That compass is already a remote.",
+  "commands.questline_link.remote.made": "Remote ready. Pick a build with /ql ghost, then use the remote to place, turn and link it."
 }

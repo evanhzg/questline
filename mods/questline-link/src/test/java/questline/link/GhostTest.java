@@ -90,6 +90,19 @@ class GhostTest {
     }
 
     @Test
+    void countsItemsAsTheWebsiteDoes() {
+        assertEquals(1, Ghost.cost(st("minecraft:oak_door", "half", "lower")));
+        assertEquals(0, Ghost.cost(st("minecraft:oak_door", "half", "upper")));
+        assertEquals(0, Ghost.cost(st("minecraft:red_bed", "part", "head")));
+        assertEquals(2, Ghost.cost(st("minecraft:stone_slab", "type", "double")));
+        // A door takes one item for both halves.
+        List<Ghost.Placed> door = List.of(
+                new Ghost.Placed(0, 0, 0, st("minecraft:oak_door", "half", "lower"), null),
+                new Ghost.Placed(0, 1, 0, st("minecraft:oak_door", "half", "upper"), null));
+        assertEquals(Map.of(), Ghost.missing(door, Map.of("minecraft:oak_door", 1), p -> p.state().block()));
+    }
+
+    @Test
     void plansTheBuilderStorage() {
         Ghost g = ghost();
         Map<String, Capture.State> world = new HashMap<>();

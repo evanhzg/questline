@@ -250,7 +250,8 @@ final class Ghost {
         Map<String, Integer> want = new LinkedHashMap<>();
         for (Placed p : todo) {
             String item = itemOf.apply(p);
-            if (item != null) want.merge(item, 1, Integer::sum);
+            int n = cost(p.state());
+            if (item != null && n > 0) want.merge(item, n, Integer::sum);
         }
         Map<String, Integer> out = new LinkedHashMap<>();
         want.forEach((item, n) -> {
@@ -258,6 +259,17 @@ final class Ghost {
             if (lack > 0) out.put(item, lack);
         });
         return out;
+    }
+
+    /**
+     * How many items a block takes, as the website counts materials: none for the second half of a door,
+     * a bed or a tall plant (it comes with the first), two for a double slab, else one.
+     */
+    static int cost(Capture.State s) {
+        Map<String, String> p = s.props();
+        if ("upper".equals(p.get("half")) || "head".equals(p.get("part")) || "top".equals(p.get("part"))) return 0;
+        if ("double".equals(p.get("type")) && s.block().endsWith("_slab")) return 2;
+        return 1;
     }
 
     /** The blocks still to place, bottom first: not in place, and with air (or something to replace) there. */
