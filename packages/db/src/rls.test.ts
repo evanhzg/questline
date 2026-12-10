@@ -19,7 +19,7 @@ describe.skipIf(!ready)("row-level security", () => {
     runB: "",
     planA: "",
     feedB: "",
-    serverA: "",
+    serverB: "",
   };
 
   beforeAll(async () => {
@@ -37,13 +37,13 @@ describe.skipIf(!ready)("row-level security", () => {
     await admin.device.create({
       data: { accountId: ids.b, kind: "AI_CLIENT", tokenHash: `${tag}-token` },
     });
-    ids.serverA = (
+    ids.serverB = (
       await admin.device.create({
-        data: { accountId: ids.a, kind: "MINECRAFT_SERVER", tokenHash: `${tag}-server` },
+        data: { accountId: ids.b, kind: "MINECRAFT_SERVER", tokenHash: `${tag}-server` },
       })
     ).id;
     await admin.linkCode.create({
-      data: { accountId: ids.b, codeHash: `${tag}-code`, expiresAt: new Date(Date.now() + 60_000) },
+      data: { accountId: ids.a, codeHash: `${tag}-code`, expiresAt: new Date(Date.now() + 60_000) },
     });
     ids.runB = (
       await admin.aiRun.create({
@@ -167,26 +167,27 @@ describe.skipIf(!ready)("row-level security", () => {
   });
 
   it("lets a Minecraft server link a player only to the account whose code is redeemed", async () => {
+    // B's server, A's code: a friend of B links their player to their own account A.
     const link = (accountId: string, playerUuid: string) => ({
-      data: { accountId, deviceId: ids.serverA, playerUuid, playerName: "P" },
+      data: { accountId, deviceId: ids.serverB, playerUuid, playerName: "P" },
     });
     // Without the code, or for another account than the code's, the server cannot make a link.
     await expect(
-      scoped(app, { deviceId: ids.serverA }, (tx) => tx.minecraftLink.create(link(ids.b, "p1"))),
+      scoped(app, { deviceId: ids.serverB }, (tx) => tx.minecraftLink.create(link(ids.a, "p1"))),
     ).rejects.toThrow(/row-level security/);
     await expect(
-      scoped(app, { deviceId: ids.serverA, linkHash: `${tag}-code` }, (tx) =>
-        tx.minecraftLink.create(link(ids.a, "p1")),
+      scoped(app, { deviceId: ids.serverB, linkHash: `${tag}-code` }, (tx) =>
+        tx.minecraftLink.create(link(ids.b, "p1")),
       ),
     ).rejects.toThrow(/row-level security/);
-    await scoped(app, { deviceId: ids.serverA, linkHash: `${tag}-code` }, (tx) =>
-      tx.minecraftLink.create(link(ids.b, "p1")),
+    await scoped(app, { deviceId: ids.serverB, linkHash: `${tag}-code` }, (tx) =>
+      tx.minecraftLink.create(link(ids.a, "p1")),
     );
     // The server sees the links made on it; the account sees its own; another account sees none.
-    expect(await scoped(app, { deviceId: ids.serverA }, (tx) => tx.minecraftLink.count())).toBe(1);
-    expect(await asAccount(app, ids.b, (tx) => tx.minecraftLink.count())).toBe(1);
-    expect(await asAccount(app, ids.a, (tx) => tx.minecraftLink.count())).toBe(0);
-    expect(await asAccount(app, ids.a, (tx) => tx.linkCode.count())).toBe(0);
+    expect(await scoped(app, { deviceId: ids.serverB }, (tx) => tx.minecraftLink.count())).toBe(1);
+    expect(await asAccount(app, ids.a, (tx) => tx.minecraftLink.count())).toBe(1);
+    expect(await asAccount(app, ids.b, (tx) => tx.minecraftLink.count())).toBe(0);
+    expect(await asAccount(app, ids.b, (tx) => tx.linkCode.count())).toBe(0);
   });
 
   it("cannot write shared game data", async () => {
