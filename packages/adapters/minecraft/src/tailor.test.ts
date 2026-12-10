@@ -180,6 +180,59 @@ describe("the tailored walkthrough, by the rules", () => {
     expect(ids(off)).toEqual(["b1"]);
   });
 
+  it("keeps optional placement and minutes rules for hidden optional secret steps (5.14)", () => {
+    const secretWalkthrough = assemble([
+      chapter("a", [
+        step("a1", ["A1"]),
+        step("a2", ["A2"], { optional: true, secret: true }),
+        step("a4", ["A4"]),
+      ]),
+      chapter("b", [step("b1", ["B1"])]),
+    ]);
+    const secretQuests = [
+      q("A1", "a"),
+      { ...q("A2", "a", ["A1"], true), hidden: "invisible" },
+      q("A4", "a", ["A1"]),
+      q("B1", "b"),
+    ];
+    const t = tailorWalkthrough({
+      walkthrough: secretWalkthrough,
+      quests: secretQuests,
+      route: route(["A1", "A4", "B1"]),
+      done: new Set(),
+      inventory: null,
+    });
+    expect(ids(t)).toEqual(["a1", "a2", "a4", "b1"]);
+    // Secret optional step stays marked secret and does not add to required minutes (5 + 5 + 5 = 15).
+    expect(tailoredSteps(t).find((s) => s.id === "a2")).toMatchObject({
+      optional: true,
+      secret: true,
+    });
+    expect(t.counts).toMatchObject({ steps: 4, minutes: 15, outside: 0 });
+    const aiInput = tailorInput(t, {
+      goal: "the whole quest book",
+      player: null,
+      inventory: null,
+      names: (x) => x,
+      changes: [],
+      done: 0,
+      pace: null,
+    });
+    expect(aiInput.input.steps.find((s) => s.step === "a2")).toMatchObject({
+      optional: true,
+      secret: true,
+    });
+    // Drops when chapter A is off the route.
+    const off = tailorWalkthrough({
+      walkthrough: secretWalkthrough,
+      quests: secretQuests,
+      route: route(["B1"]),
+      done: new Set(),
+      inventory: null,
+    });
+    expect(ids(off)).toEqual(["b1"]);
+  });
+
   it("checks what to bring against the inventory", () => {
     const t = tailorWalkthrough({
       ...base,

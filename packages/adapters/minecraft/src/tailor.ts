@@ -583,6 +583,7 @@ export function tailorInput(
         chapter: chapterTitles.get(s.chapter) ?? s.chapter,
         title: s.title,
         ...(s.optional ? { optional: true } : {}),
+        ...(s.secret ? { secret: true } : {}),
         ...(s.tailor.added ? { addedByYou: true } : {}),
         ...(s.tailor.blocked ? { blocked: true } : {}),
         do: s.do.map((l) => cut(l.text, 200) + (l.optional ? " (optional)" : "")),

@@ -83,12 +83,35 @@ describe("progress", () => {
 });
 
 describe("filters", () => {
-  it("hides done steps and optional ones on request", () => {
+  it("hides done steps, optional steps, and unrevealed secrets on request", () => {
     const opt = step("O", { optional: true });
-    expect(passesFilters(step("A"), done("A"), { hideDone: true, showOptional: true })).toBe(false);
-    expect(passesFilters(step("A"), done(), { hideDone: true, showOptional: true })).toBe(true);
-    expect(passesFilters(opt, done(), { hideDone: false, showOptional: false })).toBe(false);
+    const sec = step("S", { optional: true, secret: true });
+    expect(
+      passesFilters(step("A"), done("A"), {
+        hideDone: true,
+        showOptional: true,
+        showSecrets: false,
+      }),
+    ).toBe(false);
+    expect(
+      passesFilters(step("A"), done(), { hideDone: true, showOptional: true, showSecrets: false }),
+    ).toBe(true);
+    expect(
+      passesFilters(opt, done(), { hideDone: false, showOptional: false, showSecrets: false }),
+    ).toBe(false);
     expect(passesFilters(opt, done(), DEFAULT_FILTERS)).toBe(true);
+    // Secrets stay hidden by default until Show secrets is on or the secret is done.
+    expect(passesFilters(sec, done(), DEFAULT_FILTERS)).toBe(false);
+    expect(
+      passesFilters(sec, done(), { hideDone: false, showOptional: true, showSecrets: true }),
+    ).toBe(true);
+    expect(
+      passesFilters(sec, done(), { hideDone: false, showOptional: false, showSecrets: true }),
+    ).toBe(false);
+    expect(passesFilters(sec, done("S"), DEFAULT_FILTERS)).toBe(true);
+    expect(
+      passesFilters(sec, done("S"), { hideDone: true, showOptional: true, showSecrets: false }),
+    ).toBe(false);
   });
 });
 
@@ -136,9 +159,35 @@ describe("search", () => {
     expect(v[0]?.steps).toHaveLength(1);
   });
   it("combines with the filters", () => {
-    const v = visibleChapters(chapters, "iron", done("B"), { hideDone: true, showOptional: true });
+    const v = visibleChapters(chapters, "iron", done("B"), {
+      hideDone: true,
+      showOptional: true,
+      showSecrets: false,
+    });
     expect(v).toEqual([]);
     expect(terms("  A  b ")).toEqual(["a", "b"]);
+  });
+
+  it("keeps hidden secrets out of search until Show secrets is enabled or completed", () => {
+    const withSecret = [
+      chapter("p", [
+        step("P1", { title: "Jet Boots Upgrade" }),
+        step("P2", { title: "Jet Boots", optional: true, secret: true }),
+      ]),
+    ];
+    expect(
+      visibleChapters(withSecret, "jet", done(), DEFAULT_FILTERS)[0]?.steps.map((s) => s.id),
+    ).toEqual(["P1"]);
+    expect(
+      visibleChapters(withSecret, "jet", done("P2"), DEFAULT_FILTERS)[0]?.steps.map((s) => s.id),
+    ).toEqual(["P1", "P2"]);
+    expect(
+      visibleChapters(withSecret, "jet", done(), {
+        hideDone: false,
+        showOptional: true,
+        showSecrets: true,
+      })[0]?.steps.map((s) => s.id),
+    ).toEqual(["P1", "P2"]);
   });
 });
 
