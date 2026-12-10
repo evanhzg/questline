@@ -18,6 +18,8 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
+import questline.link.GhostPayload;
+import questline.link.GhostState;
 import questline.link.HudPayload;
 import questline.link.HudState;
 import questline.link.QuestlineLinkIds;
@@ -50,7 +52,11 @@ public final class QuestlineLinkClient {
         modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(
                 ResourceLocation.fromNamespaceAndPath(QuestlineLinkIds.MOD_ID, "hud"), QuestlineLinkClient::render));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> onTick());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> HudState.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            HudState.clear();
+            GhostState.clear();
+        });
+        NeoForge.EVENT_BUS.addListener(GhostRenderer::render);
     }
 
     private static void onTick() {
@@ -78,6 +84,9 @@ public final class QuestlineLinkClient {
                 lines.add(new Line(Component.translatable(hud("quest_progress"), p.questPercent()), DIM));
         }
         if (p.required() > 0) lines.add(new Line(Component.translatable(hud("book"), p.done(), p.required()), DIM));
+        GhostPayload ghost = GhostState.last();
+        if (ghost != null)
+            lines.add(new Line(Component.translatable(hud("ghost"), ghost.title(), GhostState.built(), ghost.count()), DIM));
 
         int width = 0;
         for (Line l : lines) width = Math.max(width, Math.min(WIDTH, font.width(l.text())));

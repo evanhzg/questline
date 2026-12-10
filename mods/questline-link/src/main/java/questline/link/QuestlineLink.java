@@ -10,8 +10,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
@@ -33,6 +35,10 @@ public final class QuestlineLink {
         game.addListener((RegisterCommandsEvent e) -> QlCommand.register(e.getDispatcher(), e.getBuildContext(), link));
         game.addListener((ServerStartedEvent e) -> link.start(e.getServer()));
         game.addListener((ServerStoppingEvent e) -> link.stop());
+        game.addListener((ServerTickEvent.Post e) -> link.ghosts().tick(e.getServer()));
+        game.addListener((PlayerInteractEvent.RightClickBlock e) -> link.remote().rightClickBlock(e));
+        game.addListener((PlayerInteractEvent.RightClickItem e) -> link.remote().rightClickItem(e));
+        game.addListener((PlayerInteractEvent.LeftClickBlock e) -> link.remote().leftClickBlock(e));
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) link.login(p);
         });
@@ -53,5 +59,8 @@ public final class QuestlineLink {
         // Optional: a client without the mod joins as usual and gets no HUD.
         e.registrar("1").optional().playToClient(HudPayload.TYPE, HudPayload.STREAM_CODEC,
                 (payload, ctx) -> HudState.accept(payload));
+        // Ghost structures (5.15): only clients with the mod draw them.
+        e.registrar("1").optional().playToClient(GhostPayload.TYPE, GhostPayload.STREAM_CODEC,
+                (payload, ctx) -> GhostState.accept(payload));
     }
 }

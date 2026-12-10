@@ -30,6 +30,19 @@ repositories {
     }
 }
 
+// Game tests (5.15): the builder storage in a real world. Their own source set, so they never ship in
+// the jar; run them with ./gradlew runGameTestServer.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    gametestImplementation.extendsFrom implementation
+    gametestCompileOnly.extendsFrom compileOnly
+}
+
 neoForge {
     version = project.neo_version
 
@@ -46,6 +59,11 @@ neoForge {
             server()
             programArgument '--nogui'
         }
+        gameTestServer {
+            type = "gameTestServer"
+            sourceSet = sourceSets.gametest
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
         configureEach {
             logLevel = org.slf4j.event.Level.INFO
         }
@@ -54,6 +72,7 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
         }
     }
 }
@@ -98,6 +117,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
+neoForge.addModdingDependenciesTo(sourceSets.gametest)
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

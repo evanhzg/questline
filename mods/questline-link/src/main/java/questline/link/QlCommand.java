@@ -1,6 +1,7 @@
 package questline.link;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -20,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * {@code /ql capture} are for operators.
  */
 final class QlCommand {
-    private static final String[] HELP = {"link", "next", "done", "skip", "ask", "where", "sync", "share"};
+    private static final String[] HELP = {"link", "next", "done", "skip", "ask", "where", "sync", "share", "ghost", "remote"};
 
     private QlCommand() {}
 
@@ -43,6 +44,8 @@ final class QlCommand {
                                 .executes(c -> where(link, player(c), ItemArgument.getItem(c, "item").getItem()))))
                 .then(Commands.literal("sync").executes(c -> link.syncNow(player(c))))
                 .then(share(link))
+                .then(ghost(link.ghosts()))
+                .then(Commands.literal("remote").executes(c -> link.remote().make(player(c))))
                 // The server's recipes for Questline's builds library: operators only.
                 .then(Commands.literal("export")
                         .requires(s -> s.hasPermission(2))
@@ -54,6 +57,34 @@ final class QlCommand {
                         .then(Commands.literal("pos2").executes(c -> link.captureCorner(player(c), 2)))
                         .then(Commands.argument("build", StringArgumentType.word())
                                 .executes(c -> link.capture(player(c), StringArgumentType.getString(c, "build"))))));
+    }
+
+    /**
+     * {@code /ql ghost}: the builds of the player's step; {@code /ql ghost <build>} places one; then
+     * here, turn [left], move dx dy dz, hide, show, remove; link and unlink a builder storage (5.15).
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> ghost(Ghosts g) {
+        return Commands.literal("ghost")
+                .executes(c -> g.suggest(player(c)))
+                .then(Commands.literal("here").executes(c -> g.here(player(c))))
+                .then(Commands.literal("turn")
+                        .executes(c -> g.turn(player(c), 1))
+                        .then(Commands.literal("left").executes(c -> g.turn(player(c), -1))))
+                .then(Commands.literal("move")
+                        .then(Commands.argument("dx", IntegerArgumentType.integer(-64, 64))
+                                .then(Commands.argument("dy", IntegerArgumentType.integer(-64, 64))
+                                        .then(Commands.argument("dz", IntegerArgumentType.integer(-64, 64))
+                                                .executes(c -> g.move(player(c),
+                                                        IntegerArgumentType.getInteger(c, "dx"),
+                                                        IntegerArgumentType.getInteger(c, "dy"),
+                                                        IntegerArgumentType.getInteger(c, "dz")))))))
+                .then(Commands.literal("hide").executes(c -> g.hide(player(c), true)))
+                .then(Commands.literal("show").executes(c -> g.hide(player(c), false)))
+                .then(Commands.literal("remove").executes(c -> g.remove(player(c))))
+                .then(Commands.literal("link").executes(c -> g.linkStorage(player(c))))
+                .then(Commands.literal("unlink").executes(c -> g.unlinkStorage(player(c))))
+                .then(Commands.argument("build", StringArgumentType.word())
+                        .executes(c -> g.place(player(c), StringArgumentType.getString(c, "build"))));
     }
 
     /** {@code /ql share}, and {@code /ql share <kind> on|off} for each kind. */

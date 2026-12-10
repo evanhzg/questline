@@ -288,6 +288,16 @@ Run the migration (`0022_minecraft_situation`); every update does it. Then put t
 - **Who decides:** the server, with `shareInventory`, `shareDimension`, `sharePokedex` and `shareRecipes` in `questline_link-server.toml` (all on by default), and each player, with `/ql share` (shows each kind) and `/ql share <kind> off` (kept in `world/questline_link/share.json`). A kind turned off is cleared on Questline, not kept.
 - **The recipe export:** at start (30 seconds in), the mod reads every recipe and item tag as the server loads them, after the pack's KubeJS scripts, and sends them when they changed since the last export (`exportRecipesOnChange`, on by default; the last one's digest is in `world/questline_link/export-fingerprint.txt`). An operator can send them any time with `/ql export`. Only a server token of the owner's account may send them. They go in gzip parts of up to 2,000 entries, so the proxy's 1 MB body limit is enough. Within a minute or so the runner writes them as the pack's recipe graph (`PackRecipe`, `PackTag`), gives each item the recipe the server really loads (the builds library then says "as the server loads it"), drops the recipes the scripts removed, and works the builds' costs out again. The runner's log line starts with `recipe export`.
 
+### Ghosts in game (5.15)
+
+Put the new jar (5.15.0 or later) on the server, and in each player's own `mods/` folder: ghosts are drawn by the mod on the player's game (a player without it is told so, and can still join).
+
+- **Place one.** `/ql ghost` lists the builds with a 3D model for your current walkthrough step; click one, or type `/ql ghost <build key>` (the key is in the build page's address). It goes where you look, its corner on that block. Only you see it, and nothing collides with it.
+- **Adjust it.** `/ql ghost turn` (or `turn left`), `/ql ghost here`, `/ql ghost move <x> <y> <z>`, `/ql ghost hide`, `show`, `remove`. Or hold a compass and type `/ql remote`: right-click a block to move the ghost there, right-click the air to hide or show it, sneak + right-click the air to turn it, sneak + left-click to remove it.
+- **It goes by itself** once every block is in place, and you are told. Ghosts are kept in `world/questline_link/ghosts.json` across restarts.
+- **The builder storage.** With the remote, sneak + right-click a chest, barrel or other storage within 16 blocks of the ghost (or look at it and type `/ql ghost link`). It says what it still needs; once it holds everything, it builds the ghost bottom first, 10 blocks a second, using what it holds. It builds only while you are online, only on air or grass, snow and water, and only where you may build (spawn protection, claims). `/ql ghost unlink` stops it.
+- **Game tests.** `cd mods/questline-link && ./gradlew runGameTestServer` runs the builder on a real server (it downloads NeoForge's run files the first time); they are never in the jar.
+
 ## Gemini
 
 With Gemini set up, **every job runs on Gemini first**, on your Google AI Pro plan, so your Claude usage stays yours. Claude takes over only when a Gemini run fails. Gemini is then set aside for 6 hours if `agy` is not signed in, 1 hour if its quota ran out, or 15 minutes for any other error. Meanwhile the run, and any job that follows, goes to Claude under the usual quota rules. `runner.sh status` shows which provider ran each job.

@@ -82,7 +82,7 @@ Week 9. Make the site yours, and manage the AI from it. 5 of 5 steps done.
 
 ## P5 Minecraft
 
-Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrough, and one tailored to you with 3D builds. 14 of 16 steps done.
+Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrough, and one tailored to you with 3D builds. 15 of 16 steps done.
 
 - [x] **5.1** Quest-book import (v5.1.0) (The pack's FTB Quests book read from its files into atmons-quests@<version>; /atmons lists the chapters and their quests, tap to mark done. A new pack version carries progress over by quest id)
 - [x] **5.2** Save watcher (v5.2.0) (A watcher reads FTB Quests team progress from the world files and posts completed quests; the server marks them done; not installed on the VPS yet)
@@ -98,7 +98,7 @@ Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrou
 - [x] **5.12** AI-generated structures (v5.12.0) (The AI proposes a build for a step when the library has none; checked against the block list and size limits before it can be shown, reviewed by you like any proposal)
 - [x] **5.13** Walkthrough in French (v5.13.0) (The default walkthrough in French, and other languages later, through the translate job; shown in the player's language on the page and in game, English where not translated yet)
 - [x] **5.14** Walkthrough: hidden optional quests (v5.14.0) (Secrets and easter eggs kept as marked optional steps (`secret: true`), while editor copyright notes and blank dev leftovers stay out; on /atmons/walkthrough (Default and For you, EN & FR), hidden behind a Show secrets filter (off by default) with a spoiler toggle until done)
-- [ ] **5.15** Ghost structures in game (An item in game, the remote, places a transparent, non-solid copy of a build on the server as a guide: move, rotate, hide or remove it, and it disappears by itself once the build is made; per player, nothing to collide with. A storage block linked to a ghost with the same remote builds it once it holds every material: block by block, fast and animated, using up what it holds)
+- [x] **5.15** Ghost structures in game (v5.15.0) (An item in game, the remote, places a transparent, non-solid copy of a build on the server as a guide: move, rotate, hide or remove it, and it disappears by itself once the build is made; per player, nothing to collide with. A storage block linked to a ghost with the same remote builds it once it holds every material: block by block, fast and animated, using up what it holds)
 - [ ] **5.16** 3D builds in the tailored walkthrough (Each step that needs a build shows it in 3D in your tailored walkthrough, with a button that gives you its ghost in game)
 
 > **⚪ Not yet:** the quest book is imported, the mod is connected, and the HUD shows the next 5 steps
