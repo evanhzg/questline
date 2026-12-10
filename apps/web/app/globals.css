@@ -2803,6 +2803,60 @@ a.budget-chip {
 .wt-quests li.done a {
   color: var(--green);
 }
+.wt-body ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.wt-builds a {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--ink);
+}
+
+/* ---------- builds library (5.8): kind, build, review ---------- */
+.lines.builds > li {
+  grid-template-columns: 8rem minmax(0, 1fr);
+}
+.lines.builds > li > .tag {
+  justify-self: start;
+  margin-top: 2px;
+}
+.lines.builds:target,
+.lines.builds > li:target {
+  scroll-margin-top: 16px;
+}
+.build-proposal {
+  margin: 12px 0 24px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.build-proposal h3 {
+  margin: 0 0 4px;
+}
+.lines.build-drafts > li {
+  grid-template-columns: 24px minmax(0, 1fr);
+}
+.lines.build-drafts input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+.build-proposal .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  .lines.builds > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lines.builds .wt-open,
+  .lines.builds .wt-body {
+    grid-column: 1;
+  }
+}
 .wt-chapters .tick,
 .wt-steps .tick {
   width: 44px;

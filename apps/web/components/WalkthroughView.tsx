@@ -5,7 +5,12 @@
 // /atmons uses, and never marks one not done. Progress follows your quest state, live.
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
-import type { Walkthrough, WalkthroughChapter, WalkthroughStep } from "@questline/minecraft";
+import type {
+  BuildKind,
+  Walkthrough,
+  WalkthroughChapter,
+  WalkthroughStep,
+} from "@questline/minecraft";
 import { openSocket } from "@/lib/socket";
 import {
   DEFAULT_FILTERS,
@@ -21,7 +26,11 @@ import {
   visibleChapters,
   type Filters,
 } from "@/lib/walkthrough";
+import { buildHref, KIND_LABEL } from "@/lib/builds-view";
 import { Mark } from "./Mark";
+
+/** A build of the library, as a step lists it (5.8). */
+export type StepBuild = { key: string; title: string; kind: BuildKind };
 
 function Meter({ n, of }: { n: number; of: number }) {
   return (
@@ -60,6 +69,7 @@ function StepRow({
   open,
   toggle,
   check,
+  builds,
 }: {
   step: WalkthroughStep;
   chapterId: string;
@@ -67,12 +77,13 @@ function StepRow({
   open: boolean;
   toggle: () => void;
   check: (quests: string[]) => void;
+  builds?: StepBuild[];
 }) {
   const has = stepDone(step, done);
   const left = missingQuests(step, done).length;
   const panel = `wt-step-${step.id}`;
   return (
-    <li className={has ? "done" : undefined}>
+    <li className={has ? "done" : undefined} id={`step-${step.id}`}>
       <button
         type="button"
         className="tick"
@@ -99,6 +110,7 @@ function StepRow({
           <small>
             {[
               step.optional ? "Optional" : "",
+              builds?.length ? `${builds.length} build${builds.length > 1 ? "s" : ""}` : "",
               `${step.quests.length - left} / ${step.quests.length} quests`,
               minutes(step.minutes),
             ]
@@ -146,6 +158,19 @@ function StepRow({
             </>
           )}
           <Details details={step.details} />
+          {builds && builds.length > 0 && (
+            <>
+              <h4>Builds for this step</h4>
+              <ul className="wt-builds">
+                {builds.map((b) => (
+                  <li key={b.key}>
+                    <Link href={buildHref(b.key)}>{b.title}</Link>{" "}
+                    <span className="tag">{KIND_LABEL[b.kind]}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <h4>Quests</h4>
           <ul className="wt-quests">
             {step.quests.map((q) => (
@@ -167,17 +192,35 @@ export function WalkthroughView({
   walkthrough,
   initialDone,
   socketToken,
+  builds = {},
+  initialStep,
 }: {
   walkthrough: Walkthrough;
   initialDone: string[];
   socketToken: string;
+  /** The library's builds by the step where they pay off (5.8). */
+  builds?: Record<string, StepBuild[]>;
+  /** A step to open and show first, from ?step= (a build's "pays off at" link). */
+  initialStep?: string;
 }) {
+  const startChapter = initialStep
+    ? walkthrough.chapters.find((c) => c.steps.some((s) => s.id === initialStep))?.id
+    : undefined;
   const [done, setDone] = useState(() => new Set(initialDone));
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
-  const [openChapters, setOpenChapters] = useState<Set<string>>(new Set());
-  const [openSteps, setOpenSteps] = useState<Set<string>>(new Set());
+  const [openChapters, setOpenChapters] = useState<Set<string>>(
+    () => new Set(startChapter ? [startChapter] : []),
+  );
+  const [openSteps, setOpenSteps] = useState<Set<string>>(
+    () => new Set(startChapter && initialStep ? [initialStep] : []),
+  );
+
+  useEffect(() => {
+    if (startChapter && initialStep)
+      document.getElementById(`step-${initialStep}`)?.scrollIntoView({ block: "start" });
+  }, [startChapter, initialStep]);
   const [error, setError] = useState<string | null>(null);
   // Taps are sent one after another, so the server sees them in the order they were made.
   const queue = useRef(Promise.resolve());
@@ -312,6 +355,7 @@ export function WalkthroughView({
             toggleStep={(id) => setOpenSteps((s) => flip(s, id))}
             check={check}
             titles={titles}
+            builds={builds}
           />
         ))}
       </ul>
@@ -329,7 +373,9 @@ function ChapterRow({
   toggleStep,
   check,
   titles,
+  builds,
 }: {
+  builds: Record<string, StepBuild[]>;
   titles: Map<string, string>;
   chapter: WalkthroughChapter;
   steps: WalkthroughStep[];
@@ -396,6 +442,7 @@ function ChapterRow({
                   open={openSteps.has(s.id)}
                   toggle={() => toggleStep(s.id)}
                   check={check}
+                  builds={builds[s.id]}
                 />
               ))}
             </ul>

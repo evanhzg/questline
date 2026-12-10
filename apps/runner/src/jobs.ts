@@ -71,6 +71,17 @@ export const JOBS: Record<string, JobSpec> = {
     maxBudgetUsd: 1,
     timeoutMs: 8 * 60_000,
   },
+  // 5.8: drafts for the builds library, a walkthrough chapter at a time, queued by the runner itself
+  // (builds.ts), checked, then reviewed by the owner on /atmons/builds. No tools.
+  builds: {
+    job: "builds",
+    mcpTools: [],
+    builtinTools: [],
+    structured: true,
+    maxTurns: 3,
+    maxBudgetUsd: 1,
+    timeoutMs: 8 * 60_000,
+  },
 };
 
 export async function loadJob(spec: JobSpec, input: unknown) {

@@ -84,6 +84,8 @@ export const ROUTES: Record<string, JobRoute> = Object.fromEntries([
   row("translate",          "research",    claude("haiku", "low"),    WAIT,                      WAIT),
   // 5.6: notes on the default walkthrough, a few steps at a time; they need more care than a translation.
   row("walkthrough",        "research",    claude("sonnet", "medium"), WAIT,                     WAIT),
+  // 5.8: drafts for the builds library, a chapter at a time; the owner reviews each one.
+  row("builds",             "research",    claude("sonnet", "medium"), WAIT,                     WAIT),
   row("weekly_review",      "heavy",       claude("opus", "high"),    claude("sonnet", "high"),  WAIT),
   // In lean mode the plan asks: Sonnet now, or Opus after the reset. alwaysAsk covers that.
   row("master_walkthrough", "heavy",       claude("opus", "high"),    claude("sonnet", "high"),  WAIT, true),

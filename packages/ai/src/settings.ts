@@ -49,13 +49,25 @@ export const JOB_INFO: Record<string, { label: string; about: string }> = {
     about:
       "Adds checked tips to the default walkthrough, a few steps at a time, while RUNNER_WALKTHROUGH is on.",
   },
+  builds: {
+    label: "Builds library",
+    about:
+      "Drafts farms, processing, auto-crafting, storage and power builds, a chapter at a time, while RUNNER_BUILDS is on. You review each one on /atmons/builds.",
+  },
 };
 
 /**
  * Jobs the runner can run today (its `JOBS`; a runner test keeps the two in step). The settings page
  * shows these; the others appear as their tasks build them.
  */
-export const BUILT_JOBS = ["ping", "nightly_plan", "ask", "translate", "walkthrough"] as const;
+export const BUILT_JOBS = [
+  "ping",
+  "nightly_plan",
+  "ask",
+  "translate",
+  "walkthrough",
+  "builds",
+] as const;
 
 export interface JobSetting {
   /** Off: the job never runs; a queued run is skipped. */

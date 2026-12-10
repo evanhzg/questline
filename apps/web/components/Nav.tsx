@@ -12,6 +12,7 @@ const PAGES: { href: string; label: string; icon: IconName; preview?: boolean }[
   { href: "/camos", label: "Camos", icon: "camos" },
   { href: "/atmons", label: "ATMons", icon: "atmons" },
   { href: "/atmons/walkthrough", label: "Walkthrough", icon: "roadmap" },
+  { href: "/atmons/builds", label: "Builds", icon: "builds" },
   { href: "/planner", label: "Planner", icon: "planner" },
   { href: "/coach", label: "Coach", icon: "coach", preview: true },
   { href: "/progress", label: "Roadmap", icon: "roadmap" },
@@ -21,7 +22,16 @@ const PAGES: { href: string; label: string; icon: IconName; preview?: boolean }[
 /** A phone's bar holds four pages; the rest open from More. */
 const ON_BAR = 4;
 
-export function RailNav({ waiting, hidden = [] }: { waiting: number; hidden?: string[] }) {
+export function RailNav({
+  waiting,
+  buildsWaiting = 0,
+  hidden = [],
+}: {
+  waiting: number;
+  /** Build drafts waiting for review on /atmons/builds (5.8). */
+  buildsWaiting?: number;
+  hidden?: string[];
+}) {
   const path = usePathname();
   return (
     <nav className="rail-nav" aria-label="Pages">
@@ -33,6 +43,11 @@ export function RailNav({ waiting, hidden = [] }: { waiting: number; hidden?: st
           {p.href === "/todo" && waiting > 0 && (
             <span className="count" title={`${waiting} AI proposals waiting`}>
               {waiting}
+            </span>
+          )}
+          {p.href === "/atmons/builds" && buildsWaiting > 0 && (
+            <span className="count" title={`${buildsWaiting} build drafts waiting for review`}>
+              {buildsWaiting}
             </span>
           )}
         </Link>

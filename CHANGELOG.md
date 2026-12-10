@@ -9,6 +9,19 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.8.0
+
+Task 5.8: the builds and automation library.
+
+- **Builds drafted by the AI, reviewed by you** (owner's choice). While `RUNNER_BUILDS=1`, the runner's new `builds` job (Sonnet at medium, no tools, waits when the budget is lean) drafts up to four builds for one walkthrough chapter at a time: a farm, processing line, auto-crafting, storage, power or other build, with what to place, what else to gather, two to twelve build steps, and the walkthrough step where it pays off. An empty answer is fine for chapters with nothing to build.
+- **Checked before you see them.** `checkBuilds` keeps a draft only when it names a real step of the chapter, uses only item ids the pack has (with at least one the chapter's quests name), and has plain short text with no links or markup and a free key. A draft that breaks a rule is turned down whole, and you can see why.
+- **Your answer on `/atmons/builds`.** The drafts that passed wait there as a proposal per chapter (on your account, apart from the task proposals on Quests); tick the ones worth keeping and accept, or turn all down. The menu's Builds entry counts what waits. The runner then writes the accepted builds to the shared library (`PackBuild`); the web app only reads it.
+- **The pack's own items and recipes.** `quests:import` now also reads every mod jar in the pack's `mods/` folder and the pack's `kubejs/` data: item models, English names and one recipe per item (`PackItem`, migration 0021). Items the pack's KubeJS scripts name are marked, since their recipe may differ in game. On the owner's server files: 52,664 items, 20,894 with a recipe, 1,072 marked. `--no-items` skips it. A small zip reader (`jar.ts`) reads only each jar's directory and the files needed.
+- **What the machines cost.** Each build in the library lists its machines and materials by name, and what the machines cost one recipe down, added up from the pack's recipe files, saying which machines have no recipe or a recipe the scripts may change. The exact recipes come with the mod's export (5.9).
+- **On the walkthrough.** A step with builds says so and lists them under "Builds for this step", linking to the library; a build's "Pays off at" opens the walkthrough at its step (`?step=`).
+- **Pack updates.** A new pack version keeps the builds whose step is still in its walkthrough, with costs worked out again.
+- Tests: the jar reader, recipes, names and the index on a made-up pack; the checker, costs and helpers; the runner from a queued chapter to the library (Postgres, in CI). The job has not run on a real model yet.
+
 ## 5.7.0
 
 Task 5.7: the interactive walkthrough page.

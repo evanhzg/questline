@@ -22,6 +22,7 @@ import { GOAL_JOB, nightly, type NightlyDeps, type NightlyState } from "./nightl
 import { notifyTick } from "./notify";
 import { parseLanes, translateTick } from "./translate";
 import { walkthroughTick } from "./walkthrough";
+import { buildsTick } from "./builds";
 import { prismaNotify } from "./notify-send";
 import { executorInfo, remoteExecutor } from "./remote";
 import { hasRunFor, ownerAccountId, prismaStore, queueRun } from "./store";
@@ -157,6 +158,8 @@ async function worker(db: Db, accountId: string, loop: boolean) {
   };
   const walkthroughNotes = ["1", "true", "on"].includes((env.RUNNER_WALKTHROUGH ?? "").trim());
   if (walkthroughNotes) log("writing notes on the default walkthrough");
+  const buildDrafts = ["1", "true", "on"].includes((env.RUNNER_BUILDS ?? "").trim());
+  if (buildDrafts) log("drafting the builds library");
   // Shared game data is written with the connection that owns the tables (the app role only reads it).
   const packDb = env.APP_DATABASE_URL && env.DATABASE_URL ? createDb(env.DATABASE_URL) : db;
   const notifyDeps = prismaNotify(db, accountId, env, log);
@@ -184,6 +187,12 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await walkthroughTick(db, packDb, accountId, walkthroughNotes, new Date(), log);
     } catch (err) {
       log(`walkthrough notes failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      // The builds library (5.8): drafts while RUNNER_BUILDS is on; the owner's answers are always published.
+      await buildsTick(db, packDb, accountId, buildDrafts, new Date(), log);
+    } catch (err) {
+      log(`builds library failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       // Block notifications need no AI either.
