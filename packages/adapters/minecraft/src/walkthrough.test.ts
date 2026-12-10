@@ -13,6 +13,8 @@ import {
   duration,
   fingerprint,
   groupSteps,
+  hiddenQuestKind,
+  inWalkthrough,
   listOf,
   nextNotesBatch,
   overlayBookTexts,
@@ -206,17 +208,152 @@ describe("chapter order and steps", () => {
     expect(steps.map((s) => s.length)).toEqual([1, 6, 2, 1]);
   });
 
-  it("leaves out quests the player never sees, and chapters left empty", () => {
+  it("leaves out editor notes and blank leftovers, and keeps secrets as marked optional steps", () => {
+    const editor = q("A2", "A", [], {
+      hidden: "invisible",
+      optional: true,
+      titled: false,
+      title: "AllRightsReserved",
+      description: [
+        "As all AllTheMods packs are licensed under All Rights Reserved...",
+        "This quest is intentionally hidden, if you're seeing this, you're in editing mode.",
+      ],
+      tasks: [{ id: "T2", type: "checkmark", title: "AllRightsReserved" }],
+      rewards: [{ id: "R2", type: "xp", xp: 100 }],
+    });
+    const leftover = q("A3", "A", [], {
+      hidden: "invisible",
+      optional: true,
+      titled: false,
+      title: "Check this off",
+      tasks: [{ id: "T3", type: "checkmark", title: "Check this off" }],
+    });
+    const visOpt = q("A4", "A", ["A1"], { optional: true, title: "Visible Optional" });
+    const secretItem = q("A5", "A", ["A1"], {
+      hidden: "invisible",
+      optional: true,
+      title: "Alloy Trident",
+      tasks: [
+        {
+          id: "T5",
+          type: "item",
+          title: "Alloy Trident",
+          target: "allthemodium:alloy_trident",
+          count: 1,
+        },
+      ],
+    });
+    const secretEgg = q("A6", "A", ["A1"], {
+      hidden: "invisible",
+      optional: true,
+      title: "Jet Boots",
+      subtitle: "You thought using an Elytra was hard?",
+      description: ["There's no way of using Jet Boots without taking damage..."],
+      tasks: [
+        {
+          id: "T6",
+          type: "advancement",
+          title: "Advancement: Fly Into Wall",
+          target: "pneumaticcraft:fly_into_wall",
+        },
+      ],
+      rewards: [{ id: "R6", type: "xp", xp: 100 }],
+    });
+    expect(hiddenQuestKind(editor)).toBe("editor");
+    expect(hiddenQuestKind(leftover)).toBe("leftover");
+    expect(hiddenQuestKind(secretItem)).toBe("secret");
+    expect(hiddenQuestKind(secretEgg)).toBe("secret");
+    expect(inWalkthrough(editor)).toBe(false);
+    expect(inWalkthrough(leftover)).toBe(false);
+    expect(inWalkthrough(secretItem)).toBe(true);
+
     const b = smallBook([
+      { id: "A", quests: [q("A1", "A"), editor, leftover, visOpt, secretItem, secretEgg] },
       {
-        id: "A",
-        quests: [q("A1", "A"), q("A2", "A", [], { hidden: "invisible", optional: true })],
+        id: "B",
+        quests: [
+          q("B1", "B", [], {
+            hidden: "invisible",
+            optional: true,
+            titled: false,
+            title: "AllRightsReserved",
+            tasks: [{ id: "TB", type: "checkmark", title: "AllRightsReserved" }],
+          }),
+        ],
       },
-      { id: "B", quests: [q("B1", "B", [], { hidden: "invisible", optional: true })] },
     ]);
-    const out = buildWalkthrough(b);
+    const out = buildWalkthrough(b, "2.2.1");
     expect(out.chapters.map((c) => c.id)).toEqual(["A"]);
-    expect(out.counts.quests).toBe(1);
+    expect(out.counts.quests).toBe(4);
+    const ch = out.chapters[0]!;
+    // Secret optional quests are grouped separately from visible optional quests at the same depth.
+    expect(
+      ch.steps.map((s) => ({ quests: s.quests, optional: s.optional, secret: !!s.secret })),
+    ).toEqual([
+      { quests: ["A1"], optional: false, secret: false },
+      { quests: ["A4"], optional: true, secret: false },
+      { quests: ["A5", "A6"], optional: true, secret: true },
+    ]);
+    // Parent step does not spoil secret quests in "Opens ..." and keeps its required minutes untouched.
+    expect(ch.steps[0]!.why).toEqual(["Opens 1 quest: Visible Optional."]);
+    expect(ch.minutes).toBe(1);
+    const sec = ch.steps[2]!;
+    expect(sec.details).toContainEqual(
+      expect.objectContaining({
+        kind: "tip",
+        source: "rules",
+        quest: "A5",
+        text: "Alloy Trident: hidden in the quest book until it is done.",
+      }),
+    );
+    expect(walkthroughMarkdown(out).join("\n")).toContain("(optional, secret)");
+    expect(nextNotesBatch(ch, null)?.input.steps.find((s) => s.step === "A5")).toMatchObject({
+      optional: true,
+      secret: true,
+    });
+
+    // French localization overlays PackText onto secret steps via the 5.13 path.
+    const loneSecretBook = smallBook([
+      {
+        id: "S",
+        quests: [
+          q("S1", "S"),
+          q("S2", "S", ["S1"], {
+            hidden: "invisible",
+            optional: true,
+            title: "Hidden Craft",
+            description: ["Secret tip."],
+            tasks: [
+              { id: "TS2", type: "item", title: "Alloy Trident", target: "mod:trident", count: 1 },
+            ],
+          }),
+        ],
+      },
+    ]);
+    const fr = buildWalkthrough(
+      overlayBookTexts(
+        loneSecretBook,
+        new Map([
+          ["quest.S2.title", "Artisanat caché"],
+          ["quest.S2.quest_desc", "Astuce secrète."],
+          ["task.TS2.title", "Trident en alliage"],
+        ]),
+      ),
+      "2.2.1",
+      "fr",
+    );
+    const frSec = fr.chapters[0]!.steps[1]!;
+    expect(frSec).toMatchObject({ title: "Artisanat caché", optional: true, secret: true });
+    expect(frSec.do[0]!.text).toBe("Obtenir Trident en alliage");
+    expect(frSec.why).toEqual([
+      "Secret optionnel : caché dans le livre de quêtes jusqu'à ce qu'il soit terminé.",
+    ]);
+    expect(frSec.details).toContainEqual({
+      kind: "tip",
+      text: "Astuce secrète.",
+      source: "book",
+      quest: "S2",
+    });
   });
 
   it("warns about a hand-in worth automating", () => {

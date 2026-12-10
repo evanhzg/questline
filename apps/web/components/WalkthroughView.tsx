@@ -131,14 +131,22 @@ function StepRow({
   const added = t?.added;
   const has = stepDone(step, done);
   const left = missingQuests(step, done).length;
+  // Secrets stay behind a spoiler placeholder until tapped open or completed (5.14), like /atmons.
+  const concealed = !!step.secret && !has && !open;
+  const displayTitle = concealed ? (fr ? "Secret caché" : "Hidden secret") : step.title;
   const panel = `wt-step-${step.id}`;
   return (
-    <li className={has ? "done" : undefined} id={`step-${step.id}`}>
+    <li
+      className={
+        [has ? "done" : "", step.secret ? "wt-secret" : ""].filter(Boolean).join(" ") || undefined
+      }
+      id={`step-${step.id}`}
+    >
       {added ? (
         <button
           type="button"
           className="tick"
-          aria-label={fr ? `${step.title} : marquer comme fait` : `${step.title}: mark done`}
+          aria-label={fr ? `${displayTitle} : marquer comme fait` : `${displayTitle}: mark done`}
           title={fr ? "Marquer cette étape comme faite" : "Mark this step done"}
           onClick={() => onTailor?.(added.ref, "finish")}
         >
@@ -152,11 +160,11 @@ function StepRow({
           aria-label={
             has
               ? fr
-                ? `${step.title} : terminé`
-                : `${step.title}: done`
+                ? `${displayTitle} : terminé`
+                : `${displayTitle}: done`
               : fr
-                ? `${step.title} : marquer ${left === 1 ? "la quête" : `${left} quêtes`} comme faite${left > 1 ? "s" : ""}`
-                : `${step.title}: mark ${left === 1 ? "the quest" : `${left} quests`} done`
+                ? `${displayTitle} : marquer ${left === 1 ? "la quête" : `${left} quêtes`} comme faite${left > 1 ? "s" : ""}`
+                : `${displayTitle}: mark ${left === 1 ? "the quest" : `${left} quests`} done`
           }
           title={
             has
@@ -180,32 +188,40 @@ function StepRow({
         onClick={toggle}
       >
         <span className="line-main">
-          <b>{step.title}</b>
+          <b>{displayTitle}</b>
           <small>
-            {[
-              added ? (fr ? "Ajouté par l'IA" : "Added by the AI") : "",
-              t?.moved ? (fr ? "Déplacé par l'IA" : "Moved by the AI") : "",
-              step.optional ? (fr ? "Optionnel" : "Optional") : "",
-              t?.ready ? (fr ? "Vous avez le nécessaire" : "You have what to bring") : "",
-              t?.blocked
-                ? fr
-                  ? "Attend une quête hors de votre route"
-                  : "Waits on a quest off your route"
-                : "",
-              builds?.length
-                ? fr
-                  ? `${builds.length} construction${builds.length > 1 ? "s" : ""}`
-                  : `${builds.length} build${builds.length > 1 ? "s" : ""}`
-                : "",
-              added
-                ? ""
-                : fr
-                  ? `${step.quests.length - left} / ${step.quests.length} quêtes`
-                  : `${step.quests.length - left} / ${step.quests.length} quests`,
-              added ? "" : minutes(step.minutes),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {concealed
+              ? [
+                  fr ? "Optionnel" : "Optional",
+                  fr ? "Secret" : "Secret",
+                  fr ? "Caché en jeu pour l'instant" : "Hidden in game for now",
+                  fr ? "Appuyer pour révéler" : "Tap to reveal",
+                ].join(" · ")
+              : [
+                  added ? (fr ? "Ajouté par l'IA" : "Added by the AI") : "",
+                  t?.moved ? (fr ? "Déplacé par l'IA" : "Moved by the AI") : "",
+                  step.optional ? (fr ? "Optionnel" : "Optional") : "",
+                  step.secret ? (fr ? "Secret" : "Secret") : "",
+                  t?.ready ? (fr ? "Vous avez le nécessaire" : "You have what to bring") : "",
+                  t?.blocked
+                    ? fr
+                      ? "Attend une quête hors de votre route"
+                      : "Waits on a quest off your route"
+                    : "",
+                  builds?.length
+                    ? fr
+                      ? `${builds.length} construction${builds.length > 1 ? "s" : ""}`
+                      : `${builds.length} build${builds.length > 1 ? "s" : ""}`
+                    : "",
+                  added
+                    ? ""
+                    : fr
+                      ? `${step.quests.length - left} / ${step.quests.length} quêtes`
+                      : `${step.quests.length - left} / ${step.quests.length} quests`,
+                  added ? "" : minutes(step.minutes),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
           </small>
         </span>
         <span className="wt-caret" aria-hidden="true">
@@ -363,10 +379,17 @@ export function WalkthroughView({
       tailored
       ? walkthrough.chapters[0]?.id
       : undefined;
+  const startSecret =
+    !!initialStep &&
+    walkthrough.chapters.some((c) => c.steps.some((s) => s.id === initialStep && s.secret));
+  const hasSecrets = walkthrough.chapters.some((c) => c.steps.some((s) => s.secret));
   const [done, setDone] = useState(() => new Set(initialDone));
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...DEFAULT_FILTERS,
+    ...(startSecret ? { showSecrets: true } : {}),
+  }));
   const [openChapters, setOpenChapters] = useState<Set<string>>(
     () => new Set(startChapter ? [startChapter] : []),
   );
@@ -493,6 +516,16 @@ export function WalkthroughView({
           />
           {fr ? "Afficher les étapes optionnelles" : "Show optional steps"}
         </label>
+        {hasSecrets && (
+          <label className="by-points">
+            <input
+              type="checkbox"
+              checked={filters.showSecrets}
+              onChange={(e) => setFilter({ showSecrets: e.target.checked })}
+            />
+            {fr ? "Afficher les secrets" : "Show secrets"}
+          </label>
+        )}
       </div>
       {error && (
         <p className="error" role="alert">
@@ -531,6 +564,7 @@ export function WalkthroughView({
             chapter={chapter}
             steps={steps}
             done={done}
+            showSecrets={filters.showSecrets}
             // A search opens the chapters it found things in.
             open={searching || openChapters.has(chapter.id)}
             toggle={() => setOpenChapters((s) => flip(s, chapter.id))}
@@ -672,6 +706,7 @@ function ChapterRow({
   chapter,
   steps,
   done,
+  showSecrets,
   open,
   toggle,
   openSteps,
@@ -688,6 +723,7 @@ function ChapterRow({
   chapter: WalkthroughChapter;
   steps: WalkthroughStep[];
   done: Set<string>;
+  showSecrets: boolean;
   open: boolean;
   toggle: () => void;
   openSteps: Set<string>;
@@ -697,6 +733,13 @@ function ChapterRow({
 }) {
   const fr = lang === "fr";
   const p = chapterProgress(chapter, done);
+  const hiddenSecrets = showSecrets
+    ? 0
+    : chapter.steps.filter((s) => s.secret && !stepDone(s, done)).length;
+  const shownOptional = Math.max(0, p.optional - hiddenSecrets);
+  const shownSecrets = chapter.steps.filter(
+    (s) => s.secret && (showSecrets || stepDone(s, done)),
+  ).length;
   const complete = p.total > 0 && p.done === p.total;
   const panel = `wt-chapter-${chapter.id}`;
   return (
@@ -716,10 +759,10 @@ function ChapterRow({
           <small>
             {[
               chapter.subtitle,
-              p.optional
+              shownOptional
                 ? fr
-                  ? `${p.optional} optionnelle${p.optional > 1 ? "s" : ""}`
-                  : `${p.optional} optional`
+                  ? `${shownOptional} optionnelle${shownOptional > 1 ? "s" : ""}${shownSecrets ? ` dont ${shownSecrets} secrète${shownSecrets > 1 ? "s" : ""}` : ""}`
+                  : `${shownOptional} optional${shownSecrets ? ` (${shownSecrets} secret)` : ""}`
                 : "",
               minutes(chapter.minutes),
             ]

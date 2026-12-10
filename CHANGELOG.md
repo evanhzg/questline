@@ -21,6 +21,16 @@ Task 5.15: Ghost structures in game (numbered 5.13 until 5.13.1). Questline Link
 - **Assumed, owner to confirm** (the choice card was not answered yet): see-through ghosts drawn by the client half; a marked vanilla compass and any linked storage, not new mod items; air only at 10 blocks a second; picked with commands and the walkthrough.
 - **Checks.** Unit tests for turning, placing, the built check, item counts, the payload and the store; four game tests on a real 1.21.1 server (`./gradlew runGameTestServer`, never in the jar): the builder builds from what it holds with the right facing and one door for two halves, leaves dirt but replaces grass, stops when short, and respects a claim. The client drawing has not been seen in a game yet.
 
+## 5.14.0
+
+Task 5.14: Hidden optional quests in the walkthrough (built by Gemini as Claude's sidekick).
+
+- **Classifying invisible optional quests (`walkthrough.ts` in `@questline/minecraft`).** `hiddenQuestKind` and `inWalkthrough` group `hidden === "invisible"` optional quests by their quest-book signals: checkmark-only copyright/authoring notes (`editor`) and untitled empty checkmark placeholders (`leftover`) stay out along with empty chapters, while player-facing secrets and easter eggs (`secret`) are added as `optional: true, secret: true` steps. Secret steps group apart from visible optional steps, stay out of parent `Opens ...` lines and required chapter minutes, carry `secret: true` into AI `walkthrough` and `tailor` inputs, keep 5.10's optional-step placement rules in `tailor.ts`, and render in French through `PackText` (5.13).
+- **On the real All the Mons book** (2.2.1, read locally): 70 chapters, 2,036 steps, 4,656 of 4,716 quests — adding the 2 real secrets (`Allthemodium Alloy Trident` and `Jet Boots`) while leaving out the 59 `AllRightsReserved` editor notes, 1 blank `Check this off` dev leftover, and the empty `Intro` chapter.
+- **Walkthrough page (`/atmons/walkthrough`, Default and For you).** `WalkthroughView.tsx` and `apps/web/lib/walkthrough.ts` add a `Show secrets` / `Afficher les secrets` filter (off by default; completed secrets still show unless done steps are hidden), mark secret steps `Optional · Secret` / `Optionnel · Secret`, keep incomplete secret titles/tasks/descriptions behind a `Hidden secret · Tap to reveal` / `Secret caché · Appuyer pour révéler` spoiler toggle until done (matching `/atmons`), and exclude hidden secrets from search results and chapter optional counts until revealed by the filter or completed.
+- **Assumed, owner to confirm** (the Pane choice card was not answered yet): include secrets and easter eggs only (drop editor copyright notes and blank leftovers), hide them behind a `Show secrets` filter off by default, and use a spoiler toggle until done.
+- **Checks.** Unit tests cover hidden-quest classification, grouping, non-spoiler parent `why` lines, Markdown/AI inputs, French `PackText` overlay, `tailorWalkthrough` optional placement, and web secret filters/search. The page was not opened in a browser and the database tests run in CI only.
+
 ## 5.13.1
 
 The roadmap's last Phase 5 steps are renumbered, so each task's number matches its release (owner, 2026-12-10):

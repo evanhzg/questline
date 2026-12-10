@@ -516,10 +516,10 @@
           "kind": "step",
           "id": "5.14",
           "title": "Walkthrough: hidden optional quests",
-          "status": "planned",
+          "status": "done",
           "model": "Sonnet 5.5",
           "effort": "medium",
-          "note": "Invisible optional quests (secrets, easter eggs) are left out of the walkthrough since 5.6; pick which belong and add them as marked optional steps"
+          "note": "Secrets and easter eggs kept as marked optional steps (`secret: true`), while editor copyright notes and blank dev leftovers stay out; on /atmons/walkthrough (Default and For you, EN & FR), hidden behind a Show secrets filter (off by default) with a spoiler toggle until done"
         },
         {
           "kind": "step",
