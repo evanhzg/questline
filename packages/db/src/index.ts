@@ -26,6 +26,10 @@ export interface Scope {
   tokenHash?: string;
   steamId?: string;
   inviteHash?: string;
+  /** A Minecraft link code being redeemed (5.3). */
+  linkHash?: string;
+  /** The Minecraft server device whose token was checked: it sees the links made on it (5.3). */
+  deviceId?: string;
 }
 
 /** Runs queries in one transaction that can see only what the scope allows. */
@@ -40,7 +44,9 @@ export function scoped<T>(
       set_config('app.account_id', ${scope.accountId ?? ""}, true),
       set_config('app.token_hash', ${scope.tokenHash ?? ""}, true),
       set_config('app.steam_id', ${scope.steamId ?? ""}, true),
-      set_config('app.invite_hash', ${scope.inviteHash ?? ""}, true)`;
+      set_config('app.invite_hash', ${scope.inviteHash ?? ""}, true),
+      set_config('app.link_hash', ${scope.linkHash ?? ""}, true),
+      set_config('app.device_id', ${scope.deviceId ?? ""}, true)`;
     return fn(tx);
   });
 }

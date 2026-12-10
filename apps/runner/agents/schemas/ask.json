@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "answer": { "type": "string", "maxLength": 600 },
+    "note": { "type": "string" }
+  },
+  "required": ["answer", "note"],
+  "additionalProperties": false
+}

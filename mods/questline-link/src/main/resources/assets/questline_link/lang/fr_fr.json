@@ -1,0 +1,55 @@
+{
+  "key.categories.questline_link": "Questline Link",
+  "key.questline_link.toggle_hud": "Afficher ou masquer le HUD Questline",
+
+  "hud.questline_link.title": "Questline",
+  "hud.questline_link.step": "Ensuite : %s",
+  "hud.questline_link.chapter": "Chapitre : %s",
+  "hud.questline_link.quest_progress": "Quête : %s %%",
+  "hud.questline_link.book": "Livre : %s / %s quêtes",
+  "hud.questline_link.none": "Aucune quête ouverte pour l'instant",
+  "hud.questline_link.on": "HUD Questline affiché",
+  "hud.questline_link.off": "HUD Questline masqué",
+
+  "commands.questline_link.help.title": "Commandes de Questline Link :",
+  "commands.questline_link.help.link": "/ql link <code> : relie votre joueur à votre compte Questline (faites le code sur le site, Settings > Joueurs Minecraft)",
+  "commands.questline_link.help.next": "/ql next : la prochaine quête à faire",
+  "commands.questline_link.help.done": "/ql done : marque cette quête comme faite",
+  "commands.questline_link.help.skip": "/ql skip : met cette quête de côté et montre la suivante",
+  "commands.questline_link.help.ask": "/ql ask <question> : posez une question à Questline ; la réponse arrive dans le chat",
+  "commands.questline_link.help.where": "/ql where [objet] : les quêtes qui demandent un objet ou le donnent (l'objet en main si aucun nom)",
+
+  "commands.questline_link.not_configured": "Questline Link n'est pas encore configuré sur ce serveur. Le propriétaire du serveur ajoute l'adresse de Questline et un jeton de serveur Minecraft dans serverconfig/questline_link-server.toml.",
+  "commands.questline_link.unreachable": "Questline n'a pas répondu. Réessayez dans un instant.",
+  "commands.questline_link.refused": "Questline a refusé le jeton de ce serveur. Le propriétaire du serveur doit le vérifier dans la configuration.",
+  "commands.questline_link.not_linked": "Votre joueur n'est pas encore relié à Questline. Sur le site, ouvrez Settings > Joueurs Minecraft, faites un code, puis tapez /ql link <code>.",
+  "commands.questline_link.no_book": "Questline n'a pas encore de livre de quêtes pour ce pack.",
+  "commands.questline_link.busy": "Toujours en attente de la dernière réponse de Questline.",
+
+  "commands.questline_link.link.sent": "Liaison de votre joueur...",
+  "commands.questline_link.link.ok": "Relié à votre compte Questline. Les quêtes que vous terminez ici sont cochées sur le site.",
+  "commands.questline_link.link.bad": "Ce code est inconnu, déjà utilisé ou expiré. Faites-en un nouveau sur le site.",
+
+  "commands.questline_link.next.step": "Ensuite : %s (%s)",
+  "commands.questline_link.next.tasks": "À faire : %s",
+  "commands.questline_link.next.book": "Livre de quêtes : %s quêtes faites sur %s",
+  "commands.questline_link.next.none": "Rien d'ouvert pour l'instant : chaque quête que vous pouvez commencer est faite ou mise de côté.",
+
+  "commands.questline_link.done.ok": "Marquée comme faite : %s",
+  "commands.questline_link.done.none": "Il n'y a pas de quête à marquer comme faite.",
+  "commands.questline_link.skip.ok": "Mise de côté : %s",
+  "commands.questline_link.skip.none": "Il n'y a pas de quête à mettre de côté.",
+
+  "commands.questline_link.ask.sent": "Question envoyée. La réponse s'affichera ici, dans le chat.",
+  "commands.questline_link.ask.too_many": "Vous avez déjà des questions en attente. Attendez d'abord leurs réponses.",
+  "commands.questline_link.ask.answer": "Questline : %s",
+  "commands.questline_link.ask.failed": "Questline n'a pas pu répondre à cette question.",
+  "commands.questline_link.ask.late": "Pas encore de réponse. Elle s'affichera sur le site dès qu'elle sera prête.",
+
+  "commands.questline_link.where.no_item": "Tenez un objet, ou nommez-en un : /ql where <objet>.",
+  "commands.questline_link.where.none": "Aucune quête ne demande ni ne donne %s.",
+  "commands.questline_link.where.head": "%s dans le livre de quêtes :",
+  "commands.questline_link.where.task": "- %s (%s) : le demande",
+  "commands.questline_link.where.reward": "- %s (%s) : le donne",
+  "commands.questline_link.where.done": "%s, faite"
+}

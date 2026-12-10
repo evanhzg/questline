@@ -15,6 +15,7 @@ Every command below runs **as root on the server**, exactly as written. The only
 | Keep a copy of the database on your PC            | [Backups](#backups)                               |
 | Load or update the All the Mons quest book        | [Minecraft quest book](#minecraft-quest-book)     |
 | Mark quests done from the Minecraft server        | [Minecraft save watcher](#minecraft-save-watcher) |
+| `/ql` in game and a HUD, with the Link mod        | [Questline Link mod](#questline-link-mod)         |
 | The site shows something else, or a step failed   | [Something went wrong](#something-went-wrong)     |
 
 If Questline already opens in your browser, the server is set up: **do not run the First time steps again**. Go to Every update.
@@ -194,6 +195,22 @@ The watcher (5.2) reads the quest progress FTB Quests keeps in the world, `world
 4. **Keep it running** (optional): `deploy/systemd/questline-quest-watcher.service` is a template, not installed by `deploy.sh`. It needs a user that can read the world's files, and an env file (`/etc/questline/quest-watcher.env`, mode 0600) with `QUESTLINE_TOKEN`, `QUESTLINE_URL`, `WATCH_WORLD` and `WATCH_TEAM`. It looks every 30 seconds and posts only when the completed list changed.
 
 A friend who plays on the server gets their own token, on their own account, and their own `--team`.
+
+## Questline Link mod
+
+The mod (5.3, `mods/questline-link`, NeoForge 1.21.1, Java 21) goes on the Minecraft server; players may add it to their client for the HUD, but need not. It listens to FTB Quests' quest events and to advancements on the server, posts them to Questline with a Minecraft server token, and answers `/ql` in chat in each player's game language (English or French). It uses NeoForge's and FTB Quests' events only: nothing reads the game's memory and nothing is injected. With the mod running, the save watcher is not needed.
+
+1. **Run the migration** (`0017_minecraft_link`): Every update does it.
+2. **Build the jar** on any machine with internet access (it fetches Java 21 and NeoForge the first time):
+   ```bash
+   cd mods/questline-link && ./gradlew build
+   ```
+   The jar is `build/libs/questline_link-<version>.jar`. Put it in the server's `mods/` folder, and in a player's own `mods/` folder for the HUD.
+3. **Make a token**: on `/settings` > Devices and tokens, choose Minecraft server, as for the watcher (the same token works for both).
+4. **Configure** after the first start: in the server's `world/serverconfig/questline_link-server.toml`, set `url` to your Questline address and `token` to the token, then restart. This file holds a secret: keep it out of a modpack and out of the repo. It is a SERVER config (owner's choice), and NeoForge may sync server configs to players who join: only let people you trust on the server, and make a new token if it was ever shared.
+5. **Link each player**: on `/settings` > Minecraft players, press Make a code, then type `/ql link <code>` in game within 10 minutes. From then on the quests that player's FTB team completes are marked on that player's account (each friend links their own), and `/ql next`, `/ql done`, `/ql skip`, `/ql ask <question>` and `/ql where [item]` answer in chat. `/ql` alone lists them.
+
+On each login the player's team's whole book is sent once, so quests finished while Questline was away are caught up. Answers to `/ql ask` come from the AI runner, which works for the owner only: a friend's questions wait on their account. On a client with the mod, H shows or hides the HUD (Controls > Questline Link).
 
 ## Gemini
 

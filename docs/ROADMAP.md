@@ -82,12 +82,13 @@ Week 9. Make the site yours, and manage the AI from it. 5 of 5 steps done.
 
 ## P5 Minecraft
 
-Weeks 10 to 12. All the Mons and other quest-book packs, with a HUD. 2 of 4 steps done.
+Weeks 10 to 12. All the Mons and other quest-book packs, with a HUD. 3 of 5 steps done.
 
 - [x] **5.1** Quest-book import (v5.1.0) (The pack's FTB Quests book read from its files into atmons-quests@<version>; /atmons lists the chapters and their quests, tap to mark done. A new pack version carries progress over by quest id)
 - [x] **5.2** Save watcher (v5.2.0) (A watcher reads FTB Quests team progress from the world files and posts completed quests; the server marks them done; not installed on the VPS yet)
-- [ ] **5.3** Questline Link mod
+- [x] **5.3** Questline Link mod (v5.3.0) (NeoForge 1.21.1 mod, server side first: FTB Quests completions and advancements sent with the server token, /ql link, next, done, skip, ask and where in chat in English or French, a small HUD on a toggle key for clients with the mod. Players link on /settings. Builds and its unit tests pass; not yet run in game. Later: Cobblemon events, recipe export, map waypoints, the Walkthrough screen)
 - [ ] **5.4** ATMons pathfinder
+- [ ] **5.5** Quest translations (Translate the imported quest book (names, descriptions, tasks) into French and other languages, shown on the website in the user's language, and in game through the mod, using the pack's lang files or resource-pack style translations where possible)
 
 > **⚪ Not yet:** the quest book is imported, the mod is connected, and the HUD shows the next 5 steps
 

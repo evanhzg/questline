@@ -122,6 +122,8 @@ model Account {
   invitesMade   Invite[]           @relation("InviteIssuer")
   sharesOut     Share[]            @relation("ShareOwner")
   sharesIn      Share[]            @relation("ShareFriend")
+  linkCodes     LinkCode[]
+  mcLinks       MinecraftLink[]
 }
 
 model Invite {
@@ -158,6 +160,37 @@ model Device {
 
   events   Event[]
   readings Reading[]
+  mcLinks  MinecraftLink[]
+}
+
+/// A one-time code made on /settings so a Minecraft player can link to the account with
+/// `/ql link <code>` on a server running Questline Link (5.3). Only its hash is kept.
+model LinkCode {
+  id        String    @id @default(cuid())
+  accountId String
+  account   Account   @relation(fields: [accountId], references: [id])
+  codeHash  String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([accountId])
+}
+
+/// A Minecraft player linked to an account on one server, the server's MINECRAFT_SERVER device (5.3).
+/// The server's token acts for that account only for this player: progress, /ql answers, advancements.
+model MinecraftLink {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id])
+  deviceId   String
+  device     Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  playerUuid String
+  playerName String
+  createdAt  DateTime @default(now())
+
+  @@unique([deviceId, playerUuid])
+  @@index([accountId])
 }
 
 model Game {
@@ -223,7 +256,7 @@ model Progress {
   account   Account  @relation(fields: [accountId], references: [id])
   nodeId    String
   node      Node     @relation(fields: [nodeId], references: [id])
-  state     String   @default("locked") // locked | open | doing | done
+  state     String   @default("locked") // locked | open | doing | done | skipped (set aside with /ql skip)
   counter   Int      @default(0)
   target    Int?
   counts    Json     @default("{}") // challenge counts per game mode: {"mp": 12}

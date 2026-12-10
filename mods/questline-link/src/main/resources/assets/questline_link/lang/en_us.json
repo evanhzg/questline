@@ -1,0 +1,55 @@
+{
+  "key.categories.questline_link": "Questline Link",
+  "key.questline_link.toggle_hud": "Show or hide the Questline HUD",
+
+  "hud.questline_link.title": "Questline",
+  "hud.questline_link.step": "Next: %s",
+  "hud.questline_link.chapter": "Chapter: %s",
+  "hud.questline_link.quest_progress": "Quest: %s%%",
+  "hud.questline_link.book": "Book: %s / %s quests",
+  "hud.questline_link.none": "No open quest right now",
+  "hud.questline_link.on": "Questline HUD shown",
+  "hud.questline_link.off": "Questline HUD hidden",
+
+  "commands.questline_link.help.title": "Questline Link commands:",
+  "commands.questline_link.help.link": "/ql link <code>: link your player to your Questline account (make the code on the website, Settings > Minecraft players)",
+  "commands.questline_link.help.next": "/ql next: the next quest to do",
+  "commands.questline_link.help.done": "/ql done: mark that quest done",
+  "commands.questline_link.help.skip": "/ql skip: set that quest aside and show the next one",
+  "commands.questline_link.help.ask": "/ql ask <question>: ask Questline; the answer comes in chat",
+  "commands.questline_link.help.where": "/ql where [item]: the quests that ask for an item or give it (the item in your hand without a name)",
+
+  "commands.questline_link.not_configured": "Questline Link is not set up on this server yet. The server owner adds the Questline address and a Minecraft server token in serverconfig/questline_link-server.toml.",
+  "commands.questline_link.unreachable": "Questline did not answer. Try again in a moment.",
+  "commands.questline_link.refused": "Questline refused this server's token. The server owner should check it in the config.",
+  "commands.questline_link.not_linked": "Your player is not linked to Questline yet. On the website, open Settings > Minecraft players, make a code, then type /ql link <code>.",
+  "commands.questline_link.no_book": "Questline has no quest book for this pack yet.",
+  "commands.questline_link.busy": "Still waiting for Questline's last answer.",
+
+  "commands.questline_link.link.sent": "Linking your player...",
+  "commands.questline_link.link.ok": "Linked to your Questline account. The quests you finish here are marked on the website.",
+  "commands.questline_link.link.bad": "That code is unknown, already used or expired. Make a new one on the website.",
+
+  "commands.questline_link.next.step": "Next: %s (%s)",
+  "commands.questline_link.next.tasks": "To do: %s",
+  "commands.questline_link.next.book": "Quest book: %s of %s quests done",
+  "commands.questline_link.next.none": "Nothing open right now: every quest you can start is done or set aside.",
+
+  "commands.questline_link.done.ok": "Marked done: %s",
+  "commands.questline_link.done.none": "There is no quest to mark done.",
+  "commands.questline_link.skip.ok": "Set aside: %s",
+  "commands.questline_link.skip.none": "There is no quest to set aside.",
+
+  "commands.questline_link.ask.sent": "Question sent. The answer will show here in chat.",
+  "commands.questline_link.ask.too_many": "You already have questions waiting. Wait for their answers first.",
+  "commands.questline_link.ask.answer": "Questline: %s",
+  "commands.questline_link.ask.failed": "Questline could not answer that question.",
+  "commands.questline_link.ask.late": "No answer yet. It will show on the website once it is ready.",
+
+  "commands.questline_link.where.no_item": "Hold an item, or name one: /ql where <item>.",
+  "commands.questline_link.where.none": "No quest asks for %s or gives it.",
+  "commands.questline_link.where.head": "%s in the quest book:",
+  "commands.questline_link.where.task": "- %s (%s): asks for it",
+  "commands.questline_link.where.reward": "- %s (%s): gives it",
+  "commands.questline_link.where.done": "%s, done"
+}

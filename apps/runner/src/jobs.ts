@@ -40,6 +40,16 @@ export const JOBS: Record<string, JobSpec> = {
     maxBudgetUsd: 1,
     timeoutMs: 10 * 60_000,
   },
+  // 5.3: a question typed in game with `/ql ask`, answered in chat. Reads only; changes nothing.
+  ask: {
+    job: "ask",
+    mcpTools: ["get_profile", "get_progress"],
+    builtinTools: [],
+    structured: true,
+    maxTurns: 6,
+    maxBudgetUsd: 0.25,
+    timeoutMs: 3 * 60_000,
+  },
 };
 
 export async function loadJob(spec: JobSpec, input: unknown) {

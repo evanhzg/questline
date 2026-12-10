@@ -15,6 +15,13 @@ describe("aiJobs", () => {
         alwaysAsk: false,
       }),
       expect.objectContaining({
+        job: "ask",
+        label: "Quick answer",
+        provider: "claude",
+        tableModel: "haiku",
+        tableEffort: "low",
+      }),
+      expect.objectContaining({
         job: "nightly_plan",
         label: "Nightly goals",
         provider: "claude",

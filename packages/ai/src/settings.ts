@@ -46,7 +46,7 @@ export const JOB_INFO: Record<string, { label: string; about: string }> = {
  * Jobs the runner can run today (its `JOBS`; a runner test keeps the two in step). The settings page
  * shows these; the others appear as their tasks build them.
  */
-export const BUILT_JOBS = ["ping", "nightly_plan"] as const;
+export const BUILT_JOBS = ["ping", "nightly_plan", "ask"] as const;
 
 export interface JobSetting {
   /** Off: the job never runs; a queued run is skipped. */

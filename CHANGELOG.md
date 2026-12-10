@@ -9,6 +9,23 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.3.1
+
+Design change to 5.3 (owner's choice): the mod's config is a NeoForge SERVER config, `<world>/serverconfig/questline_link-server.toml`, instead of a COMMON one in `config/`. NeoForge may sync server configs to players who join, and the file holds the server token: `deploy/README.md` now says to keep the server to people you trust and to make a new token if it was ever shared. The week % for 5.3 is logged: 18 to 20.
+
+## 5.3.0
+
+Questline Link, the Minecraft mod (`mods/questline-link`, NeoForge 1.21.1, Java 21). Server side first, so it works alone: players without the client mod get every command and answer in chat.
+
+- **Quests and advancements**: on the server, FTB Quests' quest-completed event (server side only, keyed by quest id and team) and NeoForge's advancement event are sent to Questline with the Minecraft server token, every 5 seconds, kept and sent again when Questline is away. On each login the player's team's whole book is sent once, which fills any gap. Quests are marked on the accounts the team's players linked, and on no other; advancements are kept once per player as `mc.advancement` events. Only NeoForge's and FTB Quests' events and APIs: nothing reads the game's memory or is injected.
+- **Linking**: `/settings` > Minecraft players makes a one-time code (10 minutes); `/ql link <code>` in game links that player on that server to your account. Unlink there too. New tables `LinkCode` and `MinecraftLink` with row-level security: a server sees only the links made on it, and can make one only for the account whose code is redeemed (migration `0017_minecraft_link`).
+- **`/ql`**: `next` (the first open required quest in the book's order, until the 5.4 pathfinder), `done` and `skip` (on the quest last shown; a quest set aside is the new `skipped` state, never one already done), `ask <question>` (queues the runner's new `ask` job: it reads your progress and changes nothing, and its answer comes back in chat), `where [item]` (quests that ask for the item or give it; the item in hand without a name). `/ql` alone lists them.
+- **HUD**: a client with the mod shows the next quest, its chapter, the quest's progress in FTB Quests and the book's, top left, shown or hidden with H (Controls > Questline Link). It is sent on an optional channel, so clients without the mod still join.
+- **Two languages**: every message, HUD line, key name and category is a translatable text in `en_us.json` and `fr_fr.json`; the server also sends its own text in the player's game language, for players without the mod. A JUnit test checks both files have the same keys and arguments, and that every key the code uses exists. The new `/settings` section is in English and French too (`apps/web/lib/i18n.ts`, picked from the browser's language; a test checks the keys match).
+- **API**: `POST /api/minecraft/link`, `/api/minecraft/command`, `/api/minecraft/events`, `GET /api/minecraft/ask`, all for a Minecraft server token only; `POST /api/minecraft/progress` also takes `players` (the save watcher's posts are unchanged).
+- **Checks**: the jar builds with Gradle (Java 21 fetched by Gradle) and its 15 unit tests pass; CI gets a `mod` job in `ci/ci.yml.template` (copy it to `.github/workflows/ci.yml`). The mod has not been run in game yet. How to install: `deploy/README.md`, "Questline Link mod".
+- **Not in this task**: Cobblemon events, `/ql export` (recipes and tags), Xaero's Minimap and JourneyMap waypoints, the Walkthrough screen. Quest names stay as the pack gives them until 5.5, quest translations, a new planned step.
+
 ## 5.2.0
 
 The save watcher: quests you finish in Minecraft are marked on `/atmons` without a tap.
