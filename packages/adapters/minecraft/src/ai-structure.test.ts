@@ -165,6 +165,11 @@ describe("the AI's 3D models (5.12)", () => {
     expect(propValues({ variants: [{ when: { axis: "x|z" }, m: 0 }] }).get("axis")).toEqual(
       new Set(["x", "z"]),
     );
+    expect(
+      propValues({ variants: [{ when: {}, m: 0 }], connect: { north: ["true", "false"] } }).get(
+        "north",
+      ),
+    ).toEqual(new Set(["true", "false"]));
     expect(forbiddenBlock("minecraft:bedrock")).toBe(true);
     expect(forbiddenBlock("ae2:creative_energy_cell")).toBe(true);
     expect(forbiddenBlock("mekanism:steel_casing")).toBe(false);

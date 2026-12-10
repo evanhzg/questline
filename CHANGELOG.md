@@ -20,6 +20,18 @@ Task 5.12: AI-generated structures.
 - **Settings:** the job shows as "3D models of builds" under AI management.
 - Assumed, owner to confirm: which builds (no model, and the 14 in a row), shapes, the pack's blocks at 32 a side and 4,096 blocks, and Sonnet at medium. The job has not run on a real model yet.
 
+## 5.11.6
+
+The 3D viewer draws blocks in their real shapes, and joins the blocks that link together.
+
+- **Shapes.** Each model's elements are kept as they are: their boxes, texture areas, turns and tilts. Before, one box stood in for all of them. A sink, a hopper, an inscriber or a gear now looks as it does in the game, not as a cube.
+- **Joins.** A block made of parts (pipes, fences, panes, walls, redstone) shows the parts for the sides it joins. A structure file does not say which sides join, so the viewer works them out from the neighbours. A pipe joins pipes of its own kind and the machines next to it. A fence, pane or wall joins its own kind and solid blocks. Redstone joins the blocks that use it. In the cooking for blockheads infinite water build, the pipe now runs as one line into the sink.
+- **Cables without a model.** Some cables are drawn by their mod's code: AE2's cables and parts, and Mekanism's cables. They show as a tube that reaches toward what they join, in their colour or texture. An AE2 bus or terminal shows as a larger box on the cable.
+- **Formed multiblocks.** A formed AE2 crafting unit has no model in the files. It shows its plain look instead of a coloured cube.
+- **Redstone** is red, and the overlay that hid it is left out.
+
+To see the new shapes, read the looks again (`blocks:import`, see `deploy/README.md`).
+
 ## 5.11.5
 
 The iron golem farm had matched a bounty to kill the Trader Villager. It now sits with mining in New Beginning, as 5.11.4 meant it to.

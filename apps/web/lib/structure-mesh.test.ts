@@ -1,7 +1,15 @@
 import { Color } from "three";
 import { describe, expect, it } from "vitest";
 import type { BlockLook, Structure } from "@questline/minecraft";
-import { blockColor, layerParts, structureFaces, turn, turnDir } from "./structure-mesh";
+import {
+  blockColor,
+  elementUvs,
+  joins,
+  layerParts,
+  structureFaces,
+  turn,
+  turnDir,
+} from "./structure-mesh";
 
 const cube = (tex: string): BlockLook => ({
   models: [
@@ -145,6 +153,135 @@ describe("structureFaces", () => {
     // The lowest layer is dimmed; the current one is not.
     expect(Math.min(...g.colors)).toBeLessThan(0.3);
     expect(Math.max(...g.colors)).toBe(1);
+  });
+});
+
+describe("blocks that join their neighbours", () => {
+  const P = (block: string, item?: string) => ({ block, ...(item ? { item } : {}) });
+  it("joins pipes to pipes and machines, not to stone or another kind of pipe", () => {
+    const pipe = P("pipez:fluid_pipe");
+    expect(joins(pipe, pipe, false)).toBe(true);
+    expect(joins(pipe, P("mekanism:electric_pump"), true)).toBe(true);
+    expect(joins(pipe, P("minecraft:chest"), false)).toBe(true);
+    expect(joins(pipe, P("minecraft:stone"), true)).toBe(false);
+    expect(joins(pipe, P("pipez:item_pipe"), false)).toBe(false);
+    expect(joins(pipe, undefined, false)).toBe(false);
+  });
+  it("joins fences and panes to their kind and to solid blocks; AE2 parts to each other", () => {
+    expect(joins(P("minecraft:oak_fence"), P("minecraft:spruce_fence"), false)).toBe(true);
+    expect(joins(P("minecraft:oak_fence"), P("minecraft:stone"), true)).toBe(true);
+    expect(joins(P("minecraft:oak_fence"), P("minecraft:glass_pane"), false)).toBe(false);
+    expect(
+      joins(P("ae2:cable_bus", "ae2:fluix_cable"), P("ae2:cable_bus", "ae2:storage_bus"), false),
+    ).toBe(true);
+    expect(joins(P("minecraft:redstone_wire"), P("minecraft:repeater"), false)).toBe(true);
+  });
+
+  const arm = (y = 0, x = 0) => ({ when: {}, m: 1, x, y });
+  const pipeLook: BlockLook = {
+    models: [
+      {
+        faces: {},
+        elements: [{ from: [5, 5, 5], to: [11, 11, 11], faces: { up: { tex: "core" } } }],
+      },
+      {
+        faces: {},
+        elements: [{ from: [5, 5, 0], to: [11, 11, 5], faces: { up: { tex: "arm" } } }],
+      },
+    ],
+    variants: [{ when: {}, m: 0 }],
+    parts: [
+      { m: 0 },
+      { ...arm(), when: { north: "true" } },
+      { ...arm(90), when: { east: "true" } },
+      { ...arm(180), when: { south: "true" } },
+      { ...arm(270), when: { west: "true" } },
+    ],
+    connect: {
+      north: ["true", "false"],
+      east: ["true", "false"],
+      south: ["true", "false"],
+      west: ["true", "false"],
+    },
+  };
+
+  it("draws a pipe's arms only toward what it joins", () => {
+    // pipe pipe chest, west to east.
+    const s: Structure = {
+      format: 1,
+      size: [3, 1, 1],
+      palette: [{ block: "pipez:fluid_pipe" }, { block: "minecraft:chest" }],
+      blocks: [
+        [0, 0, 0, 0],
+        [1, 0, 0, 0],
+        [2, 0, 0, 1],
+      ],
+    };
+    const g = structureFaces(s, { "pipez:fluid_pipe": pipeLook });
+    const arms = g.find((x) => x.tex === "arm")!;
+    // The first pipe joins east; the second west and east (the chest).
+    expect(quads(arms)).toBe(3);
+    expect(quads(g.find((x) => x.tex === "core")!)).toBe(2);
+  });
+
+  it("draws a cable the files do not shape as a tube, and a formed block as its plain look", () => {
+    const s: Structure = {
+      format: 1,
+      size: [2, 1, 1],
+      palette: [
+        { block: "ae2:cable_bus", item: "ae2:fluix_cable" },
+        { block: "ae2:crafting_unit", props: { formed: "true" } },
+      ],
+      blocks: [
+        [0, 0, 0, 0],
+        [1, 0, 0, 1],
+      ],
+    };
+    const unit: BlockLook = {
+      models: [{ faces: { up: { tex: "unit" } } }, { faces: {} }],
+      variants: [
+        { when: { formed: "false" }, m: 0 },
+        { when: { formed: "true" }, m: 1 },
+      ],
+    };
+    const g = structureFaces(s, { "ae2:crafting_unit": unit });
+    expect(g.some((x) => x.tex === "unit")).toBe(true);
+    const tube = g.find((x) => x.color === blockColor("ae2:fluix_cable"))!;
+    // Its core and one arm, toward the crafting unit: two boxes.
+    expect(quads(tube)).toBe(12);
+    expect(Math.max(...tube.positions.filter((_, i) => i % 3 === 1))).toBeLessThan(0.7);
+  });
+});
+
+describe("elementUvs", () => {
+  const north: [number, number, number][] = [
+    [16, 0, 0],
+    [0, 0, 0],
+    [0, 16, 0],
+    [16, 16, 0],
+  ];
+  it("maps a face's corners to its uv box, v up", () => {
+    expect(elementUvs("north", north)).toEqual([
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ]);
+    expect(elementUvs("north", north, [0, 0, 8, 8])).toEqual([
+      [0, 0.5],
+      [0.5, 0.5],
+      [0.5, 1],
+      [0, 1],
+    ]);
+  });
+  it("turns the texture clockwise", () => {
+    // The face's top left (x 16, y 16 seen from the north) shows the texture's bottom left.
+    expect(elementUvs("north", north, undefined, 90)).toEqual([
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [0, 0],
+    ]);
   });
 });
 

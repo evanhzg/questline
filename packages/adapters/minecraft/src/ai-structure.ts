@@ -84,10 +84,12 @@ export const forbiddenBlock = (id: string) =>
   FORBIDDEN_BLOCKS.has(id) || FORBIDDEN_PATH.test(id.split(":")[1] ?? "");
 
 /**
- * The values each property takes in a block's blockstate file, when the file names them (a multipart
- * block's base part names none). A property the file never names (waterlogged, often) is not checked.
+ * The values each property takes in a block's blockstate file, when the file names them: its variants,
+ * and the sides a multipart block joins on. A property the file never names (waterlogged, often) is not checked.
  */
-export function propValues(look: Pick<BlockLook, "variants">): Map<string, Set<string>> {
+export function propValues(
+  look: Pick<BlockLook, "variants" | "connect">,
+): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   for (const v of look.variants)
     for (const [k, val] of Object.entries(v.when))
@@ -96,13 +98,16 @@ export function propValues(look: Pick<BlockLook, "variants">): Map<string, Set<s
         set.add(one);
         out.set(k, set);
       }
+  // A multipart block's sides (5.11.6): a fence's north is "true" or "false".
+  for (const [side, vals] of Object.entries(look.connect ?? {}))
+    out.set(side, new Set([...(out.get(side) ?? []), ...(vals ?? [])]));
   return out;
 }
 
 /** What the checker knows of the pack and the build. */
 export type AiStructureContext = {
   /** How a block looks, from the pack's files; undefined for a block the pack does not have. */
-  look: (block: string) => Pick<BlockLook, "variants"> | undefined;
+  look: (block: string) => Pick<BlockLook, "variants" | "connect"> | undefined;
   /** The build's machines: each one that is a block must be in the model. */
   machines: string[];
   /** Every part of the build (machines and materials): the only items a palette `item` may name. */
@@ -228,7 +233,7 @@ export function aiStructureInput(
     machines: { item: string; name: string; count: number }[];
     materials: { item: string; name: string; count: number }[];
   },
-  look: (block: string) => Pick<BlockLook, "variants"> | undefined,
+  look: (block: string) => Pick<BlockLook, "variants" | "connect"> | undefined,
   lastError?: string,
 ) {
   const part = (p: { item: string; name: string; count: number }): AiPart => {
