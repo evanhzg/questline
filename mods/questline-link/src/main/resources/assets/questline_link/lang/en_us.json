@@ -56,6 +56,7 @@
   "commands.questline_link.help.sync": "/ql sync: send Questline what you share now (it is also sent at login, every 5 minutes when it changed, and when you change dimension)",
   "commands.questline_link.help.share": "/ql share [kind on|off]: see or change what this server sends Questline about you",
   "commands.questline_link.help.export": "/ql export: send the server's recipes and item tags to Questline (operators)",
+  "commands.questline_link.help.capture": "/ql capture pos1, pos2, then <build key>: send a build to Questline in 3D (operators)",
 
   "commands.questline_link.sync.ok": "Sent to Questline. See it on the website, under All the Mons.",
   "commands.questline_link.sync.nothing": "Nothing to send: this server shares nothing about you, or you turned every kind off (/ql share).",
@@ -81,5 +82,19 @@
   "commands.questline_link.export.sending": "Sending %s recipes and %s item tags in %s parts...",
   "commands.questline_link.export.ok": "Recipe export sent: %s recipes, %s item tags. Questline uses them within a few minutes.",
   "commands.questline_link.export.failed": "The recipe export failed (%s). See the server log.",
-  "commands.questline_link.export.busy": "A recipe export is already under way."
+  "commands.questline_link.export.busy": "A recipe export is already under way.",
+
+  "commands.questline_link.capture.corner": "Corner %s: %s %s %s.",
+  "commands.questline_link.capture.box": "The box is %s × %s × %s blocks. Now type /ql capture <build key>: the key is on the build's page on Questline.",
+  "commands.questline_link.capture.too_big": "The box is %s × %s × %s blocks: at most %s a side. Move a corner.",
+  "commands.questline_link.capture.no_corners": "Set both corners first: look at one corner block (or stand on it) and type /ql capture pos1, then the opposite one with /ql capture pos2.",
+  "commands.questline_link.capture.other_dimension": "The corners are in another dimension: set them again here.",
+  "commands.questline_link.capture.bad_key": "A build key is lower-case words joined by dashes, as on the build's page.",
+  "commands.questline_link.capture.empty": "There is nothing but air between the corners.",
+  "commands.questline_link.capture.too_many": "More than %s blocks: make the box smaller.",
+  "commands.questline_link.capture.sending": "Sending %s blocks for %s...",
+  "commands.questline_link.capture.sent": "Sent: %s blocks for %s. It shows on the build's page after the runner's next look.",
+  "commands.questline_link.capture.no_build": "Questline has no build %s in its library.",
+  "commands.questline_link.capture.not_owner": "Only the owner's server sends builds in 3D.",
+  "commands.questline_link.capture.refused": "Questline turned it down: %s"
 }

@@ -90,6 +90,7 @@ export function openJar(path: string) {
       const b = zipEntry(read, e);
       return b ? b.toString("utf8") : null;
     },
+    bytes: (e: JarEntry): Buffer | null => zipEntry(read, e),
     close: () => closeSync(fd),
   };
 }

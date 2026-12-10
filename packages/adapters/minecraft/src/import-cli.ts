@@ -1,9 +1,13 @@
 // Imports a pack's quest book. From the repository root:
 //   pnpm --filter @questline/minecraft quests:import --dir <pack or quests folder> [--pack-version 1.2.3] [--dry-run] [--no-items]
+//     [--assets <client jar or resource pack>]... [--no-blocks]
 // --dir is the pack's (or server's) folder, or its config/ftbquests/quests folder. The version is read
 // from config/bcc-common.toml when the pack has one; --pack-version sets it otherwise. --dry-run reads
 // and reports without touching the database. When the pack's mods/ folder is there (a server or
-// instance folder), its items and recipes are read too (5.8); --no-items skips that. Reads files only.
+// instance folder), its items and recipes are read too (5.8); --no-items skips that. How its blocks look
+// and their textures are read from the same jars for the 3D builds (5.11): --assets <client jar or
+// resource pack> (any number of times) adds vanilla's own textures, which a server does not have;
+// --no-blocks skips that. Reads files only.
 import { describeReport, parseQuestBook } from "./book";
 import { PACK_NAME } from "./graph";
 import { checkVersion, importQuestBook } from "./load";
@@ -85,8 +89,33 @@ try {
       "Items: no mods/ folder beside the quest book, so the builds library checks items against the quest book only.",
     );
   }
+  // How the pack's blocks look, for the builds in 3D (5.11), from the same jars and any --assets.
+  const { assetSources, readBlockLooks } = await import("./block-files");
+  const { carryStructures, importBlocks } = await import("./structures-store");
+  const assets = process.argv
+    .flatMap((a, i, all) =>
+      a === "--assets" ? [all[i + 1] ?? ""] : a.startsWith("--assets=") ? [a.slice(9)] : [],
+    )
+    .filter(Boolean)
+    .map((a) => resolve(a));
+  if (process.argv.includes("--no-blocks")) {
+    console.log("Blocks: not read (--no-blocks).");
+  } else if (hasMods(dir) || assets.length) {
+    const bx = readBlockLooks(assetSources(dir, assets));
+    const n = await importBlocks(db, r.packId, bx);
+    const vanilla = [...bx.textures.keys()].some((t) => t.startsWith("minecraft:"));
+    console.log(
+      `Blocks: ${n.blocks} looks and ${n.textures} textures from ${bx.read} sources` +
+        (bx.unread ? ` (${bx.unread} could not be read)` : "") +
+        (vanilla
+          ? "."
+          : "; no vanilla textures (give the game's client jar with --assets), so vanilla blocks show as plain colours."),
+    );
+  }
   // The builds library (5.8): builds accepted on the previous version stay while their step does.
   const builds = await carryBuilds(db, r.packId);
+  const structures = await carryStructures(db, r.packId);
+  if (structures) console.log(`Builds in 3D: ${structures} carried over.`);
   if (builds.carried || builds.dropped.length)
     console.log(
       `Builds: ${builds.carried} carried over` +

@@ -9,6 +9,18 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.11.0
+
+Task 5.11: 3D structures on the website.
+
+- **A page per build** (`/atmons/builds/<key>`, "See it in 3D" on its card, a 3D tag in the list): the build in 3D. Drag to turn, scroll or pinch to zoom, right-drag to move. Whole build, or **layer by layer** from the bottom up (owner's choice): each layer's new blocks counted by name, the layers below dimmed, the ones above hidden. Beside it, what to gather (every block counted as the item that places it: both halves of a door once, a double slab twice, a wall torch as a torch) and the build's written steps.
+- **Real textures** (owner's choice). The quest book import reads each block's look from the pack's files: the blockstate variant for each state, its model's texture on each face, from the mods' jars, the pack's KubeJS assets and, for vanilla's own, a client jar or resource pack given with `--assets` (a server has none; without it vanilla blocks are plain colours). Served to signed-in accounts only. Each block is one box (stairs look like full blocks, fences like posts) or crossed planes for plants; grass, leaves and water take a plains tint; animated textures show their first frame.
+- **Two ways to add a model** (owner's choice: both, owner only): upload a structure block's `.nbt` file on the build's page, or capture it in game with Questline Link 5.11.0: `/ql capture pos1`, `/ql capture pos2`, then `/ql capture <build key>` (operators; the game's own API reads the blocks; the owner's server only). The runner checks it again at its next look (no AI) and publishes it for every account; a newer one replaces it, and models follow their build to the next pack version.
+- **One structure format** for the site, the runner and the mod (`docs/structure-format.md`): up to 64 blocks a side and 32,768 blocks, air dropped, each state once, shrunk to the blocks, bottom layer first.
+- Migration `0023_structures`: `PackBlock`, `PackTexture` and `PackStructure` (shared game data, read-only for the app) and `StructureUpload` (yours, row-level security; in your export without its blocks, and deleted with your account).
+- Questline Link 5.11.0: `/ql capture`, in English and French.
+- Tests: the NBT reader, the format's checks, materials, block looks from model files (unit); the viewer's faces, turns, hidden faces and layers, structure files and the capture input (web); the capture body and messages (mod); the runner's publish step and the carry to a new pack version (Postgres, in CI). The block reader ran on a real client jar and a 115-mod instance (6,455 blocks, 4.3 MB of textures), and the viewer's drawing was checked headless with real textures. The page and `/ql capture` have not been tried on the server or in game.
+
 ## 5.10.1
 
 Two runner tests that failed now and then in CI (and on `main` after 5.9.0) are fixed; nothing else changes.

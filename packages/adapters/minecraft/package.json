@@ -1,6 +1,6 @@
 {
   "name": "@questline/minecraft",
-  "version": "5.10.0",
+  "version": "5.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -27,6 +27,8 @@
     "./items": "./src/items.ts",
     "./builds-store": "./src/builds-store.ts",
     "./recipes-store": "./src/recipes-store.ts",
-    "./tailor-store": "./src/tailor-store.ts"
+    "./tailor-store": "./src/tailor-store.ts",
+    "./block-files": "./src/block-files.ts",
+    "./structures-store": "./src/structures-store.ts"
   }
 }

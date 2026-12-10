@@ -489,7 +489,7 @@
           "kind": "step",
           "id": "5.11",
           "title": "3D structures on the website",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
           "note": "An interactive viewer for the library's builds: turn, zoom, go layer by layer, list the materials, follow the build step by step; a structure format shared by the site and the mod"

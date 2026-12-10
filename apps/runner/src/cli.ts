@@ -24,6 +24,7 @@ import { parseLanes, translateTick } from "./translate";
 import { walkthroughTick } from "./walkthrough";
 import { buildsTick } from "./builds";
 import { tailorTick } from "./tailor";
+import { structuresTick } from "./structures";
 import { applyExports } from "./recipes";
 import { prismaNotify } from "./notify-send";
 import { executorInfo, remoteExecutor } from "./remote";
@@ -203,6 +204,12 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await buildsTick(db, packDb, accountId, buildDrafts, new Date(), log);
     } catch (err) {
       log(`builds library failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      // Builds in 3D (5.11): the owner's uploads and captures, checked and published. No AI.
+      await structuresTick(db, packDb, accountId, log);
+    } catch (err) {
+      log(`builds in 3D failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       // The tailored walkthrough (5.10): runs while RUNNER_TAILOR is on; finished ones always apply.

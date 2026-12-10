@@ -1,0 +1,154 @@
+// Builds in 3D (5.11), the website's side: the owner sends a build's structure (a structure file
+// uploaded here, or a capture from Questline Link's /ql capture), kept on the owner's account until the
+// runner checks it again and publishes it for everyone. The viewer's data comes from the shared tables.
+import { gunzipSync } from "node:zlib";
+import { z } from "zod";
+import { asAccount, type Db } from "@questline/db";
+import {
+  checkStructure,
+  humanize,
+  isGzip,
+  itemOf,
+  materials,
+  readNbt,
+  STRUCTURE_LIMITS,
+  structureFromNbt,
+  type BlockLook,
+  type Structure,
+} from "@questline/minecraft";
+import { itemNames } from "@questline/minecraft/builds-store";
+import { blockLooks, loadStructure } from "@questline/minecraft/structures-store";
+import { mayExport } from "./situation";
+
+/** A structure file is small: a 64³ build packs well under this. nginx takes 1 MB. */
+export const MAX_FILE = 1024 * 1024;
+const MAX_UNPACKED = 32 * 1024 * 1024;
+
+/** Only the owner sends structures: the runner works for the owner, and publishes for everyone. */
+export const maySendStructures = mayExport;
+
+/** A structure file's bytes as a checked structure, or why not. */
+export function structureFromFile(bytes: Uint8Array): { structure: Structure } | { error: string } {
+  if (bytes.length > MAX_FILE) return { error: "the file is over 1 MB" };
+  let raw: unknown;
+  try {
+    const nbt = isGzip(bytes) ? gunzipSync(bytes, { maxOutputLength: MAX_UNPACKED }) : bytes;
+    raw = structureFromNbt(readNbt(nbt));
+  } catch (err) {
+    return {
+      error: `not a structure file (${err instanceof Error ? err.message : "unreadable"}): save one with a structure block`,
+    };
+  }
+  return checkStructure(raw);
+}
+
+const L = STRUCTURE_LIMITS;
+const coord = z
+  .number()
+  .int()
+  .min(0)
+  .max(L.side - 1);
+
+/** What Questline Link sends for /ql capture (docs/structure-format.md). */
+export const captureInput = z
+  .object({
+    build: z.string().min(1).max(60),
+    player: z.string().max(40).optional(),
+    format: z.literal(1),
+    size: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
+    palette: z
+      .array(
+        z
+          .object({
+            block: z.string().max(120),
+            props: z.record(z.string().max(32), z.string().max(L.value)).optional(),
+          })
+          .strict(),
+      )
+      .max(L.palette),
+    blocks: z.array(z.tuple([coord, coord, coord, z.number().int().min(0)])).max(L.blocks),
+  })
+  .strict();
+export type CaptureInput = z.infer<typeof captureInput>;
+
+export type SendResult = { ok: true; id: string } | { ok: false; error: string; status: number };
+
+/** Keeps a structure for the runner, when the build is in the current pack's library. */
+export async function recordStructure(
+  db: Db,
+  accountId: string,
+  packId: string,
+  input: { build: string; source: "upload" | "capture"; label: string | null; raw: unknown },
+): Promise<SendResult> {
+  const build = await db.packBuild.findUnique({
+    where: { packId_key: { packId, key: input.build } },
+    select: { key: true },
+  });
+  if (!build) return { ok: false, error: `no build "${input.build}" in the library`, status: 404 };
+  const checked = checkStructure(input.raw);
+  if ("error" in checked) return { ok: false, error: checked.error, status: 400 };
+  const row = await asAccount(db, accountId, (tx) =>
+    tx.structureUpload.create({
+      data: {
+        accountId,
+        packId,
+        buildKey: input.build,
+        source: input.source,
+        label: input.label,
+        content: checked.structure as unknown as object,
+      },
+      select: { id: true },
+    }),
+  );
+  return { ok: true, id: row.id };
+}
+
+/** The account's newest upload for a build that is not published yet: waiting, or turned down. */
+export async function lastUpload(db: Db, accountId: string, packId: string, build: string) {
+  return asAccount(db, accountId, (tx) =>
+    tx.structureUpload.findFirst({
+      where: { accountId, packId, buildKey: build, status: { not: "published" } },
+      orderBy: { createdAt: "desc" },
+      select: { status: true, note: true, source: true, label: true, createdAt: true },
+    }),
+  );
+}
+
+/** A material of the structure, named from the pack's items. */
+export type StructureMaterial = { item: string; name: string; count: number };
+
+/** What the viewer needs: the structure, how its blocks look, and what to gather. */
+export type StructureView = {
+  structure: Structure;
+  source: "upload" | "capture";
+  updatedAt: string;
+  looks: Record<string, BlockLook>;
+  materials: StructureMaterial[];
+  /** Each palette entry's item name, for the layer lists. */
+  names: string[];
+};
+
+export async function loadStructureView(
+  db: Db,
+  packId: string,
+  key: string,
+): Promise<StructureView | null> {
+  const s = await loadStructure(db, packId, key);
+  if (!s) return null;
+  const blocks = s.structure.palette.map((p) => p.block);
+  const mats = materials(s.structure);
+  const items = [...new Set([...mats.map((m) => m.item), ...blocks.map((b) => itemOf(b) ?? b)])];
+  const [looks, names] = await Promise.all([
+    blockLooks(db, packId, blocks),
+    itemNames(db, packId, items),
+  ]);
+  const name = (id: string) => names.get(id) ?? humanize(id);
+  return {
+    structure: s.structure,
+    source: s.source,
+    updatedAt: s.updatedAt.toISOString(),
+    looks,
+    materials: mats.map((m) => ({ ...m, name: name(m.item) })),
+    names: blocks.map((b) => name(itemOf(b) ?? b)),
+  };
+}

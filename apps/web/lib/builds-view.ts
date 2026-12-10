@@ -22,6 +22,9 @@ export const stepHref = (step: string) => `/atmons/walkthrough?step=${encodeURIC
 /** A build in the library, from the walkthrough. */
 export const buildHref = (key: string) => `/atmons/builds#${encodeURIComponent(key)}`;
 
+/** A build's page, with its 3D model (5.11). */
+export const modelHref = (key: string) => `/atmons/builds/${encodeURIComponent(key)}`;
+
 /** Every word of the search is in the build's title, summary, steps or part names. */
 export function buildMatches(
   b: { title: string; summary: string; steps: string[] },
