@@ -12,3 +12,4 @@ export {
 export * from "./progress";
 export * from "./route";
 export * from "./texts";
+export * from "./walkthrough";

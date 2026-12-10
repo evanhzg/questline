@@ -175,6 +175,14 @@ Then `deploy.sh`. On `/settings` > Notifications, press Use this device on each 
    If it says the version is not in `bcc-common.toml`, add `--pack-version 1.2.3` (the version the launcher shows).
 3. **Load it:** the same command without `--dry-run`. Running it again with the same version changes nothing that did not change.
 
+Loading also writes the default walkthrough (5.6): the whole book as chapters and steps, built from the quest book by rules. To read it before the walkthrough page exists, write it to a file without touching the database:
+
+```bash
+pnpm --filter @questline/minecraft quests:walkthrough --dir "/path/to/the/minecraft/server" --md walkthrough.md
+```
+
+The AI's notes on it (tips, warnings, checkpoints, kept only when they pass the checks) are written by the runner while `RUNNER_WALKTHROUGH=1` is set in `/etc/questline/questline.env` (`bash deploy/set-env.sh RUNNER_WALKTHROUGH 1`, then restart `questline-runner`): a few steps of a chapter per run, routed like the other jobs (Sonnet at medium on Claude), waiting when the budget is lean. Progress shows in the runs list. The app role cannot write the walkthrough, so the runner writes the notes with `DATABASE_URL`.
+
 After a pack update, load the new version the same way. It is added beside the old one and becomes the one `/atmons` shows; everyone's quests marked done move over by quest id. The script prints what changed (quests added, removed, changed) and how many marks stayed behind on removed quests. A TODO task tied to a removed quest gets a comment saying so and keeps pointing at the old version.
 
 ## Minecraft save watcher

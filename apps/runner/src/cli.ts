@@ -21,6 +21,7 @@ import { JOBS } from "./jobs";
 import { GOAL_JOB, nightly, type NightlyDeps, type NightlyState } from "./nightly";
 import { notifyTick } from "./notify";
 import { translateTick } from "./translate";
+import { walkthroughTick } from "./walkthrough";
 import { prismaNotify } from "./notify-send";
 import { executorInfo, remoteExecutor } from "./remote";
 import { hasRunFor, ownerAccountId, prismaStore, queueRun } from "./store";
@@ -137,6 +138,10 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     .map((s) => s.trim())
     .filter(Boolean);
   if (translateLangs.length) log(`translating the quest book into: ${translateLangs.join(", ")}`);
+  const walkthroughNotes = ["1", "true", "on"].includes((env.RUNNER_WALKTHROUGH ?? "").trim());
+  if (walkthroughNotes) log("writing notes on the default walkthrough");
+  // Shared game data is written with the connection that owns the tables (the app role only reads it).
+  const packDb = env.APP_DATABASE_URL && env.DATABASE_URL ? createDb(env.DATABASE_URL) : db;
   const notifyDeps = prismaNotify(db, accountId, env, log);
   let stopping = false;
   for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => (stopping = true));
@@ -153,6 +158,12 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await translateTick(db, accountId, translateLangs, new Date(), log);
     } catch (err) {
       log(`translation failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      // The AI's notes on the default walkthrough (5.6), only while RUNNER_WALKTHROUGH is on.
+      await walkthroughTick(db, packDb, accountId, walkthroughNotes, new Date(), log);
+    } catch (err) {
+      log(`walkthrough notes failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       // Block notifications need no AI either.
