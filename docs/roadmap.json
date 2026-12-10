@@ -534,8 +534,8 @@
           "kind": "step",
           "id": "5.16",
           "title": "3D builds in the tailored walkthrough",
-          "status": "planned",
-          "model": "Sonnet 5.5",
+          "status": "done",
+          "model": "Opus 5.5",
           "effort": "medium",
           "note": "Each step that needs a build shows it in 3D in your tailored walkthrough, with a button that gives you its ghost in game"
         },

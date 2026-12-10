@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Walkthrough } from "@questline/minecraft";
 import { loadWalkthrough } from "@questline/minecraft/walkthrough-store";
 import { loadBuilds } from "@questline/minecraft/builds-store";
+import { structureKeys } from "@questline/minecraft/structures-store";
 import { PageHead } from "@/components/PageHead";
 import { Shell } from "@/components/Shell";
 import { TranslationProgress } from "@/components/TranslationProgress";
@@ -11,6 +12,7 @@ import { currentGamePack } from "@/lib/atmons-route";
 import { packTexts, translationStatus } from "@/lib/atmons-text";
 import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
+import { listLinks } from "@/lib/mclink";
 import { loadPrefs } from "@/lib/prefs";
 import { loadTailored } from "@/lib/tailor";
 
@@ -48,7 +50,7 @@ export default async function WalkthroughPage({
   const pack = await currentGamePack(db());
   // The walkthrough and the builds library are shared pack data; the quests done, the route and the
   // AI's changes are this account's own.
-  const [walkthrough, tailored, done, library, translation] = pack
+  const [walkthrough, tailored, done, library, translation, models, links] = pack
     ? await Promise.all([
         view === "default"
           ? (async () => {
@@ -60,11 +62,20 @@ export default async function WalkthroughPage({
         atmonsDone(db(), accountId, pack.id),
         loadBuilds(db(), pack.id),
         lang !== "en" ? translationStatus(db(), accountId, pack.id, lang) : null,
+        // Which builds have a 3D model, and who can get one as a ghost in game (5.16).
+        structureKeys(db(), pack.id),
+        listLinks(db(), accountId),
       ])
-    : [null, null, [], [], null];
+    : [null, null, [], [], null, new Set<string>(), []];
   const builds: Record<string, StepBuild[]> = {};
   for (const b of library)
-    (builds[b.step] ??= []).push({ key: b.key, title: b.title, kind: b.kind });
+    (builds[b.step] ??= []).push({
+      key: b.key,
+      title: b.title,
+      kind: b.kind,
+      model: models.has(b.key),
+    });
+  const players = [...new Set(links.map((l) => l.playerName))];
   // For you goes through the same view: its runs of steps stand for chapters.
   const shown: Walkthrough | null = tailored
     ? {
@@ -105,6 +116,7 @@ export default async function WalkthroughPage({
             initialDone={done}
             socketToken={socketToken}
             builds={builds}
+            players={players}
             initialStep={typeof step === "string" ? step : undefined}
             lang={lang}
             tailored={

@@ -118,5 +118,6 @@
   "commands.questline_link.remote.lore_remove": "Sneak + left-click: remove the ghost",
   "commands.questline_link.remote.need_compass": "Hold a compass in your main hand: /ql remote turns it into a remote.",
   "commands.questline_link.remote.already": "That compass is already a remote.",
-  "commands.questline_link.remote.made": "Remote ready. Pick a build with /ql ghost, then use the remote to place, turn and link it."
+  "commands.questline_link.remote.made": "Remote ready. Pick a build with /ql ghost, then use the remote to place, turn and link it.",
+  "commands.questline_link.ghost.from_site": "From Questline: placing the ghost of %s where you look..."
 }

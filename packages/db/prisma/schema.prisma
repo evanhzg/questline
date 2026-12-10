@@ -101,34 +101,35 @@ model Account {
   isOwner        Boolean  @default(false)
   createdAt      DateTime @default(now())
 
-  devices       Device[]
-  tasks         Task[]
-  progress      Progress[]
-  events        Event[]
-  comments      Comment[]
-  revisions     Revision[]
-  proposals     Proposal[]
-  aiRuns        AiRun[]
-  playSessions  PlaySession[]
-  metrics       MetricSnapshot[]
-  availability  AvailabilityRule[]
-  availDays     AvailabilityDay[]
-  calendars     CalendarFeed[]
-  fixedEvents   FixedEvent[]
-  dayPlans      DayPlan[]
-  planFeed      PlanFeed?
-  pushSubs      PushSubscription[]
-  notices       Notice[]
-  usageReadings UsageReading[]
-  readings      Reading[]
-  invitesMade   Invite[]           @relation("InviteIssuer")
-  sharesOut     Share[]            @relation("ShareOwner")
-  sharesIn      Share[]            @relation("ShareFriend")
-  linkCodes     LinkCode[]
-  mcLinks       MinecraftLink[]
-  mcSituations  MinecraftSituation[]
-  recipeExports RecipeExport[]
+  devices          Device[]
+  tasks            Task[]
+  progress         Progress[]
+  events           Event[]
+  comments         Comment[]
+  revisions        Revision[]
+  proposals        Proposal[]
+  aiRuns           AiRun[]
+  playSessions     PlaySession[]
+  metrics          MetricSnapshot[]
+  availability     AvailabilityRule[]
+  availDays        AvailabilityDay[]
+  calendars        CalendarFeed[]
+  fixedEvents      FixedEvent[]
+  dayPlans         DayPlan[]
+  planFeed         PlanFeed?
+  pushSubs         PushSubscription[]
+  notices          Notice[]
+  usageReadings    UsageReading[]
+  readings         Reading[]
+  invitesMade      Invite[]             @relation("InviteIssuer")
+  sharesOut        Share[]              @relation("ShareOwner")
+  sharesIn         Share[]              @relation("ShareFriend")
+  linkCodes        LinkCode[]
+  mcLinks          MinecraftLink[]
+  mcSituations     MinecraftSituation[]
+  recipeExports    RecipeExport[]
   structureUploads StructureUpload[]
+  ghostRequests    GhostRequest[]
 }
 
 model Invite {
@@ -843,4 +844,19 @@ model Notice {
 
   @@unique([accountId, blockId, kind])
   @@index([accountId, createdAt])
+}
+
+/// A build's ghost asked for on the website (5.16), waiting for Questline Link to place it for the
+/// account's linked player: one at a time per player, the newest wins. The server that player is linked
+/// on reads it and deletes it once delivered; nothing else of the account is visible to it.
+model GhostRequest {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id])
+  playerUuid String
+  packId     String
+  build      String
+  createdAt  DateTime @default(now())
+
+  @@unique([accountId, playerUuid])
 }

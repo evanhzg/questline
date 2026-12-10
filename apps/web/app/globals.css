@@ -3137,3 +3137,223 @@ a.budget-chip {
     transition: none;
   }
 }
+
+/* ---------- the walkthrough, 5.16: up next, the bar, a step's layout, builds in 3D ---------- */
+.wt-upnext {
+  margin: 20px 0 16px;
+  padding: 14px 16px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+}
+.wt-upnext.done {
+  border-left-color: var(--green);
+}
+.wt-upnext h2 {
+  margin: 2px 0 4px;
+  font: 600 26px/1.15 var(--display);
+}
+.wt-upnext-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.wt-upnext.done .wt-upnext-kicker {
+  color: var(--green);
+}
+.wt-upnext-meta {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--faint);
+}
+.wt-upnext-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+.wt-upnext .wt-do {
+  margin: 0;
+}
+.wt-more {
+  list-style: none;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+/* The bar stays in reach while you scroll the chapters. */
+.wt-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 -4px;
+  padding: 10px 4px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.wt-bar input[type="search"] {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.wt-chips,
+.wt-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.wt-chips button {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.wt-chips button[aria-pressed="true"] {
+  color: var(--on-green-box);
+  background: var(--green-box);
+  border-color: var(--green-box);
+}
+.wt-chips button:hover {
+  border-color: var(--green);
+}
+.wt-jump select {
+  max-width: 16rem;
+}
+.wt-chapters > li,
+.wt-steps > li {
+  scroll-margin-top: 72px;
+}
+
+/* A step's row: its tags under the title; the next one stands out. */
+.wt-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.wt-tags .tag {
+  padding: 0;
+}
+.wt-tags .tag + .tag::before {
+  content: "·";
+  margin-right: 4px;
+  color: var(--faint);
+}
+.wt-tags .tag.on {
+  padding: 0 8px;
+}
+.wt-steps > li.wt-next {
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+.wt-chapters > li > .wt-open .tag.next {
+  margin-top: 4px;
+  padding: 0;
+}
+
+/* A step opened: what to do on the left, what to bring and build on the right. */
+.wt-step-grid {
+  display: grid;
+  gap: 4px 28px;
+}
+@media (min-width: 900px) {
+  .wt-step-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .wt-step-aside {
+    padding-left: 20px;
+    border-left: 1px solid var(--line);
+  }
+}
+.wt-body .wt-bring {
+  list-style: none;
+  padding-left: 0;
+}
+.wt-bring li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 8px;
+}
+.wt-count {
+  color: var(--faint);
+  text-align: right;
+}
+.wt-bring li.done .wt-count {
+  color: var(--green);
+}
+
+/* A step's builds: kind, name, then the 3D view and the ghost on demand. */
+.wt-body .wt-builds {
+  list-style: none;
+  padding-left: 0;
+}
+.wt-builds > li {
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+.wt-builds > li:last-child {
+  border-bottom: 0;
+}
+.wt-build-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.wt-build-head .tag {
+  padding: 0;
+}
+.wt-build-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+}
+.wt-ghost {
+  display: inline-grid;
+  gap: 2px;
+  max-width: 28rem;
+}
+.wt-ghost .btn {
+  justify-self: start;
+}
+.wt-build-3d {
+  margin-top: 10px;
+}
+.wt-build-3d canvas {
+  max-width: 100%;
+}
+.wt-gather {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.wt-gather summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.wt-gather ul {
+  columns: 2 160px;
+  margin: 6px 0 0;
+}
+@media (max-width: 600px) {
+  .wt-bar {
+    position: static;
+  }
+  .wt-jump select {
+    max-width: none;
+    flex: 1;
+  }
+}

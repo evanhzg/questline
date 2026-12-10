@@ -9,6 +9,18 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.16.0
+
+Task 5.16: 3D builds in the tailored walkthrough, and a walkthrough that is easier to follow. Questline Link 5.16.0.
+
+- **Builds in 3D, in the step.** A step that needs a build lists it with its kind; one with a 3D model opens in the step itself (View in 3D), with what to gather, without leaving the walkthrough. three.js loads with the first model opened, never with the page (`GET /api/atmons/models/<key>`).
+- **Ghost in game.** Each build with a model has a button that sends its ghost to your linked Minecraft players: Questline Link asks every 10 seconds for its online linked players and places it where the player looks, as `/ql ghost <key>` does, and says it came from Questline. A ghost asked for while you are offline waits a day for your next login; the newest one per player wins. No linked player: the button says how to link one. Table `GhostRequest` (migration 0024): the account writes, and only the server its player is linked on reads and takes it (`POST /api/atmons/ghost`, `POST /api/minecraft/ghosts`).
+- **Up next.** At the top of both views, the next step that counts (not optional, not done): its chapter, where it stands (step 12 of 340), time, quests left, what to bring, its first lines to do, and buttons to open it, mark it done and send its build's ghost. The step after it is named. Its row and chapter are marked in the list (Up next, You are here).
+- **A bar that stays in reach.** Search, filter chips (hide done, optional, secrets), Go to chapter with each chapter's progress, and Next step, sticky while you scroll (not on phones). An empty result offers to clear the search and filters.
+- **Steps, clearer.** Tags under the title (Up next, added or moved by the AI, optional, secret, ready, blocked) and figures on the right (quests done, builds, time). An open step puts what to do on the left (Do, Why, details, the quest book) and what to bring and build on the right, each item with its count and how many you hold. The address names the step you opened (`#step-<id>`), so a link opens it.
+- **Checks.** Unit tests for Up next, the request and delivery input, and the mod's delivery parsing; the web app builds. Not run in a browser or a game yet; the database tests run in CI.
+- **Assumed, owner to confirm:** the button sends to every linked player of the account; a day to deliver; Up next counts only steps that are not optional; the sticky bar.
+
 ## 5.15.1
 
 The AI's 3D models (5.12) follow the owner's answers to the choice card (2026-12-10), in place of the defaults 5.12.0 assumed:

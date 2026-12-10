@@ -107,6 +107,7 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       minecraftSituations,
       recipeExports,
       structureUploads,
+      ghostRequests,
     ] = await Promise.all([
       tx.device.findMany(by),
       tx.progress.findMany(by),
@@ -135,6 +136,8 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       tx.recipeExport.findMany({ ...by, omit: { data: true } }),
       // The builds you sent in 3D (5.11): what and when; the blocks are game data, published for all.
       tx.structureUpload.findMany({ ...by, omit: { content: true } }),
+      // Ghosts asked for from the website (5.16), not delivered yet.
+      tx.ghostRequest.findMany(by),
     ]);
     return {
       exportedAt: now.toISOString(),
@@ -166,6 +169,7 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       minecraftSituations,
       recipeExports,
       structureUploads,
+      ghostRequests,
     };
   });
 }
@@ -204,6 +208,7 @@ export async function deleteAccount(db: Db, accountId: string, confirm: string):
     await tx.minecraftSituation.deleteMany(by);
     await tx.recipeExport.deleteMany(by);
     await tx.structureUpload.deleteMany(by);
+    await tx.ghostRequest.deleteMany(by);
     await tx.linkCode.deleteMany(by);
     await tx.device.deleteMany(by);
     await tx.progress.deleteMany(by);

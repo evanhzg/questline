@@ -2,7 +2,8 @@
 // builds with a 3D model (for /ql ghost's suggestions), one build's structure (the ghost itself), and the
 // builds of a linked player's current walkthrough step. All of it is shared game data; only the step
 // depends on the player's account.
-import type { Db } from "@questline/db";
+import { asAccount, scoped, type Db } from "@questline/db";
+import { z } from "zod";
 import {
   materials,
   type Build,
@@ -12,6 +13,7 @@ import {
 import { loadBuilds } from "@questline/minecraft/builds-store";
 import { loadStructure, structureKeys } from "@questline/minecraft/structures-store";
 import { nextStep } from "./mcquest";
+import { listLinks, UUID } from "./mclink";
 
 /** A build the mod may show as a ghost: one with a 3D model. */
 export type GhostBuild = { key: string; title: string };
@@ -92,4 +94,70 @@ export async function stepGhosts(
   if (!step) return { step: null, builds: [] };
   const [builds, models] = await Promise.all([loadBuilds(db, packId), structureKeys(db, packId)]);
   return { step: step.title, builds: buildsNear(chapter, step.id, builds, (k) => models.has(k)) };
+}
+
+// --- From the website (5.16) ---------------------------------------------------------------------------
+
+/** How long a ghost asked for on the website waits for its player to be online. */
+export const GHOST_REQUEST_TTL_MS = 24 * 60 * 60_000;
+
+const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const ghostRequestInput = z.object({ build: z.string().regex(KEY).max(60) }).strict();
+export const ghostDeliveryInput = z
+  .object({ players: z.array(z.string().regex(UUID)).min(1).max(200) })
+  .strict();
+
+export type GhostAsk =
+  { ok: true; players: string[] } | { ok: false; reason: "no model" | "no player" };
+
+/**
+ * "Ghost in game" on a build (5.16): the build's ghost waits for each of the account's linked players,
+ * replacing one asked for before, until Questline Link places it where that player looks.
+ */
+export async function requestGhost(
+  db: Db,
+  accountId: string,
+  packId: string,
+  build: string,
+  now = new Date(),
+): Promise<GhostAsk> {
+  if (!(await loadStructure(db, packId, build))) return { ok: false, reason: "no model" };
+  const links = await listLinks(db, accountId);
+  if (!links.length) return { ok: false, reason: "no player" };
+  const players = [...new Map(links.map((l) => [l.playerUuid, l.playerName])).entries()];
+  await asAccount(db, accountId, async (tx) => {
+    for (const [playerUuid] of players)
+      await tx.ghostRequest.upsert({
+        where: { accountId_playerUuid: { accountId, playerUuid } },
+        create: { accountId, playerUuid, packId, build, createdAt: now },
+        update: { packId, build, createdAt: now },
+      });
+  });
+  return { ok: true, players: players.map(([, name]) => name) };
+}
+
+/**
+ * For a server's token: the ghosts waiting for its online players who are linked on it, taken (deleted)
+ * as they are handed over. A request older than a day is dropped, not delivered.
+ */
+export async function takeGhostRequests(
+  db: Db,
+  deviceId: string,
+  players: string[],
+  now = new Date(),
+): Promise<{ player: string; build: string }[]> {
+  return scoped(db, { deviceId }, async (tx) => {
+    const rows = await tx.ghostRequest.findMany({
+      where: { playerUuid: { in: players } },
+      select: { id: true, playerUuid: true, build: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    });
+    if (rows.length)
+      await tx.ghostRequest.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+    const fresh = rows.filter((r) => now.getTime() - r.createdAt.getTime() <= GHOST_REQUEST_TTL_MS);
+    // One per player: the newest (a player linked to two accounts gets the last one asked).
+    const byPlayer = new Map(fresh.map((r) => [r.playerUuid, r.build]));
+    return [...byPlayer].map(([player, build]) => ({ player, build }));
+  });
 }
