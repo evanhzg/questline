@@ -34,6 +34,8 @@ describe.skipIf(!process.env.DATABASE_URL)("walkthrough notes in the runner", ()
     await admin.aiRun.deleteMany({ where: { accountId } });
     await admin.account.delete({ where: { id: accountId } });
     await admin.packWalkthrough.deleteMany({ where: { packId } });
+    // Saved notes are copied into PackText for the translate job (5.15).
+    await admin.packText.deleteMany({ where: { packId } });
     await admin.edge.deleteMany({ where: { from: { packId } } });
     await admin.node.deleteMany({ where: { packId } });
     await admin.knowledgePack.deleteMany({ where: { gameKey: game.key } });
