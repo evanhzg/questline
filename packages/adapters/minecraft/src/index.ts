@@ -14,4 +14,5 @@ export * from "./route";
 export * from "./texts";
 export * from "./walkthrough";
 export * from "./builds";
+export * from "./recipes";
 export type { Ingredient, ItemRecipe, PackItem, ItemIndex } from "./items";

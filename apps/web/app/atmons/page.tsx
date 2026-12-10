@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { AtmonsBookView } from "@/components/AtmonsBook";
+import { itemNames } from "@questline/minecraft/builds-store";
 import { PageHead } from "@/components/PageHead";
+import { SituationCard } from "@/components/SituationCard";
+import { situationViews } from "@/lib/situation";
 import { Shell } from "@/components/Shell";
 import { atmonsBook, atmonsChapter, atmonsDone } from "@/lib/atmons";
 import { translationStatus } from "@/lib/atmons-text";
@@ -21,15 +24,17 @@ export default async function Atmons({
   const book = await atmonsBook(db(), undefined, lang);
   const { chapter: wanted } = await searchParams;
   const pack = book && !wanted ? await currentGamePack(db()) : null;
-  const [done, chapter, route, translation] = book
+  const [done, chapter, route, translation, situation] = book
     ? await Promise.all([
         atmonsDone(db(), accountId, book.pack.id),
         wanted ? atmonsChapter(db(), book, wanted, lang) : null,
         pack ? questRoute(db(), accountId, pack, { limit: 6 }) : null,
         // The French translation's progress, on the chapter list (5.5.1).
         pack ? translationStatus(db(), accountId, pack.id, "fr") : null,
+        // What Questline Link last reported about your players (5.9), on the chapter list.
+        pack ? situationViews(db(), accountId, (ids) => itemNames(db(), pack.id, ids)) : [],
       ])
-    : [[], null, null, null];
+    : [[], null, null, null, []];
 
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
@@ -40,6 +45,7 @@ export default async function Atmons({
           </Link>
         )}
       </PageHead>
+      {situation.length > 0 && <SituationCard views={situation} now={Date.now()} />}
       {book ? (
         <AtmonsBookView
           // A new chapter or pack starts from what the server read.

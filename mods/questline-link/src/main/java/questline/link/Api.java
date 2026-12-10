@@ -20,7 +20,7 @@ import java.util.function.Supplier;
 
 /**
  * Questline's HTTP API, as the server copy of the mod uses it: the endpoints of the save watcher (5.2)
- * and of Questline Link (5.3), all with the server's MINECRAFT_SERVER token. The request bodies and the
+ * and of Questline Link (5.3, 5.9), all with the server's MINECRAFT_SERVER token. The request bodies and the
  * answers are built and read here, without Minecraft classes, so they are unit-tested.
  */
 public final class Api {
@@ -72,6 +72,14 @@ public final class Api {
         return send(HttpRequest.newBuilder(URI.create(join(baseUrl.get(), path)))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)));
+    }
+
+    /** The same, sent gzip: a situation or a recipe export part can be larger than a proxy allows plain. */
+    public CompletableFuture<Reply> postGzip(String path, JsonObject body) {
+        return send(HttpRequest.newBuilder(URI.create(join(baseUrl.get(), path)))
+                .header("Content-Type", "application/json")
+                .header("Content-Encoding", "gzip")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(RecipeExport.gzip(body.toString()))));
     }
 
     public CompletableFuture<Reply> get(String path) {

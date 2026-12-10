@@ -39,6 +39,9 @@ public final class QuestlineLink {
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) link.logout(p);
         });
+        game.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) link.changedDimension(p);
+        });
         game.addListener((AdvancementEvent.AdvancementEarnEvent e) -> {
             // Advancements with no display are recipe unlocks and other bookkeeping: not sent.
             if (e.getEntity() instanceof ServerPlayer p && e.getAdvancement().value().display().isPresent())

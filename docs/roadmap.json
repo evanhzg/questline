@@ -471,10 +471,10 @@
           "kind": "step",
           "id": "5.9",
           "title": "Link mod: your situation, in depth",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
-          "note": "The mod reports what the walkthrough needs to know of a player: inventory summary, dimension, unlocked recipes, Pokedex, tech milestones, and the recipe graph (/ql export); server side first, your choice what is sent"
+          "note": "The mod reports each linked player's inventory, dimension and chunk, Pokedex and recipe book (at login, every 5 minutes when changed, on a dimension change, /ql sync), with the server and each player choosing what is sent (/ql share); /atmons shows it with advancements per mod. The server's recipes and tags, as loaded after the pack's scripts (/ql export, and at start when they changed), become the pack's recipe graph"
         },
         {
           "kind": "step",
@@ -510,7 +510,7 @@
           "status": "planned",
           "model": "Opus 5.5",
           "effort": "high",
-          "note": "An item in game places a transparent, non-solid copy of a build on the server as a guide: move, rotate, hide or remove it, and it disappears by itself once the build is made; per player, nothing to collide with"
+          "note": "An item in game, the remote, places a transparent, non-solid copy of a build on the server as a guide: move, rotate, hide or remove it, and it disappears by itself once the build is made; per player, nothing to collide with. A storage block linked to a ghost with the same remote builds it once it holds every material: block by block, fast and animated, using up what it holds"
         },
         {
           "kind": "step",

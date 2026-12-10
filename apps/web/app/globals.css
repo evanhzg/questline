@@ -2813,6 +2813,27 @@ a.budget-chip {
   color: var(--ink);
 }
 
+/* ---------- in game (5.9): a linked player's situation ---------- */
+.situation {
+  margin: 0 0 20px;
+}
+.situation h2 {
+  margin: 0 0 6px;
+}
+.situation-player {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.situation-player summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.situation-player summary small {
+  display: block;
+  font-size: 13px;
+  color: var(--faint);
+}
+
 /* ---------- builds library (5.8): kind, build, review ---------- */
 .lines.builds > li {
   grid-template-columns: 8rem minmax(0, 1fr);

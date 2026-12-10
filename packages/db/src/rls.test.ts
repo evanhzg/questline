@@ -14,6 +14,8 @@ const SHARED = [
   "PackWalkthrough",
   "PackItem",
   "PackBuild",
+  "PackRecipe",
+  "PackTag",
   "_prisma_migrations",
 ];
 

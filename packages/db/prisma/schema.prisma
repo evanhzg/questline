@@ -126,6 +126,8 @@ model Account {
   sharesIn      Share[]            @relation("ShareFriend")
   linkCodes     LinkCode[]
   mcLinks       MinecraftLink[]
+  mcSituations  MinecraftSituation[]
+  recipeExports RecipeExport[]
 }
 
 model Invite {
@@ -195,6 +197,55 @@ model MinecraftLink {
   @@index([accountId])
 }
 
+/// What Questline Link reports about a linked player (5.9), one row per account and player: each kind
+/// with when it was last reported. A kind the server or the player turned off is cleared, not kept.
+model MinecraftSituation {
+  id          String    @id @default(cuid())
+  accountId   String
+  account     Account   @relation(fields: [accountId], references: [id])
+  playerUuid  String
+  playerName  String
+  /// Item id to count: inventory, armour, offhand and ender chest.
+  inventory   Json?
+  inventoryAt DateTime?
+  dimension   String?
+  /// The player's chunk (16 blocks), not their exact position.
+  chunkX      Int?
+  chunkZ      Int?
+  dimensionAt DateTime?
+  /// Species id to "seen" or "caught", from Cobblemon's Pokédex.
+  pokedex     Json?
+  pokedexAt   DateTime?
+  /// The recipe ids in the player's recipe book.
+  recipes     Json?
+  recipesAt   DateTime?
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  @@unique([accountId, playerUuid])
+}
+
+/// A recipe export from Questline Link (5.9, /ql export), arriving in parts on the server token's
+/// account. The runner turns a complete export of the owner's server into the shared recipe graph.
+model RecipeExport {
+  id          String    @id @default(cuid())
+  accountId   String
+  account     Account   @relation(fields: [accountId], references: [id])
+  /// The mod's id for this export: every part shares it.
+  exportId    String
+  /// A digest of every recipe and tag: an export equal to the last one is not sent again.
+  fingerprint String
+  packVersion String?
+  part        Int
+  parts       Int
+  /// This part's recipes and tags; emptied once applied.
+  data        Json
+  appliedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([accountId, exportId, part])
+  @@index([accountId, createdAt])
+}
+
 model Game {
   key   String          @id // "mw4", "minecraft", "cs2"
   name  String
@@ -216,6 +267,8 @@ model KnowledgePack {
   walkthroughs PackWalkthrough[]
   items        PackItem[]
   builds       PackBuild[]
+  recipes      PackRecipe[]
+  tags         PackTag[]
 
   @@unique([gameKey, version])
 }
@@ -276,6 +329,35 @@ model PackItem {
   scripted Boolean       @default(false)
 
   @@unique([packId, item])
+}
+
+/// The pack's recipe graph (5.9): every recipe as the server loads it, after the pack's KubeJS changes,
+/// from Questline Link's export. Written by the runner. Shared game data like Node: no account.
+model PackRecipe {
+  id          String        @id @default(cuid())
+  packId      String
+  pack        KnowledgePack @relation(fields: [packId], references: [id])
+  /// The recipe's id, for example "mekanism:enrichment_chamber".
+  recipe      String
+  type        String
+  output      String
+  count       Int
+  /// Each input: the items that fit it (the first is shown) and how many (ExportIngredient).
+  ingredients Json
+
+  @@unique([packId, recipe])
+  @@index([packId, output])
+}
+
+/// The pack's item tags (5.9), from the same export: the items each tag holds. Shared game data.
+model PackTag {
+  id     String        @id @default(cuid())
+  packId String
+  pack   KnowledgePack @relation(fields: [packId], references: [id])
+  tag    String
+  items  Json
+
+  @@unique([packId, tag])
 }
 
 /// The builds and automation library (5.8): farms, processing, auto-crafting, storage and power builds,
