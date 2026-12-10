@@ -200,7 +200,7 @@ export async function importTexts(
 export type WalkthroughTextSync = { added: number; removed: number; carried: number };
 
 /**
- * Keeps `walkthrough.*` English entries in PackText in step with the pack's walkthrough AI notes (5.15).
+ * Keeps `walkthrough.*` English entries in PackText in step with the pack's walkthrough AI notes (5.13).
  * Entries whose English changed or went away drop their translations; unchanged ones carry their AI
  * translations over from the previous pack version. Fast no-op when nothing changed.
  */

@@ -506,6 +506,24 @@
         {
           "kind": "step",
           "id": "5.13",
+          "title": "Walkthrough in French",
+          "status": "done",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": "The default walkthrough in French, and other languages later, through the translate job; shown in the player's language on the page and in game, English where not translated yet"
+        },
+        {
+          "kind": "step",
+          "id": "5.14",
+          "title": "Walkthrough: hidden optional quests",
+          "status": "planned",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": "Invisible optional quests (secrets, easter eggs) are left out of the walkthrough since 5.6; pick which belong and add them as marked optional steps"
+        },
+        {
+          "kind": "step",
+          "id": "5.15",
           "title": "Ghost structures in game",
           "status": "planned",
           "model": "Opus 5.5",
@@ -514,31 +532,12 @@
         },
         {
           "kind": "step",
-          "id": "5.14",
+          "id": "5.16",
           "title": "3D builds in the tailored walkthrough",
           "status": "planned",
           "model": "Sonnet 5.5",
           "effort": "medium",
           "note": "Each step that needs a build shows it in 3D in your tailored walkthrough, with a button that gives you its ghost in game"
-        },
-        {
-          "kind": "step",
-          "id": "5.15",
-          "title": "Walkthrough in French",
-          "status": "done",
-          "release": "5.13.0",
-          "model": "Sonnet 5.5",
-          "effort": "medium",
-          "note": "The default walkthrough in French, and other languages later, through the translate job; shown in the player's language on the page and in game, English where not translated yet"
-        },
-        {
-          "kind": "step",
-          "id": "5.16",
-          "title": "Walkthrough: hidden optional quests",
-          "status": "planned",
-          "model": "Sonnet 5.5",
-          "effort": "medium",
-          "note": "Invisible optional quests (secrets, easter eggs) are left out of the walkthrough since 5.6; pick which belong and add them as marked optional steps"
         },
         {
           "kind": "line",

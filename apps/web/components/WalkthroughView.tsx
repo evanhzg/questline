@@ -352,7 +352,7 @@ export function WalkthroughView({
   initialStep?: string;
   /** For you (5.10): `walkthrough` then holds the tailored segments; this is the rest of it. */
   tailored?: TailoredExtras;
-  /** The account's language setting (5.15). */
+  /** The account's language setting (5.13). */
   lang?: WtLang;
 }) {
   const fr = lang === "fr";

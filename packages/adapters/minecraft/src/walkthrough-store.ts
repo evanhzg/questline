@@ -104,7 +104,7 @@ export async function importWalkthrough(
   return result.report;
 }
 
-/** Syncs the pack's walkthrough AI notes into PackText so the translate job picks them up (5.15). */
+/** Syncs the pack's walkthrough AI notes into PackText so the translate job picks them up (5.13). */
 export async function syncPackWalkthroughTexts(
   db: Db,
   packId: string,
@@ -129,7 +129,7 @@ export async function syncPackWalkthroughTexts(
 /**
  * A pack's walkthrough, chapters in order, with the AI's notes that still apply. Null before the import.
  * For `lang` other than `"en"`, rules-generated lines render in `lang` (French) with PackText overlaid
- * on book and AI-note text, falling back to English where not translated yet (5.15).
+ * on book and AI-note text, falling back to English where not translated yet (5.13).
  */
 export async function loadWalkthrough(
   db: Pick<Db, "packWalkthrough" | "knowledgePack" | "node" | "packText">,
@@ -200,7 +200,7 @@ export async function loadWalkthrough(
 }
 
 /**
- * One short walkthrough tip for a quest in Minecraft chat (`/ql next`, 5.15), reading only its chapter.
+ * One short walkthrough tip for a quest in Minecraft chat (`/ql next`, 5.13), reading only its chapter.
  * Returns null when the pack has no walkthrough or the quest's step has no tip to add.
  */
 export async function loadWalkthroughTip(

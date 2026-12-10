@@ -9,9 +9,20 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.13.1
+
+The roadmap's last Phase 5 steps are renumbered, so each task's number matches its release (owner, 2026-12-10):
+
+- **5.13** is the walkthrough in French, released as 5.13.0 (it was 5.15).
+- **5.14** is the hidden optional quests (it was 5.16), next, by Gemini as a sidekick.
+- **5.15** is the ghost structures in game (it was 5.13).
+- **5.16** is the 3D builds in the tailored walkthrough (it was 5.14), which needs the ghosts.
+
+`GEMINI.md` gains how Gemini works here as a sidekick: a worktree and a pull request per task, the owner asked through Pane at each decision, the same checks, and Claude reviews, merges and deploys.
+
 ## 5.13.0
 
-Task 5.15: Walkthrough in French, released as 5.13.0 (finished before 5.13 and 5.14).
+Task 5.13: Walkthrough in French (numbered 5.15 until 5.13.1).
 
 - **Hybrid walkthrough localization.** Rules-generated walkthrough prose (chapter intros, task verbs, `why` lines, checkpoints, warnings and tips) renders directly in French from the pack's `PackText` quest, chapter and task translations (`bookFromPack`, `overlayBookTexts`, `buildWalkthrough(..., "fr")`), with zero extra AI quota for repetitive templates. Active walkthrough AI notes (`PackWalkthrough.notes`) are synced into `PackText` under `walkthrough.*` keys (`syncWalkthroughTexts`, `syncPackWalkthroughTexts`) whenever notes are saved or the runner runs `translateTick`, and translated through the existing `translate` job; inline SNBT quest/chapter text missing from `en_us.snbt` is picked up too (`bookFallbackTexts`). Anything not translated yet falls back to English.
 - **Walkthrough page (`/atmons/walkthrough`) and For you (5.10).** Both the Default and For you views follow the account's Language setting (`prefs.language`): walkthrough content, goal text, detail/source labels, build kind badges, search/filters, stats and tailored controls all switch to French, replacing the English-only notice with the live `TranslationProgress` panel (now including a "Walkthrough notes" / "Notes du guide" row when AI notes exist). The runner's `tailor` job receives the account's `lang` and localized steps so new tailored notes and added steps match the player's language.

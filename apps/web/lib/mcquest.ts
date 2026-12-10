@@ -72,7 +72,7 @@ export const commandInput = z.discriminatedUnion("command", [
 export type CommandInput = z.infer<typeof commandInput>;
 
 export type Step = RouteStepInfo & {
-  /** One concise walkthrough tip for the step, in the player's language (5.15). */
+  /** One concise walkthrough tip for the step, in the player's language (5.13). */
   tip?: string;
 };
 export type BookTally = { done: number; required: number };
