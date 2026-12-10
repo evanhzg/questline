@@ -128,6 +128,7 @@ model Account {
   mcLinks       MinecraftLink[]
   mcSituations  MinecraftSituation[]
   recipeExports RecipeExport[]
+  structureUploads StructureUpload[]
 }
 
 model Invite {
@@ -269,6 +270,9 @@ model KnowledgePack {
   builds       PackBuild[]
   recipes      PackRecipe[]
   tags         PackTag[]
+  blocks       PackBlock[]
+  textures     PackTexture[]
+  structures   PackStructure[]
 
   @@unique([gameKey, version])
 }
@@ -358,6 +362,65 @@ model PackTag {
   items  Json
 
   @@unique([packId, tag])
+}
+
+/// How a block looks (5.11): its blockstate variants and the faces of their models (BlockLook in
+/// @questline/minecraft), read from the pack's jars at import. Shared game data, no account.
+model PackBlock {
+  id     String        @id @default(cuid())
+  packId String
+  pack   KnowledgePack @relation(fields: [packId], references: [id])
+  block  String
+  look   Json
+
+  @@unique([packId, block])
+}
+
+/// A block texture (5.11), as the pack's jars hold it: "mekanism:block/steel_casing". Shared game data.
+model PackTexture {
+  id     String        @id @default(cuid())
+  packId String
+  pack   KnowledgePack @relation(fields: [packId], references: [id])
+  path   String
+  png    Bytes
+
+  @@unique([packId, path])
+}
+
+/// A library build's blocks in 3D (5.11), by the build's key (Structure in @questline/minecraft). The
+/// runner writes it from an upload or an in-game capture of the owner's. Shared game data, no account.
+model PackStructure {
+  id        String        @id @default(cuid())
+  packId    String
+  pack      KnowledgePack @relation(fields: [packId], references: [id])
+  key       String
+  content   Json
+  /// "upload" (a structure file on the website) or "capture" (/ql capture in game).
+  source    String
+  updatedAt DateTime      @default(now()) @updatedAt
+
+  @@unique([packId, key])
+}
+
+/// A structure the owner sent for a library build (5.11): a file uploaded on /atmons/builds or a capture
+/// from Questline Link. The runner publishes it as the build's PackStructure.
+model StructureUpload {
+  id          String    @id @default(cuid())
+  accountId   String
+  account     Account   @relation(fields: [accountId], references: [id])
+  packId      String
+  buildKey    String
+  source      String
+  /// The file's name, or the player who captured it.
+  label       String?
+  content     Json
+  /// "pending", "published" or "rejected" (`note` says why).
+  status      String    @default("pending")
+  note        String?
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([accountId, status])
 }
 
 /// The builds and automation library (5.8): farms, processing, auto-crafting, storage and power builds,

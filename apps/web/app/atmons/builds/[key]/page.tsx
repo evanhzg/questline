@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Build } from "@questline/minecraft";
+import { PageHead } from "@/components/PageHead";
+import { Shell } from "@/components/Shell";
+import { StructureUpload } from "@/components/StructureUpload";
+import { StructureViewer } from "@/components/StructureViewer";
+import { currentGamePack } from "@/lib/atmons-route";
+import { stepRefs } from "@/lib/builds";
+import { buildHref, stepHref } from "@/lib/builds-view";
+import { db } from "@/lib/db";
+import { signedIn } from "@/lib/page";
+import { lastUpload, loadStructureView, maySendStructures } from "@/lib/structures";
+
+export const dynamic = "force-dynamic";
+
+/** A library build in 3D (5.11): the viewer, what to gather, and the written steps beside it. */
+export default async function BuildPage({ params }: { params: Promise<{ key: string }> }) {
+  const { key } = await params;
+  const { accountId, socketToken } = await signedIn();
+  const pack = await currentGamePack(db());
+  if (!pack) notFound();
+  const row = await db().packBuild.findUnique({
+    where: { packId_key: { packId: pack.id, key } },
+    select: { content: true },
+  });
+  if (!row) notFound();
+  const build = row.content as unknown as Build;
+  const [view, owner, steps] = await Promise.all([
+    loadStructureView(db(), pack.id, key),
+    maySendStructures(db(), accountId),
+    stepRefs(db(), pack.id),
+  ]);
+  const upload = owner ? await lastUpload(db(), accountId, pack.id, key) : null;
+  const where = steps[build.step];
+  // The head shows the title's last word in italic.
+  const words = build.title.split(" ");
+  const accent = words.pop() ?? "";
+
+  return (
+    <Shell accountId={accountId} socketToken={socketToken}>
+      <PageHead kicker="Builds · in 3D" title={words.join(" ")} accent={accent}>
+        <Link className="btn ghost" href={buildHref(key)}>
+          All builds
+        </Link>
+      </PageHead>
+      <p className="summary">{build.summary}</p>
+      {where && (
+        <p className="hint">
+          Pays off at <Link href={stepHref(where.step)}>{where.title}</Link>
+        </p>
+      )}
+      <div className="build-3d">
+        <div>
+          {view ? (
+            <StructureViewer view={view} packId={pack.id} title={build.title} />
+          ) : (
+            <p className="summary">
+              No 3D model of this build yet.
+              {owner
+                ? " Send one below: a structure file, or a capture from the game."
+                : " The owner adds them."}
+            </p>
+          )}
+          {owner && (
+            <section className="structure-send">
+              <h2>{view ? "Replace the 3D model" : "Add the 3D model"}</h2>
+              {upload && (
+                <p className={upload.status === "rejected" ? "error" : "hint"} role="status">
+                  {upload.status === "pending"
+                    ? `Your ${upload.source === "capture" ? "capture" : "file"} is waiting for the runner's next look.`
+                    : `Your last ${upload.source === "capture" ? "capture" : "file"} was turned down: ${upload.note}.`}
+                </p>
+              )}
+              <StructureUpload build={key} replace={Boolean(view)} />
+              <p className="hint">
+                Or in game, as an operator with Questline Link: stand on one corner and type{" "}
+                <code>/ql capture pos1</code>, on the opposite corner <code>/ql capture pos2</code>,
+                then <code>/ql capture {key}</code>. A box up to 64 blocks a side.
+              </p>
+            </section>
+          )}
+        </div>
+        <aside className="build-side">
+          {view && view.materials.length > 0 && (
+            <>
+              <h2>To gather</h2>
+              <ul className="build-materials">
+                {view.materials.map((m) => (
+                  <li key={m.item}>
+                    {m.count} × {m.name}
+                  </li>
+                ))}
+              </ul>
+              <small className="wt-source">Every block in the model, counted.</small>
+            </>
+          )}
+          <h2>Build it</h2>
+          <ol>
+            {build.steps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ol>
+        </aside>
+      </div>
+    </Shell>
+  );
+}

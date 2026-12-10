@@ -12,6 +12,7 @@ import {
   buildMatches as matches,
   KIND_LABEL as BUILD_KIND_LABEL,
   KINDS as BUILD_KINDS,
+  modelHref,
   stepHref,
   type StepRef,
 } from "@/lib/builds-view";
@@ -34,7 +35,18 @@ function Parts({ parts }: { parts: BuildPart[] }) {
   );
 }
 
-function BuildCard({ build, where }: { build: Build; where?: StepRef }) {
+function BuildCard({
+  build,
+  where,
+  model,
+  owner,
+}: {
+  build: Build;
+  where?: StepRef;
+  /** It has a 3D model (5.11). */
+  model: boolean;
+  owner: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const panel = `build-${build.key}`;
   return (
@@ -48,7 +60,10 @@ function BuildCard({ build, where }: { build: Build; where?: StepRef }) {
         onClick={() => setOpen((o) => !o)}
       >
         <span className="line-main">
-          <b>{build.title}</b>
+          <b>
+            {build.title}
+            {model && <span className="tag">3D</span>}
+          </b>
           <small>{build.summary}</small>
         </span>
         <span className="wt-caret" aria-hidden="true">
@@ -60,6 +75,13 @@ function BuildCard({ build, where }: { build: Build; where?: StepRef }) {
           {where && (
             <p className="hint">
               Pays off at <Link href={stepHref(where.step)}>{where.title}</Link>
+            </p>
+          )}
+          {(model || owner) && (
+            <p>
+              <Link className="btn small" href={modelHref(build.key)}>
+                {model ? "See it in 3D" : "Add a 3D model"}
+              </Link>
             </p>
           )}
           <h4>Place</h4>
@@ -267,6 +289,8 @@ export function BuildsView({
   waiting,
   onTheirWay,
   steps,
+  models,
+  owner,
 }: {
   builds: Build[];
   waiting: WaitingBuilds[];
@@ -274,7 +298,12 @@ export function BuildsView({
   onTheirWay: string[];
   /** Walkthrough steps by id, for "pays off at". */
   steps: Record<string, StepRef>;
+  /** The builds with a 3D model (5.11). */
+  models: string[];
+  /** The owner adds the 3D models. */
+  owner: boolean;
 }) {
+  const withModel = new Set(models);
   const [query, setQuery] = useState("");
   const q = useDeferredValue(query.trim());
   const [kind, setKind] = useState<BuildKind | "all">("all");
@@ -332,7 +361,13 @@ export function BuildsView({
           </p>
           <ul className="lines builds">
             {shown.map((b) => (
-              <BuildCard key={b.key} build={b} where={steps[b.step]} />
+              <BuildCard
+                key={b.key}
+                build={b}
+                where={steps[b.step]}
+                model={withModel.has(b.key)}
+                owner={owner}
+              />
             ))}
           </ul>
         </>

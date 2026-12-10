@@ -1,6 +1,6 @@
 {
   "name": "@questline/web",
-  "version": "5.10.0",
+  "version": "5.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -30,12 +30,14 @@
     "react-dom": "^19.0.0",
     "tesseract.js": "^7.0.0",
     "tesseract.js-core": "^7.0.0",
+    "three": "^0.187.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
     "tsx": "^4.20.0",
     "vitest": "^3.2.0"
   }

@@ -16,6 +16,9 @@ const SHARED = [
   "PackBuild",
   "PackRecipe",
   "PackTag",
+  "PackBlock",
+  "PackTexture",
+  "PackStructure",
   "_prisma_migrations",
 ];
 

@@ -4,10 +4,19 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
@@ -21,6 +30,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -68,6 +78,8 @@ public final class LinkServer {
     /** Players Questline answered "not linked" for since they logged in: not sent again until /ql. */
     private final Set<UUID> unlinked = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean exporting = new AtomicBoolean();
+    /** Per operator, the corners of the box /ql capture sends (5.11), and their dimension. */
+    private final Map<UUID, Corners> corners = new ConcurrentHashMap<>();
     private volatile ShareStore shares = new ShareStore(null);
     private volatile Path dataDir;
     private volatile MinecraftServer server;
@@ -112,6 +124,7 @@ public final class LinkServer {
         situationSent.clear();
         syncing.clear();
         unlinked.clear();
+        corners.clear();
         server = null;
     }
 
@@ -292,6 +305,100 @@ public final class LinkServer {
                     if (after != null) after.accept(r);
                 });
         return true;
+    }
+
+    // Builds in 3D (5.11) ----------------------------------------------------------------------------
+
+    private record Corners(ResourceKey<Level> level, BlockPos a, BlockPos b) {}
+
+    /** The block the player looks at, within 20 blocks, else the one they stand on. */
+    private static BlockPos target(ServerPlayer p) {
+        HitResult hit = p.pick(20.0, 0f, false);
+        if (hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK) return b.getBlockPos();
+        return p.blockPosition().below();
+    }
+
+    /** {@code /ql capture pos1|pos2}: sets a corner of the box to send. */
+    int captureCorner(ServerPlayer p, int which) {
+        BlockPos pos = target(p).immutable();
+        ResourceKey<Level> level = p.level().dimension();
+        Corners c = corners.get(p.getUUID());
+        if (c == null || !c.level().equals(level)) c = new Corners(level, null, null);
+        c = which == 1 ? new Corners(level, pos, c.b()) : new Corners(level, c.a(), pos);
+        corners.put(p.getUUID(), c);
+        say(p, "capture.corner", which, pos.getX(), pos.getY(), pos.getZ());
+        if (c.a() != null && c.b() != null) {
+            Capture.Box box = box(c);
+            say(p, box.tooBig() ? "capture.too_big" : "capture.box", box.sx(), box.sy(), box.sz(), Capture.SIDE);
+        }
+        return 1;
+    }
+
+    private static Capture.Box box(Corners c) {
+        return Capture.Box.of(new int[] {c.a().getX(), c.a().getY(), c.a().getZ()},
+                new int[] {c.b().getX(), c.b().getY(), c.b().getZ()});
+    }
+
+    /**
+     * {@code /ql capture <build>}: reads the blocks in the box with the game's own API, on the server
+     * thread, and sends them for the library build with that key. Only the owner's server is taken.
+     */
+    int capture(ServerPlayer p, String build) {
+        if (!api.configured()) {
+            say(p, "not_configured");
+            return 0;
+        }
+        Corners c = corners.get(p.getUUID());
+        if (c == null || c.a() == null || c.b() == null) {
+            say(p, "capture.no_corners");
+            return 0;
+        }
+        if (!c.level().equals(p.level().dimension())) {
+            say(p, "capture.other_dimension");
+            return 0;
+        }
+        ServerLevel level = p.serverLevel();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        Capture.Result r = Capture.read(build, p.getGameProfile().getName(), box(c), (x, y, z) -> {
+            BlockState s = level.getBlockState(at.set(x, y, z));
+            if (s.isAir()) return null;
+            return new Capture.State(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(), props(s));
+        });
+        if (r.error() != null) {
+            say(p, r.error(), r.args());
+            return 0;
+        }
+        UUID id = p.getUUID();
+        if (!busy.add(id)) {
+            say(p, "busy");
+            return 0;
+        }
+        say(p, "capture.sending", r.blocks(), build);
+        api.postGzip("/api/minecraft/structure", r.body()).thenAccept(reply -> {
+            busy.remove(id);
+            onPlayer(id, pl -> {
+                if (reply.unreachable()) say(pl, "unreachable");
+                else if (reply.status() == 401) say(pl, "refused");
+                else if (reply.status() == 403) say(pl, "capture.not_owner");
+                else if (reply.status() == 404) say(pl, "capture.no_build", build);
+                else if (!reply.ok()) say(pl, "capture.refused", Capture.error(reply.body()));
+                else say(pl, "capture.sent", r.blocks(), build);
+            });
+        });
+        return 1;
+    }
+
+    /** A block state's properties by name, as the game writes them ("facing" = "north"). */
+    private static Map<String, String> props(BlockState s) {
+        Map<String, String> out = new TreeMap<>();
+        for (Map.Entry<Property<?>, Comparable<?>> e : s.getValues().entrySet())
+            out.put(e.getKey().getName(), valueName(e.getKey(), e.getValue()));
+        return out;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static String valueName(Property p, Comparable v) {
+        return p.getName(v);
     }
 
     // Recipe export (5.9) ---------------------------------------------------------------------------

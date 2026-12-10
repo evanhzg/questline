@@ -16,7 +16,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * {@code /ql}: link, next, done, skip, ask, where, sync, share, help. Every player may use it; it acts
- * for the player who types it, never for another one. {@code /ql export} is for operators.
+ * for the player who types it, never for another one. {@code /ql export} and
+ * {@code /ql capture} are for operators.
  */
 final class QlCommand {
     private static final String[] HELP = {"link", "next", "done", "skip", "ask", "where", "sync", "share"};
@@ -45,7 +46,14 @@ final class QlCommand {
                 // The server's recipes for Questline's builds library: operators only.
                 .then(Commands.literal("export")
                         .requires(s -> s.hasPermission(2))
-                        .executes(c -> link.exportNow(c.getSource()))));
+                        .executes(c -> link.exportNow(c.getSource())))
+                // A build in 3D for the library (5.11): operators only.
+                .then(Commands.literal("capture")
+                        .requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("pos1").executes(c -> link.captureCorner(player(c), 1)))
+                        .then(Commands.literal("pos2").executes(c -> link.captureCorner(player(c), 2)))
+                        .then(Commands.argument("build", StringArgumentType.word())
+                                .executes(c -> link.capture(player(c), StringArgumentType.getString(c, "build"))))));
     }
 
     /** {@code /ql share}, and {@code /ql share <kind> on|off} for each kind. */
@@ -68,7 +76,10 @@ final class QlCommand {
         ServerPlayer p = player(c);
         link.say(p, "help.title");
         for (String h : HELP) link.say(p, "help." + h);
-        if (c.getSource().hasPermission(2)) link.say(p, "help.export");
+        if (c.getSource().hasPermission(2)) {
+            link.say(p, "help.export");
+            link.say(p, "help.capture");
+        }
         return 1;
     }
 

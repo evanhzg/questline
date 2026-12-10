@@ -56,6 +56,7 @@
   "commands.questline_link.help.sync": "/ql sync : envoyer maintenant à Questline ce que vous partagez (c'est aussi envoyé à la connexion, toutes les 5 minutes si ça a changé, et quand vous changez de dimension)",
   "commands.questline_link.help.share": "/ql share [type on|off] : voir ou changer ce que ce serveur envoie à Questline sur vous",
   "commands.questline_link.help.export": "/ql export : envoyer à Questline les recettes et les tags d'objets du serveur (opérateurs)",
+  "commands.questline_link.help.capture": "/ql capture pos1, pos2, puis <clé du build> : envoyer un build en 3D à Questline (opérateurs)",
 
   "commands.questline_link.sync.ok": "Envoyé à Questline. Vous le verrez sur le site, dans All the Mons.",
   "commands.questline_link.sync.nothing": "Rien à envoyer : ce serveur ne partage rien sur vous, ou vous avez tout désactivé (/ql share).",
@@ -81,5 +82,19 @@
   "commands.questline_link.export.sending": "Envoi de %s recettes et %s tags d'objets en %s parties...",
   "commands.questline_link.export.ok": "Export des recettes envoyé : %s recettes, %s tags d'objets. Questline s'en sert d'ici quelques minutes.",
   "commands.questline_link.export.failed": "L'export des recettes a échoué (%s). Voir le journal du serveur.",
-  "commands.questline_link.export.busy": "Un export des recettes est déjà en cours."
+  "commands.questline_link.export.busy": "Un export des recettes est déjà en cours.",
+
+  "commands.questline_link.capture.corner": "Coin %s : %s %s %s.",
+  "commands.questline_link.capture.box": "La zone fait %s × %s × %s blocs. Tapez maintenant /ql capture <clé du build> : la clé est sur la page du build dans Questline.",
+  "commands.questline_link.capture.too_big": "La zone fait %s × %s × %s blocs : %s au plus par côté. Déplacez un coin.",
+  "commands.questline_link.capture.no_corners": "Placez d'abord les deux coins : regardez un bloc de coin (ou tenez-vous dessus) et tapez /ql capture pos1, puis le coin opposé avec /ql capture pos2.",
+  "commands.questline_link.capture.other_dimension": "Les coins sont dans une autre dimension : placez-les à nouveau ici.",
+  "commands.questline_link.capture.bad_key": "Une clé de build est faite de mots en minuscules reliés par des tirets, comme sur la page du build.",
+  "commands.questline_link.capture.empty": "Il n'y a que de l'air entre les coins.",
+  "commands.questline_link.capture.too_many": "Plus de %s blocs : réduisez la zone.",
+  "commands.questline_link.capture.sending": "Envoi de %s blocs pour %s...",
+  "commands.questline_link.capture.sent": "Envoyé : %s blocs pour %s. Il apparaît sur la page du build après le prochain passage du runner.",
+  "commands.questline_link.capture.no_build": "Questline n'a pas de build %s dans sa bibliothèque.",
+  "commands.questline_link.capture.not_owner": "Seul le serveur du propriétaire envoie des builds en 3D.",
+  "commands.questline_link.capture.refused": "Questline l'a refusé : %s"
 }

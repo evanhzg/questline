@@ -204,6 +204,20 @@ After a pack update, load the new version the same way. It is added beside the o
 1. **Let the AI tailor it:** `bash deploy/set-env.sh RUNNER_TAILOR 1`, then restart `questline-runner`. The runner asks when your game moved since the last run (5 quests done, a new chapter or dimension, or what you hold of what the next steps ask for), at most once every 2 hours, routed like the other jobs (Sonnet at medium on Claude) and waiting when the budget is lean. It looks at your next 15 steps and may skip, move, add or note steps for you.
 2. **Nothing to review.** Changes that pass the checks (steps it was shown, no quest moved before what it needs, only items the pack has, plain text, at most 12 a run) apply at once, marked as the AI's (owner's choice, autonomy L2). Undo any of them under For you; a skipped step comes back with Show again. A skip only hides the step there: its quests stay on your route, in `/ql next` and in the quest book. Finished runs are applied even while `RUNNER_TAILOR` is off. Only the owner's account has AI changes, since the runner works for the owner only.
 
+### Builds in 3D
+
+Each library build has a page, `/atmons/builds/<key>` (5.11, "See it in 3D" or "Add a 3D model" on its card): the build in 3D, turned by dragging and zoomed with the wheel or a pinch, whole or layer by layer from the bottom up with each layer's new blocks counted, what to gather, and the written steps beside it. The format is in `docs/structure-format.md`.
+
+1. **Run the migration** (`0023_structures`); every update does it.
+2. **Load how the blocks look.** The quest book import (above) now also reads each block's look and texture from the same mod jars and the pack's `kubejs/assets`, into the database (a few MB). A server has no vanilla textures: copy the game's client jar for the pack's Minecraft version from a PC (`.minecraft/versions/1.21.1/1.21.1.jar`) to the server and add it, or a resource pack folder, with `--assets <path>` (any number of times; later ones win, then the mods). Without it, vanilla blocks show as plain colours. `--no-blocks` skips this. The textures are served to signed-in accounts only.
+   ```bash
+   set -a; . /etc/questline/questline.env; set +a
+   sudo -u questline --preserve-env=DATABASE_URL bash -c 'cd /opt/questline && pnpm --filter @questline/minecraft quests:import --dir "/path/to/the/minecraft/server" --assets "/path/to/1.21.1.jar"'
+   ```
+   Both paths must be readable by `questline`. Running it again with the same version rewrites the looks and changes nothing else.
+3. **Add a build's model** (owner only). Either upload a structure file on the build's page: save the build with a structure block in game (Save mode, then the file is in the world's `generated/minecraft/structures/` folder), up to 64 blocks a side and 1 MB. Or capture it in game with Questline Link 5.11.0 or later, as an operator: look at one corner block (or stand on it) and type `/ql capture pos1`, then the opposite corner with `/ql capture pos2`, then `/ql capture <build key>` (the key is in the page's address). The mod reads the blocks with the game's own API and sends them with the server's token; only the owner's server is taken.
+4. **Wait for the runner's next look** (it needs no AI and runs whatever `RUNNER_*` says): it checks the structure again and publishes it for every account. Its log line starts with `structure for`. A newer model for the same build replaces the old one, and models follow their build to the next pack version.
+
 ## Minecraft save watcher
 
 The watcher (5.2) reads the quest progress FTB Quests keeps in the world, `world/ftbquests/<team>.snbt`, and posts the quests a team completed to Questline, which marks them done on `/atmons`. Files only: nothing reads the game while it runs. It marks quests done and never undoes one, so a quest you ticked by hand stays ticked. Load the quest book first (above): a reported quest the book does not have is counted and ignored.
