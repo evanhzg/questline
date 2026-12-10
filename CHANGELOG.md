@@ -9,6 +9,10 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.11.5
+
+The iron golem farm had matched a bounty to kill the Trader Villager. It now sits with mining in New Beginning, as 5.11.4 meant it to.
+
 ## 5.11.4
 
 Two more classics move to a closer step. The iron golem farm had matched a bounty to kill the Starlight Golem; it now sits with mining in New Beginning. The sugar cane farm had matched a Modular Routers step; it now sits in Food and Farming.
