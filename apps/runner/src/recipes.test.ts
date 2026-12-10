@@ -52,11 +52,13 @@ describe.skipIf(!process.env.DATABASE_URL)("recipe export in the runner", () => 
     await admin.packRecipe.deleteMany({ where: { packId } });
     await admin.packTag.deleteMany({ where: { packId } });
     await admin.packItem.deleteMany({ where: { packId } });
+    await admin.packBuild.deleteMany({ where: { packId } });
+    await admin.edge.deleteMany({ where: { from: { packId } } });
     await admin.node.deleteMany({ where: { packId } });
     await admin.knowledgePack.deleteMany({ where: { id: packId } });
+    await admin.game.deleteMany({ where: { key: game.key } });
     await admin.account.deleteMany({ where: { id: accountId } });
-    await db.$disconnect();
-    await admin.$disconnect();
+    await Promise.all([db.$disconnect(), admin.$disconnect()]);
   });
 
   const put = (exportId: string, part: number, parts: number, data: object) =>
