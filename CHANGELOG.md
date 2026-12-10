@@ -9,6 +9,14 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.16.1
+
+Questline Link has a download page: **Minecraft › Mod** (`/atmons/download`).
+
+- **The jar of the current version**, with what it needs (Minecraft and NeoForge), its release notes and every earlier version. While a new version is still being published, the page says so and points to the earlier ones.
+- **How to install it**, on your own game (the mods folder, joining, linking your player, which it says is already done when it is) and on the server (the file, a token, the config). In English and French, as the account's language.
+- **Published by GitHub Actions.** The "Mod release" workflow builds the mod (its tests included) each time its version on main has no release yet, and publishes the jar as the GitHub release `mod-v<version>`. The page reads the version from the mod's `gradle.properties` when the site is built.
+
 ## 5.16.0
 
 Task 5.16: 3D builds in the tailored walkthrough, and a walkthrough that is easier to follow. Questline Link 5.16.0.

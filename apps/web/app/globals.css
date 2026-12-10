@@ -3357,3 +3357,64 @@ a.budget-chip {
     flex: 1;
   }
 }
+
+/* ---------- Questline Link's download (5.16.1) ---------- */
+.mod-download {
+  margin: 8px 0 28px;
+  padding: 16px 18px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+}
+.mod-download h2 {
+  margin: 4px 0 6px;
+  font: 600 26px/1.15 var(--display);
+}
+.mod-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.mod-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.mod-actions .hint {
+  margin: 0;
+}
+.mod-steps {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: mod-step;
+}
+.mod-steps > li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 12rem) minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  counter-increment: mod-step;
+}
+.mod-steps > li::before {
+  content: counter(mod-step);
+  font: 700 13px var(--mono);
+  color: var(--amber);
+}
+.mod-steps > li > span {
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .mod-steps > li {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+  .mod-steps > li > span {
+    grid-column: 2;
+  }
+}

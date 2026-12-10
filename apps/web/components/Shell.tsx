@@ -67,7 +67,9 @@ export async function Shell({
   // A hidden game leaves the menu; its page still opens by address.
   const hidden = GAMES.filter((g) => prefs.hiddenGames.includes(g.key)).flatMap((g) =>
     // The walkthrough belongs to All the Mons.
-    g.key === "atmons" ? [g.href, `${g.href}/walkthrough`, `${g.href}/builds`] : [g.href],
+    g.key === "atmons"
+      ? [g.href, `${g.href}/walkthrough`, `${g.href}/builds`, `${g.href}/download`]
+      : [g.href],
   );
   const initials = account.displayName.slice(0, 2);
   return (

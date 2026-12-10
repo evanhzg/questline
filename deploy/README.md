@@ -269,7 +269,7 @@ A friend who plays on the server gets their own token, on their own account, and
 The mod (5.3, `mods/questline-link`, NeoForge 1.21.1, Java 21) goes on the Minecraft server; players may add it to their client for the HUD, but need not. It listens to FTB Quests' quest events and to advancements on the server, posts them to Questline with a Minecraft server token, and answers `/ql` in chat in each player's game language (English or French). It uses NeoForge's and FTB Quests' events only: nothing reads the game's memory and nothing is injected. With the mod running, the save watcher is not needed.
 
 1. **Run the migration** (`0017_minecraft_link`): Every update does it.
-2. **Build the jar** on any machine with internet access (it fetches Java 21 and NeoForge the first time):
+2. **Get the jar** from the website, **Minecraft › Mod** (`/atmons/download`, 5.16.1): the GitHub Actions workflow "Mod release" publishes it as the release `mod-v<version>` a few minutes after a new mod version reaches main (run it by hand from the Actions tab if it was missed). Or build it on any machine with internet access (it fetches Java 21 and NeoForge the first time):
    ```bash
    cd mods/questline-link && ./gradlew build
    ```

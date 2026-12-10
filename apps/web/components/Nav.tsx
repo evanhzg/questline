@@ -24,6 +24,7 @@ const ENTRIES: Entry[] = [
       { href: "/atmons", label: "ATMons", icon: "atmons" },
       { href: "/atmons/walkthrough", label: "Walkthrough", icon: "roadmap" },
       { href: "/atmons/builds", label: "Builds", icon: "builds" },
+      { href: "/atmons/download", label: "Mod", icon: "download" },
     ],
   },
   { href: "/planner", label: "Planner", icon: "planner" },
