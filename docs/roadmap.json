@@ -480,7 +480,7 @@
           "kind": "step",
           "id": "5.10",
           "title": "Tailored walkthrough: the AI's route for you",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
           "note": "The default walkthrough rewritten for each player from their real progress and situation: steps skipped, reordered or added, materials checked against what they own; proposals through the validator, refreshed as the mod reports"

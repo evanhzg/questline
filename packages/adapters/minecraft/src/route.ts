@@ -158,7 +158,7 @@ export type Route = {
 /** A quest's dependencies are met: all of them, one of them, or the pack's minimum. */
 export function metBy(
   q: Pick<RouteQuest, "dependencies" | "requirement" | "minRequired">,
-  sat: ReadonlySet<string>,
+  sat: Pick<ReadonlySet<string>, "has">,
 ) {
   const deps = q.dependencies;
   if (!deps.length) return true;

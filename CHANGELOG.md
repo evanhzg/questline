@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.10.0
+
+Task 5.10: the tailored walkthrough, the AI's route for you.
+
+- **For you** (owner's choice: a switch on `/atmons/walkthrough`, opening first; Default is the walkthrough as written). Your steps in the order of your route (your goal and pace, 5.4), without what you have done, set aside or what lies outside your goal. A chapter the route comes back to later shows again as a new run of steps. Optional steps sit beside the step before them, after what they need. Search, filters and check-off work as before.
+- **What to bring, checked.** Each item says how many your linked player holds (Questline Link's inventory with the ender chest, 5.9): "you have 9, 7 to go", or a tick when you have enough. Tags and FTB filters are resolved through the server's recipe export; what cannot be told says nothing. A step whose items you all hold says so.
+- **The AI's changes** (owner's choices). While `RUNNER_TAILOR=1`, the runner's new `tailor` job (Sonnet at medium, no tools, waits when the budget is lean) runs when your game moved: 5 quests done, a new chapter or dimension, or what you hold of what the next steps ask for. It runs at most once every 2 hours. It reads your next 15 steps, what you hold and who you are in game, and may skip, move, add or note steps. A validator keeps only changes to steps it was shown, moves that put no quest before what it needs, added steps with a new key, plain text and only the pack's items, and at most 12 a run. What passes applies at once as an applied proposal at L2, marked as the AI's, with Undo on each change and Done on each step it added. A skip hides the step in For you only: its quests stay on your route, in `/ql next` and in the quest book; skipped steps are listed apart with Show again.
+- The quests and progress the pathfinder reads now live in `@questline/minecraft/tailor-store`, shared by the website and the runner.
+- Tests: the order, optional steps, have counts, tags and filters, the AI's changes and their limits, the validator, when to ask again and the AI's input (unit); undo and done (web); the runner's queue and apply step (Postgres, in CI). The job has not run on a real model, and For you has not been opened in a browser here.
+
 ## 5.9.0
 
 Task 5.9: Questline Link reports your situation, in depth. Also: 5.13 on the roadmap now has a builder storage block (owner, 2026-12-10).

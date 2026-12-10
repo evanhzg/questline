@@ -82,6 +82,17 @@ export const JOBS: Record<string, JobSpec> = {
     maxBudgetUsd: 1,
     timeoutMs: 8 * 60_000,
   },
+  // 5.10: the owner's tailored walkthrough: skip, move, add and note steps for the next ones, queued by
+  // the runner itself (tailor.ts) when the game moved, checked, then applied at once (L2). No tools.
+  tailor: {
+    job: "tailor",
+    mcpTools: [],
+    builtinTools: [],
+    structured: true,
+    maxTurns: 3,
+    maxBudgetUsd: 1,
+    timeoutMs: 8 * 60_000,
+  },
 };
 
 export async function loadJob(spec: JobSpec, input: unknown) {

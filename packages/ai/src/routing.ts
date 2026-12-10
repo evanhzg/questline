@@ -86,6 +86,8 @@ export const ROUTES: Record<string, JobRoute> = Object.fromEntries([
   row("walkthrough",        "research",    claude("sonnet", "medium"), WAIT,                     WAIT),
   // 5.8: drafts for the builds library, a chapter at a time; the owner reviews each one.
   row("builds",             "research",    claude("sonnet", "medium"), WAIT,                     WAIT),
+  // 5.10: your tailored walkthrough, when your game moved, at most every 2 hours; applied at once, undoable.
+  row("tailor",             "research",    claude("sonnet", "medium"), WAIT,                     WAIT),
   row("weekly_review",      "heavy",       claude("opus", "high"),    claude("sonnet", "high"),  WAIT),
   // In lean mode the plan asks: Sonnet now, or Opus after the reset. alwaysAsk covers that.
   row("master_walkthrough", "heavy",       claude("opus", "high"),    claude("sonnet", "high"),  WAIT, true),

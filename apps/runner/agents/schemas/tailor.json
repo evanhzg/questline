@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "properties": {
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "op": { "type": "string", "enum": ["skip", "move", "add", "note"] },
+          "step": { "type": "string" },
+          "before": { "type": "string" },
+          "after": { "type": "string" },
+          "key": { "type": "string" },
+          "title": { "type": "string" },
+          "do": { "type": "array", "items": { "type": "string" } },
+          "bring": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item": { "type": "string" },
+                "count": { "type": "integer" }
+              },
+              "required": ["item", "count"],
+              "additionalProperties": false
+            }
+          },
+          "kind": { "type": "string", "enum": ["tip", "warning", "checkpoint"] },
+          "text": { "type": "string" },
+          "reason": { "type": "string" }
+        },
+        "required": ["op"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["changes"],
+  "additionalProperties": false
+}

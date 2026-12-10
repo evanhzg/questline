@@ -197,6 +197,13 @@ After a pack update, load the new version the same way. It is added beside the o
 2. **Let the runner draft them:** `bash deploy/set-env.sh RUNNER_BUILDS 1`, then restart `questline-runner`. One walkthrough chapter per run, up to four builds each, routed like the other jobs (Sonnet at medium on Claude) and waiting when the budget is lean. Drafts that pass the checks (a real walkthrough step, only items the pack has) wait for you on `/atmons/builds`; the menu entry shows how many.
 3. **Review them.** Tick the ones worth keeping and press Accept; the rest are turned down. The runner adds the accepted ones to the library at its next look (it writes shared game data with `DATABASE_URL`), with what the machines cost from the pack's recipe files. Your answers are written even while `RUNNER_BUILDS` is off.
 
+### Tailored walkthrough
+
+`/atmons/walkthrough` (5.10) opens on For you: the walkthrough in the order of your route (your goal and pace), without the steps you have done or set aside, each item to bring checked against what your linked player holds (Questline Link's inventory report, 5.9; tags need the recipe export). Default is the walkthrough as written. This part needs no AI and works for every account.
+
+1. **Let the AI tailor it:** `bash deploy/set-env.sh RUNNER_TAILOR 1`, then restart `questline-runner`. The runner asks when your game moved since the last run (5 quests done, a new chapter or dimension, or what you hold of what the next steps ask for), at most once every 2 hours, routed like the other jobs (Sonnet at medium on Claude) and waiting when the budget is lean. It looks at your next 15 steps and may skip, move, add or note steps for you.
+2. **Nothing to review.** Changes that pass the checks (steps it was shown, no quest moved before what it needs, only items the pack has, plain text, at most 12 a run) apply at once, marked as the AI's (owner's choice, autonomy L2). Undo any of them under For you; a skipped step comes back with Show again. A skip only hides the step there: its quests stay on your route, in `/ql next` and in the quest book. Finished runs are applied even while `RUNNER_TAILOR` is off. Only the owner's account has AI changes, since the runner works for the owner only.
+
 ## Minecraft save watcher
 
 The watcher (5.2) reads the quest progress FTB Quests keeps in the world, `world/ftbquests/<team>.snbt`, and posts the quests a team completed to Questline, which marks them done on `/atmons`. Files only: nothing reads the game while it runs. It marks quests done and never undoes one, so a quest you ticked by hand stays ticked. Load the quest book first (above): a reported quest the book does not have is counted and ignored.

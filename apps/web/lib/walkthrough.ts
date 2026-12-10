@@ -156,3 +156,11 @@ export function questLabel(step: Pick<WalkthroughStep, "do">, quest: string): st
   const line = step.do.find((l) => l.quest === quest);
   return line ? line.text : quest;
 }
+
+/** What you hold of an item to bring, in words. */
+export function holding(need: number, have: number | null | undefined): string {
+  if (have === null || have === undefined) return "";
+  if (have >= need) return `you have ${have.toLocaleString("en-US")}`;
+  if (have === 0) return "you have none";
+  return `you have ${have.toLocaleString("en-US")}, ${(need - have).toLocaleString("en-US")} to go`;
+}

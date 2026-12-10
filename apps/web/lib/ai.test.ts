@@ -43,6 +43,13 @@ describe("aiJobs", () => {
         tableModel: "sonnet",
         tableEffort: "medium",
       }),
+      expect.objectContaining({
+        job: "tailor",
+        label: "Tailored walkthrough",
+        provider: "claude",
+        tableModel: "sonnet",
+        tableEffort: "medium",
+      }),
     ]);
   });
 });
