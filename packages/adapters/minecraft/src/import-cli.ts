@@ -9,6 +9,7 @@ import { checkVersion, importQuestBook } from "./load";
 import { resolve } from "node:path";
 import { packVersionNear, questsDir, readLangFiles, readQuestBookFiles } from "./read";
 import { importTexts, readTexts } from "./texts";
+import { buildWalkthrough } from "./walkthrough";
 
 function arg(name: string): string | undefined {
   const args = process.argv.slice(2);
@@ -41,6 +42,7 @@ for (const line of describeReport(book.report)) console.log(`  ${line}`);
 if (process.argv.includes("--dry-run")) process.exit(0);
 
 const { createDb } = await import("@questline/db");
+const { importWalkthrough } = await import("./walkthrough-store");
 // The owner connection: the app role may only read game data, and progress moves across accounts.
 const db = createDb(process.env.DATABASE_URL);
 try {
@@ -56,6 +58,12 @@ try {
   console.log(
     `Texts: ${texts.entries} in English, ${texts.fromPack.fr ?? 0} in French from the pack, ` +
       `${texts.carried} translations carried over.`,
+  );
+  // The default walkthrough, built from the book by rules (5.6); the AI's notes on unchanged steps stay.
+  const wt = await importWalkthrough(db, r.packId, buildWalkthrough(book, version));
+  console.log(
+    `Walkthrough: ${wt.chapters} chapters, ${wt.steps} steps, ${wt.notesKept} AI notes kept` +
+      (wt.removed ? `, ${wt.removed} old chapters removed.` : "."),
   );
   if (r.diff) {
     console.log(

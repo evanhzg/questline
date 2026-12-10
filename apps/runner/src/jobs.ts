@@ -60,6 +60,17 @@ export const JOBS: Record<string, JobSpec> = {
     maxBudgetUsd: 0.5,
     timeoutMs: 5 * 60_000,
   },
+  // 5.6: notes on the default walkthrough, a few steps of a chapter at a time, queued by the runner
+  // itself (walkthrough.ts) and checked before they are kept. No tools.
+  walkthrough: {
+    job: "walkthrough",
+    mcpTools: [],
+    builtinTools: [],
+    structured: true,
+    maxTurns: 3,
+    maxBudgetUsd: 1,
+    timeoutMs: 8 * 60_000,
+  },
 };
 
 export async function loadJob(spec: JobSpec, input: unknown) {

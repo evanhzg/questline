@@ -211,10 +211,33 @@ model KnowledgePack {
   confidence Float    @default(0.5)
   createdAt  DateTime @default(now())
 
-  nodes Node[]
-  texts PackText[]
+  nodes        Node[]
+  texts        PackText[]
+  walkthroughs PackWalkthrough[]
 
   @@unique([gameKey, version])
+}
+
+/// The default walkthrough (5.6), a row per chapter: what the rules built from the quest book, and the
+/// AI's notes that passed the validator. The same for every player: shared game data like Node, no account.
+model PackWalkthrough {
+  id        String        @id @default(cuid())
+  packId    String
+  pack      KnowledgePack @relation(fields: [packId], references: [id])
+  /// The chapter's id in the quest book.
+  chapter   String
+  /// Its place in the walkthrough, from 0.
+  position  Int
+  /// The chapter as the rules wrote it: steps, what to do, why, what to bring, details (WalkthroughChapter).
+  content   Json
+  /// The AI's notes by step (ChapterNotes), each kept only while its step is unchanged.
+  notes     Json?
+  /// Runs whose notes were all turned down; after a few the chapter is left as the rules wrote it.
+  tries     Int           @default(0)
+  updatedAt DateTime      @default(now()) @updatedAt
+
+  @@unique([packId, chapter])
+  @@index([packId, position])
 }
 
 /// The quest book's text per language (5.5): English is the source, the rest comes from the pack's own

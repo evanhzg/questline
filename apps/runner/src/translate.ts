@@ -49,7 +49,8 @@ const asGiven = (v: unknown): TextEntry[] => {
 const WAITING = ["QUEUED", "AWAITING_APPROVAL", "RUNNING", "WAITING_FOR_USER"] as const;
 
 /** Keeps the work of finished runs. Returns how many entries were kept and how many were turned down. */
-export async function applyFinished(db: Db, accountId: string) {
+/** `packDb` owns PackText (the app role only reads it), so the translations are saved with it. */
+export async function applyFinished(db: Db, packDb: Db, accountId: string) {
   const runs = await asAccount(db, accountId, (tx) =>
     tx.aiRun.findMany({
       where: { accountId, job: TRANSLATE_JOB, outcome: "OK" },
@@ -64,7 +65,7 @@ export async function applyFinished(db: Db, accountId: string) {
     const input = asInput(run.input);
     if (!input || input.applied) continue;
     const r = await saveTranslations(
-      db,
+      packDb,
       input.packId,
       input.lang,
       input.entries,
@@ -88,12 +89,13 @@ export async function applyFinished(db: Db, accountId: string) {
  */
 export async function translateTick(
   db: Db,
+  packDb: Db,
   accountId: string,
   langs: string[],
   now: Date,
   log: (msg: string) => void = () => {},
 ): Promise<string | null> {
-  const { kept, failed } = await applyFinished(db, accountId);
+  const { kept, failed } = await applyFinished(db, packDb, accountId);
   if (kept || failed) log(`translation: kept ${kept}, turned down ${failed}`);
   if (!langs.length) return null;
 

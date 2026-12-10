@@ -444,10 +444,10 @@
           "kind": "step",
           "id": "5.6",
           "title": "Default walkthrough: the whole pack, start to end",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
-          "note": "A written route through every chapter, in order: what to do, why, what to bring, and the small details (tips, warnings, checkpoints), built from the quest book, the recipes and the wiki; the same for every player"
+          "note": "A written route through every chapter, in order: what to do, why, what to bring, and the small details (tips, warnings, checkpoints), the same for every player. Built from the quest book by rules, with the AI's notes after a validator; recipes and the wiki wait for a source"
         },
         {
           "kind": "step",
@@ -520,6 +520,24 @@
           "model": "Sonnet 5.5",
           "effort": "medium",
           "note": "Each step that needs a build shows it in 3D in your tailored walkthrough, with a button that gives you its ghost in game"
+        },
+        {
+          "kind": "step",
+          "id": "5.15",
+          "title": "Walkthrough in French",
+          "status": "planned",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": "The default walkthrough in French, and other languages later, through the translate job; shown in the player's language on the page and in game, English where not translated yet"
+        },
+        {
+          "kind": "step",
+          "id": "5.16",
+          "title": "Walkthrough: hidden optional quests",
+          "status": "planned",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": "Invisible optional quests (secrets, easter eggs) are left out of the walkthrough since 5.6; pick which belong and add them as marked optional steps"
         },
         {
           "kind": "line",

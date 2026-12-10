@@ -29,6 +29,13 @@ describe("aiJobs", () => {
         tableEffort: "high",
       }),
       expect.objectContaining({ job: "translate", label: "Quest translation" }),
+      expect.objectContaining({
+        job: "walkthrough",
+        label: "Walkthrough notes",
+        provider: "claude",
+        tableModel: "sonnet",
+        tableEffort: "medium",
+      }),
     ]);
   });
 });
