@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { asAccount, type Db, type Prisma } from "@questline/db";
+import { isBuildsProposal } from "./builds";
 import { json, taskFields } from "./tasks";
 
 /** What `propose_tasks` stores. Read through a validator again: nothing from the AI is trusted as is. */
@@ -49,10 +50,12 @@ const sameTitle = (title: string) => title.trim().toLowerCase();
 
 export const pendingProposals = (db: Db, accountId: string): Promise<PendingProposal[]> =>
   asAccount(db, accountId, async (tx) => {
-    const rows = await tx.proposal.findMany({
-      where: { accountId, status: "PENDING" },
-      orderBy: { createdAt: "asc" },
-    });
+    const rows = (
+      await tx.proposal.findMany({
+        where: { accountId, status: "PENDING" },
+        orderBy: { createdAt: "asc" },
+      })
+    ).filter((r) => !isBuildsProposal(r.ops)); // build drafts (5.8) are reviewed on /atmons/builds
     if (rows.length === 0) return [];
     const open = await tx.task.findMany({
       where: { accountId, status: { in: ["TODO", "DOING", "BLOCKED"] } },
@@ -84,7 +87,7 @@ async function claim(
   decision: Record<string, unknown>,
 ) {
   const row = await tx.proposal.findFirst({ where: { id, accountId, status: "PENDING" } });
-  if (!row) return null;
+  if (!row || isBuildsProposal(row.ops)) return null;
   const { count } = await tx.proposal.updateMany({
     where: { id, accountId, status: "PENDING" },
     data: {

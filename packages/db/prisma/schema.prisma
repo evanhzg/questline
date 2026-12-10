@@ -214,6 +214,8 @@ model KnowledgePack {
   nodes        Node[]
   texts        PackText[]
   walkthroughs PackWalkthrough[]
+  items        PackItem[]
+  builds       PackBuild[]
 
   @@unique([gameKey, version])
 }
@@ -257,6 +259,47 @@ model PackText {
 
   @@unique([packId, lang, key])
   @@index([packId, lang])
+}
+
+/// The pack's items (5.8), read from its files by `quests:import` when the pack's mods are there: each
+/// item's English name, one recipe from the mods' data or the pack's KubeJS data, and whether the pack's
+/// scripts name it (so its recipe may differ in game). Shared game data like Node: no account.
+model PackItem {
+  id       String        @id @default(cuid())
+  packId   String
+  pack     KnowledgePack @relation(fields: [packId], references: [id])
+  /// The item id, for example "mekanism:enrichment_chamber".
+  item     String
+  name     String?
+  /// One recipe that makes it (ItemRecipe in @questline/minecraft): type, count made, ingredients.
+  recipe   Json?
+  scripted Boolean       @default(false)
+
+  @@unique([packId, item])
+}
+
+/// The builds and automation library (5.8): farms, processing, auto-crafting, storage and power builds,
+/// drafted by the runner's `builds` job, checked, accepted by the owner, then written here by the runner.
+/// The same for every player: shared game data like PackWalkthrough, no account.
+model PackBuild {
+  id         String        @id @default(cuid())
+  packId     String
+  pack       KnowledgePack @relation(fields: [packId], references: [id])
+  /// Stable within a pack: "mekanism-ore-doubling".
+  key        String
+  kind       String
+  /// The walkthrough chapter and step where it pays off.
+  chapter    String
+  step       String
+  /// The build (Build in @questline/minecraft): names, machines, materials, steps, cost.
+  content    Json
+  /// The proposal it was accepted from, when it was.
+  proposalId String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @default(now()) @updatedAt
+
+  @@unique([packId, key])
+  @@index([packId, chapter])
 }
 
 model Node {

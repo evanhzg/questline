@@ -462,10 +462,10 @@
           "kind": "step",
           "id": "5.8",
           "title": "Builds and automation library",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
-          "note": "The constructions the pack needs and the machines worth building (farms, auto-crafting, storage, processing), each with its materials, its build steps and the step of the walkthrough where it pays off"
+          "note": "Farms, processing, auto-crafting, storage and power builds drafted by the AI, checked against the pack's own items, reviewed by you; each with what to place, what the machines cost from the pack's recipes, its build steps and the walkthrough step where it pays off"
         },
         {
           "kind": "step",

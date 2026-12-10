@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { asAccount } from "@questline/db";
 import { GAMES } from "@questline/planner/prefs";
 import { db } from "@/lib/db";
+import { isBuildsProposal } from "@/lib/builds";
 import { loadPrefs } from "@/lib/prefs";
 import { currentPhase, doneCount, gateOf, roadmap, steps } from "@/lib/roadmap";
 import { AiRunner, BudgetChip } from "./AiBudget";
@@ -48,19 +49,25 @@ export async function Shell({
   socketToken: string;
   children: ReactNode;
 }) {
-  const [[account, waiting], { prefs }] = await Promise.all([
+  const [[account, pending], { prefs }] = await Promise.all([
     asAccount(db(), accountId, (tx) =>
       Promise.all([
         tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { displayName: true } }),
-        tx.proposal.count({ where: { accountId, status: "PENDING" } }),
+        tx.proposal.findMany({
+          where: { accountId, status: "PENDING" },
+          select: { ops: true },
+        }),
       ]),
     ),
     loadPrefs(db(), accountId),
   ]);
+  // Task proposals wait on Quests; the builds library's drafts (5.8), on /atmons/builds.
+  const buildsWaiting = pending.filter((p) => isBuildsProposal(p.ops)).length;
+  const waiting = pending.length - buildsWaiting;
   // A hidden game leaves the menu; its page still opens by address.
   const hidden = GAMES.filter((g) => prefs.hiddenGames.includes(g.key)).flatMap((g) =>
     // The walkthrough belongs to All the Mons.
-    g.key === "atmons" ? [g.href, `${g.href}/walkthrough`] : [g.href],
+    g.key === "atmons" ? [g.href, `${g.href}/walkthrough`, `${g.href}/builds`] : [g.href],
   );
   const initials = account.displayName.slice(0, 2);
   return (
@@ -68,7 +75,7 @@ export async function Shell({
       <div className="shell">
         <aside className="rail">
           <Brand />
-          <RailNav waiting={waiting} hidden={hidden} />
+          <RailNav waiting={waiting} buildsWaiting={buildsWaiting} hidden={hidden} />
           <div className="rail-foot">
             <BudgetChip socketToken={socketToken} />
             <div className="who">

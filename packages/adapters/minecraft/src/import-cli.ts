@@ -1,8 +1,9 @@
 // Imports a pack's quest book. From the repository root:
-//   pnpm --filter @questline/minecraft quests:import --dir <pack or quests folder> [--pack-version 1.2.3] [--dry-run]
+//   pnpm --filter @questline/minecraft quests:import --dir <pack or quests folder> [--pack-version 1.2.3] [--dry-run] [--no-items]
 // --dir is the pack's (or server's) folder, or its config/ftbquests/quests folder. The version is read
 // from config/bcc-common.toml when the pack has one; --pack-version sets it otherwise. --dry-run reads
-// and reports without touching the database. Reads files only.
+// and reports without touching the database. When the pack's mods/ folder is there (a server or
+// instance folder), its items and recipes are read too (5.8); --no-items skips that. Reads files only.
 import { describeReport, parseQuestBook } from "./book";
 import { PACK_NAME } from "./graph";
 import { checkVersion, importQuestBook } from "./load";
@@ -65,6 +66,34 @@ try {
     `Walkthrough: ${wt.chapters} chapters, ${wt.steps} steps, ${wt.notesKept} AI notes kept` +
       (wt.removed ? `, ${wt.removed} old chapters removed.` : "."),
   );
+  // The pack's items and recipes, from its mods and KubeJS data (5.8), when the mods are there.
+  const { hasMods, readPackItems } = await import("./items");
+  const { carryBuilds, importItems } = await import("./builds-store");
+  if (process.argv.includes("--no-items")) {
+    console.log("Items: not read (--no-items).");
+  } else if (hasMods(dir)) {
+    const ix = readPackItems(dir);
+    const n = await importItems(db, r.packId, ix);
+    const c = ix.counts;
+    console.log(
+      `Items: ${n} from ${c.jars} mods (${c.named} named, ${c.recipes} with a recipe, ` +
+        `${c.scripted} named by the pack's scripts)` +
+        (c.unread ? `; ${c.unread} jars could not be read.` : "."),
+    );
+  } else {
+    console.log(
+      "Items: no mods/ folder beside the quest book, so the builds library checks items against the quest book only.",
+    );
+  }
+  // The builds library (5.8): builds accepted on the previous version stay while their step does.
+  const builds = await carryBuilds(db, r.packId);
+  if (builds.carried || builds.dropped.length)
+    console.log(
+      `Builds: ${builds.carried} carried over` +
+        (builds.dropped.length
+          ? `, ${builds.dropped.length} left behind (their step is gone).`
+          : "."),
+    );
   if (r.diff) {
     console.log(
       `Against ${r.diff.from}: ${r.diff.added} added, ${r.diff.removed.length} removed, ` +

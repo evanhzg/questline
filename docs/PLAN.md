@@ -216,6 +216,8 @@ The quest book says what to do; a walkthrough says how, in order, down to the sm
 
 Built in 5.6 (`walkthrough.ts` in `@questline/minecraft`): the default walkthrough as data the page (5.7) renders: chapters, then steps (each linking its quest ids), each with what to do, why, what to bring and its details (tips, warnings, checkpoints, each marked book, rules or ai). Rules over the quest book write it; the runner's `walkthrough` job adds notes that a validator checks (known kinds, plain short text, no links, only items the chapter names). Recipes and the wiki wait for a source: the mod's recipe export, and a wiki the owner picks.
 
+Built in 5.8 (`builds.ts`, `items.ts` and `builds-store.ts` in `@questline/minecraft`, the runner's `builds` job): the builds library. The owner chose AI drafts, checked, then reviewed. Up to four builds per walkthrough chapter, each with a kind (farm, processing, auto-crafting, storage, power, other), what to place, what else to gather, build steps and the step where it pays off. A validator keeps a draft only when its step is real and every item is one the pack has. The pack's items come from its files: `quests:import` reads every mod jar and the pack's KubeJS data (item models, English names, one recipe per item) and marks items the KubeJS scripts name, since those recipes may differ in game. Drafts wait as a proposal on the owner's account; the runner adds the accepted ones to the shared library with what the machines cost, one recipe down. The exact recipes still come with the mod's export (5.9).
+
 The mod stays server side first: a ghost is rendered per player and never blocks or changes the world. Only a block list and a size limit decide what the AI may propose as a structure.
 
 ## CS2: stats tracker and coach

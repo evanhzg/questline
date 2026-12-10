@@ -5,6 +5,9 @@ const PATHS = {
   gta6: "M10 17.5s5.5-4.8 5.5-9a5.5 5.5 0 0 0-11 0c0 4.2 5.5 9 5.5 9Zm0-11a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
   // A grass block: top face and the two sides.
   atmons: "M10 2.5 17 6.25v7.5L10 17.5 3 13.75v-7.5Zm-7 3.75L10 10l7-3.75M10 10v7.5",
+  // A gear: the builds and automation library.
+  builds:
+    "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-4.5v2.5m0 10v2.5M2.5 10H5m10 0h2.5M4.7 4.7l1.8 1.8m7 7 1.8 1.8m0-10.6-1.8 1.8m-7 7-1.8 1.8",
   planner: "M3.5 4.5h13v12h-13Zm0 4h13M7 2.5v4m6-4v4",
   coach: "M3 14l4-4 3 2.5L16.5 6M12.5 6h4v4",
   roadmap: "M5 17.5V3m0 .5h10l-2.5 3.5L15 10.5H5",

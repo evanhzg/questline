@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "properties": {
+    "builds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "title": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["farm", "processing", "autocrafting", "storage", "power", "other"]
+          },
+          "summary": { "type": "string" },
+          "step": { "type": "string" },
+          "machines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item": { "type": "string" },
+                "count": { "type": "integer" }
+              },
+              "required": ["item", "count"],
+              "additionalProperties": false
+            }
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item": { "type": "string" },
+                "count": { "type": "integer" }
+              },
+              "required": ["item", "count"],
+              "additionalProperties": false
+            }
+          },
+          "steps": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["key", "title", "kind", "summary", "step", "machines", "materials", "steps"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["builds"],
+  "additionalProperties": false
+}

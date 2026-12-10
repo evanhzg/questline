@@ -1,0 +1,35 @@
+// The builds page's pure helpers (5.8): kind names, search, links to the walkthrough. No database and
+// no server code here: the page's client component imports this file.
+import type { BuildKind } from "@questline/minecraft";
+
+/** In the order the filter shows them. Typed against BuildKind, so a new kind fails here until named. */
+export const KIND_LABEL: Record<BuildKind, string> = {
+  farm: "Farm",
+  processing: "Processing",
+  autocrafting: "Auto-crafting",
+  storage: "Storage",
+  power: "Power",
+  other: "Other",
+};
+export const KINDS = Object.keys(KIND_LABEL) as BuildKind[];
+
+/** A walkthrough step a build points at: its chapter, its id and what to call it. */
+export type StepRef = { chapter: string; step: string; title: string };
+
+/** The walkthrough opened at a step. */
+export const stepHref = (step: string) => `/atmons/walkthrough?step=${encodeURIComponent(step)}`;
+
+/** A build in the library, from the walkthrough. */
+export const buildHref = (key: string) => `/atmons/builds#${encodeURIComponent(key)}`;
+
+/** Every word of the search is in the build's title, summary, steps or part names. */
+export function buildMatches(
+  b: { title: string; summary: string; steps: string[] },
+  names: string[],
+  query: string,
+): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = [b.title, b.summary, ...b.steps, ...names].join("\n").toLowerCase();
+  return words.every((w) => hay.includes(w));
+}

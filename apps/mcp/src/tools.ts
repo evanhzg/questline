@@ -222,7 +222,13 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
     },
     async ({ reason, tasks }) =>
       scopedTo(async (tx) => {
-        const pending = await tx.proposal.count({ where: { accountId, status: "PENDING" } });
+        // Task proposals only: the builds library's drafts (5.8) wait apart, on /atmons/builds.
+        const pending = (
+          await tx.proposal.findMany({
+            where: { accountId, status: "PENDING" },
+            select: { ops: true },
+          })
+        ).filter((p) => (p.ops as { kind?: unknown } | null)?.kind !== "builds").length;
         if (pending >= MAX_PENDING_PROPOSALS) {
           return fail(
             `${pending} proposals are already waiting for review. Do not propose more until the player has reviewed them.`,
