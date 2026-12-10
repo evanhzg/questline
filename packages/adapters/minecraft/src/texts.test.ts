@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchEntries, checkTranslation, readTexts } from "./texts";
+import { batchEntries, bookFallbackTexts, checkTranslation, readTexts } from "./texts";
 
 const ID = "0000A88BB40B2149";
 
@@ -33,5 +33,50 @@ describe("batches", () => {
     const e = Array.from({ length: 7 }, (_, i) => ({ key: `k${i}`, text: "x".repeat(100) }));
     expect(batchEntries(e, 10_000, 3).map((b) => b.length)).toEqual([3, 3, 1]);
     expect(batchEntries(e, 250, 30).map((b) => b.length)).toEqual([2, 2, 2, 1]);
+  });
+});
+
+describe("inline book fallback texts", () => {
+  it("picks up inline SNBT titles and descriptions missing from en_us.snbt", () => {
+    const existing = new Set([`chapter.${ID}.title`]);
+    const extra = bookFallbackTexts(
+      {
+        groups: [{ id: ID, title: "Inline Group" }],
+        chapters: [
+          {
+            id: ID,
+            file: "c",
+            title: "Already in lang",
+            subtitle: "Inline Sub",
+            group: ID,
+            order: 0,
+            quests: [ID],
+            links: [],
+          },
+        ],
+        quests: [
+          {
+            id: ID,
+            chapter: ID,
+            title: "Inline Quest",
+            titled: true,
+            description: ["Line 1", "Line 2"],
+            x: 0,
+            y: 0,
+            optional: false,
+            dependencies: [],
+            requirement: "all_completed",
+            tasks: [],
+            rewards: [],
+          },
+        ],
+      },
+      existing,
+    );
+    expect(extra.has(`chapter.${ID}.title`)).toBe(false);
+    expect(extra.get(`chapter_group.${ID}.title`)).toBe("Inline Group");
+    expect(extra.get(`chapter.${ID}.chapter_subtitle`)).toBe("Inline Sub");
+    expect(extra.get(`quest.${ID}.title`)).toBe("Inline Quest");
+    expect(extra.get(`quest.${ID}.quest_desc`)).toBe("Line 1\nLine 2");
   });
 });

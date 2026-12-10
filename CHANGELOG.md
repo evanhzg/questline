@@ -9,6 +9,15 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.13.0
+
+Task 5.15: Walkthrough in French, released as 5.13.0 (finished before 5.13 and 5.14).
+
+- **Hybrid walkthrough localization.** Rules-generated walkthrough prose (chapter intros, task verbs, `why` lines, checkpoints, warnings and tips) renders directly in French from the pack's `PackText` quest, chapter and task translations (`bookFromPack`, `overlayBookTexts`, `buildWalkthrough(..., "fr")`), with zero extra AI quota for repetitive templates. Active walkthrough AI notes (`PackWalkthrough.notes`) are synced into `PackText` under `walkthrough.*` keys (`syncWalkthroughTexts`, `syncPackWalkthroughTexts`) whenever notes are saved or the runner runs `translateTick`, and translated through the existing `translate` job; inline SNBT quest/chapter text missing from `en_us.snbt` is picked up too (`bookFallbackTexts`). Anything not translated yet falls back to English.
+- **Walkthrough page (`/atmons/walkthrough`) and For you (5.10).** Both the Default and For you views follow the account's Language setting (`prefs.language`): walkthrough content, goal text, detail/source labels, build kind badges, search/filters, stats and tailored controls all switch to French, replacing the English-only notice with the live `TranslationProgress` panel (now including a "Walkthrough notes" / "Notes du guide" row when AI notes exist). The runner's `tailor` job receives the account's `lang` and localized steps so new tailored notes and added steps match the player's language.
+- **In game (Questline Link 5.13.0).** `/ql next`, `/ql done`, `/ql skip`, `/ql where` and background HUD refreshes now send the player's Minecraft client language (`en` or `fr`) to `/api/minecraft/command` (optional on the API, falling back to account settings for older jars). `/ql where` translates quest and chapter titles, and `/ql next` appends a concise localized walkthrough tip (`Tip: ...` / `Astuce : ...`) from `loadWalkthroughTip`.
+- **Checks.** Unit tests cover French walkthrough generation, `PackText` AI-note sync and fallback, inline SNBT text extraction, chat tip selection, web French labels and command inputs, and Questline Link `ApiTest` + `LangFilesTest`. The database tests run in CI only; the page and mod jar were not tried in a browser or live game yet.
+
 ## 5.12.0
 
 Task 5.12: AI-generated structures.

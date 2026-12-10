@@ -80,6 +80,8 @@ public final class LinkServer {
     private final AtomicBoolean exporting = new AtomicBoolean();
     /** Per operator, the corners of the box /ql capture sends (5.11), and their dimension. */
     private final Map<UUID, Corners> corners = new ConcurrentHashMap<>();
+    /** Last known Questline language ("en" or "fr") per online player, for background HUD refreshes (5.15). */
+    private final Map<UUID, String> playerLangs = new ConcurrentHashMap<>();
     private volatile ShareStore shares = new ShareStore(null);
     private volatile Path dataDir;
     private volatile MinecraftServer server;
@@ -125,7 +127,14 @@ public final class LinkServer {
         syncing.clear();
         unlinked.clear();
         corners.clear();
+        playerLangs.clear();
         server = null;
+    }
+
+    private String playerLang(ServerPlayer p) {
+        String l = Lang.questlineLang(p.clientInformation().language());
+        playerLangs.put(p.getUUID(), l);
+        return l;
     }
 
     // Messages ------------------------------------------------------------------------------------
@@ -176,7 +185,8 @@ public final class LinkServer {
         CompletableFuture<Api.Reply> sync = t == null || t.done().isEmpty()
                 ? CompletableFuture.completedFuture(null)
                 : api.post("/api/minecraft/progress", Api.progressBody(t.team(), t.done(), List.of(id)));
-        sync.thenCompose(r -> api.post("/api/minecraft/command", Api.commandBody("next", id, null)))
+        String l = playerLang(p);
+        sync.thenCompose(r -> api.post("/api/minecraft/command", Api.commandBody("next", id, null, l)))
                 .thenAccept(r -> onPlayer(id, pl -> {
                     if (r.status() == 403) {
                         unlinked.add(id);
@@ -193,6 +203,7 @@ public final class LinkServer {
         busy.remove(p.getUUID());
         situationSent.remove(p.getUUID());
         unlinked.remove(p.getUUID());
+        playerLangs.remove(p.getUUID());
     }
 
     /** A linked player changed dimension: where they are is sent at once (5.9). */
@@ -229,7 +240,7 @@ public final class LinkServer {
 
     /** Asks for the player's next step again, for the HUD, without a chat message. */
     private void refresh(UUID id) {
-        api.post("/api/minecraft/command", Api.commandBody("next", id, null))
+        api.post("/api/minecraft/command", Api.commandBody("next", id, null, playerLangs.get(id)))
                 .thenAccept(r -> {
                     if (r.ok()) onPlayer(id, p -> remember(p, Api.nextAnswer(r.body())));
                 });
@@ -625,7 +636,7 @@ public final class LinkServer {
 
     int next(ServerPlayer p) {
         UUID id = p.getUUID();
-        return call(p, "/api/minecraft/command", Api.commandBody("next", id, null), r -> {
+        return call(p, "/api/minecraft/command", Api.commandBody("next", id, null, playerLang(p)), r -> {
             ServerPlayer pl = online(id);
             if (pl == null) return;
             if (r.status() == 404) {
@@ -643,7 +654,7 @@ public final class LinkServer {
         UUID id = p.getUUID();
         Api.NextAnswer seen = last.get(id);
         String quest = seen != null && seen.step() != null ? seen.step().quest() : null;
-        return call(p, "/api/minecraft/command", Api.commandBody(how, id, quest), r -> {
+        return call(p, "/api/minecraft/command", Api.commandBody(how, id, quest, playerLang(p)), r -> {
             ServerPlayer pl = online(id);
             if (pl == null) return;
             if (r.status() == 404) {
@@ -665,13 +676,14 @@ public final class LinkServer {
         } else {
             say(p, "next.step", s.title(), s.chapter());
             if (!s.tasks().isEmpty()) say(p, "next.tasks", String.join(", ", s.tasks()));
+            if (s.tip() != null && !s.tip().isEmpty()) say(p, "next.tip", s.tip());
         }
         say(p, "next.book", a.done(), a.required());
     }
 
     int where(ServerPlayer p, String itemId, Component itemName) {
         UUID id = p.getUUID();
-        return call(p, "/api/minecraft/command", Api.whereBody(id, itemId), r -> {
+        return call(p, "/api/minecraft/command", Api.whereBody(id, itemId, playerLang(p)), r -> {
             ServerPlayer pl = online(id);
             if (pl == null) return;
             if (r.status() == 404) {

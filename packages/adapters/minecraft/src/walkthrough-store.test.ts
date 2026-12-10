@@ -4,10 +4,12 @@ import { createDb } from "@questline/db";
 import { parseQuestBook, type QuestBookFiles } from "./book";
 import { importQuestBook } from "./load";
 import { readQuestBookFiles } from "./read";
-import { buildWalkthrough } from "./walkthrough";
+import { saveTranslations, untranslated } from "./texts";
+import { buildWalkthrough, wtKey } from "./walkthrough";
 import {
   importWalkthrough,
   loadWalkthrough,
+  loadWalkthroughTip,
   nextNotes,
   NOTES_MAX_TRIES,
   notesProgress,
@@ -78,6 +80,29 @@ describe.skipIf(!ready)("the walkthrough in the database", () => {
       steps: w.counts.steps,
       done: asked.length,
     });
+
+    // 5.15: saved AI notes are synced into PackText, translated, and overlaid in loadWalkthrough & tip.
+    const noteKey = wtKey.stepDetail(asked[0]!, "Mind the edge of the islands.");
+    const todo = await untranslated(db, a.packId, "fr", 50);
+    expect(todo).toContainEqual({ key: noteKey, text: "Mind the edge of the islands." });
+    await saveTranslations(
+      db,
+      a.packId,
+      "fr",
+      [{ key: noteKey, text: "Mind the edge of the islands." }],
+      [{ key: noteKey, text: "Attention au bord des îles." }],
+    );
+    const frShown = (await loadWalkthrough(db, a.packId, "fr"))!;
+    const frAether = frShown.chapters.find((c) => c.id === aether.id)!;
+    expect(frAether.intro).toContain("quêtes en");
+    expect(frAether.steps[0]!.details.at(-1)).toEqual({
+      kind: "warning",
+      text: "Attention au bord des îles.",
+      source: "ai",
+    });
+    expect(
+      await loadWalkthroughTip(db, a.packId, aether.id, aether.steps[0]!.quests[0]!, "fr"),
+    ).toBe("Attention au bord des îles.");
 
     // Nothing usable counts a try; after a few the chapter is left as the rules wrote it.
     const welcome = w.chapters[0]!;

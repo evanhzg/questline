@@ -56,7 +56,7 @@ export function overlayQuest<Q extends QuestLike>(q: Q, t: Texts): Q {
   };
 }
 
-export type TranslationKind = "titles" | "subtitles" | "descriptions";
+export type TranslationKind = "titles" | "subtitles" | "descriptions" | "walkthrough";
 export type TranslationStatus = {
   lang: string;
   total: number;
@@ -84,7 +84,8 @@ export async function translationStatus(
   const rows = await db.$queryRaw<
     { kind: TranslationKind; total: bigint; done: bigint; failed: bigint }[]
   >`
-    SELECT CASE WHEN e."key" LIKE '%.quest_desc' THEN 'descriptions'
+    SELECT CASE WHEN e."key" LIKE 'walkthrough.%' THEN 'walkthrough'
+                WHEN e."key" LIKE '%.quest_desc' THEN 'descriptions'
                 WHEN e."key" LIKE '%subtitle' THEN 'subtitles' ELSE 'titles' END AS kind,
            count(*) AS total,
            count(*) FILTER (WHERE t."text" <> '') AS done,
@@ -93,11 +94,13 @@ export async function translationStatus(
     LEFT JOIN "PackText" t ON t."packId" = e."packId" AND t."lang" = ${lang} AND t."key" = e."key"
     WHERE e."packId" = ${packId} AND e."lang" = 'en'
     GROUP BY 1`;
-  const order: TranslationKind[] = ["titles", "subtitles", "descriptions"];
-  const kinds = order.map((kind) => {
-    const r = rows.find((x) => x.kind === kind);
-    return { kind, total: Number(r?.total ?? 0), done: Number(r?.done ?? 0) };
-  });
+  const order: TranslationKind[] = ["titles", "subtitles", "descriptions", "walkthrough"];
+  const kinds = order
+    .map((kind) => {
+      const r = rows.find((x) => x.kind === kind);
+      return { kind, total: Number(r?.total ?? 0), done: Number(r?.done ?? 0) };
+    })
+    .filter((k) => k.kind !== "walkthrough" || k.total > 0);
   const total = kinds.reduce((n, k) => n + k.total, 0);
   const done = kinds.reduce((n, k) => n + k.done, 0);
   const failed = rows.reduce((n, r) => n + Number(r.failed), 0);

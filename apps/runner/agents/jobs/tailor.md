@@ -15,4 +15,4 @@ Return `{ changes }`, at most 12 in all, each one of:
 
 Plain text everywhere: no links, Markdown, colour codes, braces or angle brackets. Use only what the input says about the player and the steps. Never invent a mod feature, a recipe, a location or a number; when you are not sure, leave the change out.
 
-Write in English, in plain words a player would use. The input's `packId`, `window`, `basis`, `why`, `linked` and `game` tell Questline where the changes go; you need not use them.
+Write in the language given by `lang` (`en` is English, `fr` is French; English if missing), in plain words a player would use. The input's `packId`, `window`, `basis`, `why`, `linked` and `game` tell Questline where the changes go; you need not use them.

@@ -25,23 +25,23 @@ export async function POST(req: Request) {
 
   switch (input.command) {
     case "next": {
-      const r = await nextStep(db(), accountId);
+      const r = await nextStep(db(), accountId, undefined, input.lang);
       return r ? NextResponse.json(r) : noPack();
     }
     case "done":
     case "skip": {
-      const r = await markStep(db(), accountId, input.command, input.quest);
+      const r = await markStep(db(), accountId, input.command, input.quest, undefined, input.lang);
       if (!r) return noPack();
       if (r.nodeId) publish(accountId, "progress.changed", { nodeId: r.nodeId });
       const { nodeId: _n, ...answer } = r;
       return NextResponse.json(answer);
     }
     case "where": {
-      const r = await whereItem(db(), accountId, input.item);
+      const r = await whereItem(db(), accountId, input.item, undefined, input.lang);
       return r ? NextResponse.json(r) : noPack();
     }
     case "ask": {
-      const next = await nextStep(db(), accountId);
+      const next = await nextStep(db(), accountId, undefined, input.lang);
       const run = await queueAsk(db(), accountId, input.question, input.lang, next?.step ?? null);
       if (!run) return NextResponse.json({ error: "too many questions" }, { status: 429 });
       return NextResponse.json({ run }, { status: 202 });

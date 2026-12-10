@@ -525,7 +525,8 @@
           "kind": "step",
           "id": "5.15",
           "title": "Walkthrough in French",
-          "status": "planned",
+          "status": "done",
+          "release": "5.13.0",
           "model": "Sonnet 5.5",
           "effort": "medium",
           "note": "The default walkthrough in French, and other languages later, through the translate job; shown in the player's language on the page and in game, English where not translated yet"

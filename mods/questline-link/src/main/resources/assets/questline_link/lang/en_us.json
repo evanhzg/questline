@@ -32,6 +32,7 @@
 
   "commands.questline_link.next.step": "Next: %s (%s)",
   "commands.questline_link.next.tasks": "To do: %s",
+  "commands.questline_link.next.tip": "Tip: %s",
   "commands.questline_link.next.book": "Quest book: %s of %s quests done",
   "commands.questline_link.next.none": "Nothing open right now: every quest you can start is done or set aside.",
 

@@ -32,6 +32,7 @@
 
   "commands.questline_link.next.step": "Ensuite : %s (%s)",
   "commands.questline_link.next.tasks": "À faire : %s",
+  "commands.questline_link.next.tip": "Astuce : %s",
   "commands.questline_link.next.book": "Livre de quêtes : %s quêtes faites sur %s",
   "commands.questline_link.next.none": "Rien d'ouvert pour l'instant : chaque quête que vous pouvez commencer est faite ou mise de côté.",
 

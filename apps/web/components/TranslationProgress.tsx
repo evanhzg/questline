@@ -3,22 +3,47 @@
 // How far the quest book's translation is (5.5.1). The AI adds texts while the page is open, so the panel
 // asks again every few seconds, only while the tab is visible, and stops when the work is done.
 import { useEffect, useState } from "react";
-import type { TranslationStatus } from "@/lib/atmons-text";
+import type { TranslationKind, TranslationStatus } from "@/lib/atmons-text";
 
 const POLL_MS = 5000;
-const KIND = { titles: "Titles", subtitles: "Subtitles", descriptions: "Descriptions" } as const;
+const KIND: Record<"en" | "fr", Record<TranslationKind, string>> = {
+  en: {
+    titles: "Titles",
+    subtitles: "Subtitles",
+    descriptions: "Descriptions",
+    walkthrough: "Walkthrough notes",
+  },
+  fr: {
+    titles: "Titres",
+    subtitles: "Sous-titres",
+    descriptions: "Descriptions",
+    walkthrough: "Notes du guide",
+  },
+};
 
 const pct = (done: number, total: number) => (total ? Math.floor((done / total) * 100) : 0);
 
-function eta(min: number | null) {
+function eta(min: number | null, fr: boolean) {
   if (min === null) return "";
+  if (fr)
+    return min < 90
+      ? `, environ ${min} min restantes`
+      : `, environ ${Math.round(min / 60)} h restantes`;
   return min < 90 ? `, about ${min} min left` : `, about ${Math.round(min / 60)} h left`;
 }
 
-export function TranslationProgress({ initial }: { initial: TranslationStatus }) {
+export function TranslationProgress({
+  initial,
+  lang = "en",
+}: {
+  initial: TranslationStatus;
+  lang?: "en" | "fr";
+}) {
   const [s, setS] = useState(initial);
   const [open, setOpen] = useState(false);
   const finished = s.total - s.done - s.failed <= 0;
+  const fr = lang === "fr";
+  const locale = fr ? "fr-FR" : "en";
 
   useEffect(() => {
     if (finished) return;
@@ -43,7 +68,10 @@ export function TranslationProgress({ initial }: { initial: TranslationStatus })
 
   const p = pct(s.done, s.total);
   return (
-    <section className="translation" aria-label="Translation progress">
+    <section
+      className="translation"
+      aria-label={fr ? "Avancement de la traduction" : "Translation progress"}
+    >
       <button
         type="button"
         className="translation-head"
@@ -52,16 +80,24 @@ export function TranslationProgress({ initial }: { initial: TranslationStatus })
       >
         <b>Français</b>
         <span className="mono">
-          {s.done.toLocaleString("en")} / {s.total.toLocaleString("en")} · {p}%
+          {s.done.toLocaleString(locale)} / {s.total.toLocaleString(locale)} · {p}%
         </span>
         <span className="meta">
           {finished
-            ? "done"
+            ? fr
+              ? "terminé"
+              : "done"
             : s.perMinute > 0
-              ? `${s.perMinute} texts a minute${eta(s.etaMinutes)}`
+              ? fr
+                ? `${s.perMinute} textes/min${eta(s.etaMinutes, true)}`
+                : `${s.perMinute} texts a minute${eta(s.etaMinutes, false)}`
               : s.active
-                ? "working…"
-                : "waiting for the AI"}
+                ? fr
+                  ? "en cours…"
+                  : "working…"
+                : fr
+                  ? "en attente de l'IA"
+                  : "waiting for the AI"}
         </span>
       </button>
       <div
@@ -77,18 +113,20 @@ export function TranslationProgress({ initial }: { initial: TranslationStatus })
         <ul className="translation-kinds">
           {s.kinds.map((k) => (
             <li key={k.kind}>
-              <span>{KIND[k.kind]}</span>
+              <span>{KIND[lang][k.kind]}</span>
               <div className="meter amber">
                 <b style={{ width: `${pct(k.done, k.total)}%`, transition: "width 0.6s ease" }} />
               </div>
               <span className="mono">
-                {k.done.toLocaleString("en")} / {k.total.toLocaleString("en")}
+                {k.done.toLocaleString(locale)} / {k.total.toLocaleString(locale)}
               </span>
             </li>
           ))}
           {s.failed > 0 && (
             <li className="meta">
-              {s.failed} texts stay in English (the AI broke the formatting).
+              {fr
+                ? `${s.failed} textes restent en anglais (l'IA n'a pas conservé le formatage).`
+                : `${s.failed} texts stay in English (the AI broke the formatting).`}
             </li>
           )}
         </ul>

@@ -23,11 +23,17 @@ class ApiTest {
                 Api.linkBody(" abcd2345 ", A, "Alex").toString());
         assertEquals("{\"command\":\"next\",\"player\":\"" + A + "\"}",
                 Api.commandBody("next", A, "270BEFADE842144B").toString());
+        assertEquals("{\"command\":\"next\",\"player\":\"" + A + "\",\"lang\":\"fr\"}",
+                Api.commandBody("next", A, null, "fr").toString());
         assertEquals("{\"command\":\"done\",\"player\":\"" + A + "\",\"quest\":\"270BEFADE842144B\"}",
                 Api.commandBody("done", A, "270BEFADE842144B").toString());
+        assertEquals("{\"command\":\"done\",\"player\":\"" + A + "\",\"quest\":\"270BEFADE842144B\",\"lang\":\"fr\"}",
+                Api.commandBody("done", A, "270BEFADE842144B", "fr").toString());
         assertEquals("{\"command\":\"skip\",\"player\":\"" + A + "\"}", Api.commandBody("skip", A, null).toString());
         assertEquals("{\"command\":\"where\",\"player\":\"" + A + "\",\"item\":\"minecraft:diamond\"}",
                 Api.whereBody(A, "minecraft:diamond").toString());
+        assertEquals("{\"command\":\"where\",\"player\":\"" + A + "\",\"lang\":\"fr\",\"item\":\"minecraft:diamond\"}",
+                Api.whereBody(A, "minecraft:diamond", "fr").toString());
         JsonObject ask = Api.askBody(A, "x".repeat(600), "fr");
         assertEquals(500, ask.get("question").getAsString().length());
         assertEquals("fr", ask.get("lang").getAsString());
@@ -46,11 +52,12 @@ class ApiTest {
     void readsTheAnswers() {
         JsonObject next = Api.parse("""
                 {"step":{"quest":"012A8C905608C86E","title":"Find Poke Center","chapter":{"id":"C","title":"Getting Started"},
-                 "tasks":["Find Poke Center"]},"changed":{"quest":"270BEFADE842144B","title":"Welcome","chapter":{"id":"C","title":"Getting Started"},"tasks":[]},
+                 "tasks":["Find Poke Center"],"tip":"Follow the path north."},"changed":{"quest":"270BEFADE842144B","title":"Welcome","chapter":{"id":"C","title":"Getting Started"},"tasks":[]},
                  "book":{"done":2,"required":11}}""");
         Api.NextAnswer a = Api.nextAnswer(next);
-        assertEquals(new Api.Step("012A8C905608C86E", "Find Poke Center", "Getting Started", List.of("Find Poke Center")), a.step());
+        assertEquals(new Api.Step("012A8C905608C86E", "Find Poke Center", "Getting Started", List.of("Find Poke Center"), "Follow the path north."), a.step());
         assertEquals("Welcome", a.changed().title());
+        assertEquals("", a.changed().tip());
         assertEquals(2, a.done());
         assertEquals(11, a.required());
 

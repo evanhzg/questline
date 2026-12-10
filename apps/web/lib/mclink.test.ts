@@ -74,13 +74,34 @@ describe("Questline Link inputs", () => {
 
   it("takes the five commands with their own fields", () => {
     expect(commandInput.safeParse({ command: "next", player: UUID_A }).success).toBe(true);
+    expect(commandInput.safeParse({ command: "next", player: UUID_A, lang: "fr" })).toMatchObject({
+      success: true,
+      data: { lang: "fr" },
+    });
     expect(
-      commandInput.safeParse({ command: "done", player: UUID_A, quest: "270befade842144b" }),
-    ).toMatchObject({ success: true, data: { quest: "270BEFADE842144B" } });
+      commandInput.safeParse({
+        command: "done",
+        player: UUID_A,
+        quest: "270befade842144b",
+        lang: "fr",
+      }),
+    ).toMatchObject({ success: true, data: { quest: "270BEFADE842144B", lang: "fr" } });
     expect(
-      commandInput.safeParse({ command: "where", player: UUID_A, item: "minecraft:diamond" })
-        .success,
+      commandInput.safeParse({
+        command: "where",
+        player: UUID_A,
+        item: "minecraft:diamond",
+        lang: "fr",
+      }).success,
     ).toBe(true);
+    expect(
+      commandInput.safeParse({
+        command: "where",
+        player: UUID_A,
+        item: "minecraft:diamond",
+        lang: "de",
+      }).success,
+    ).toBe(false);
     expect(
       commandInput.safeParse({ command: "where", player: UUID_A, item: "Diamond" }).success,
     ).toBe(false);

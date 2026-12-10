@@ -42,7 +42,8 @@ export const JOB_INFO: Record<string, { label: string; about: string }> = {
   pack_maintenance: { label: "Pack upkeep", about: "Keeps the knowledge packs up to date." },
   translate: {
     label: "Quest translation",
-    about: "Translates the quest book, a batch at a time, while RUNNER_TRANSLATE is set.",
+    about:
+      "Translates the quest book and walkthrough notes, a batch at a time, while RUNNER_TRANSLATE is set.",
   },
   walkthrough: {
     label: "Walkthrough notes",

@@ -3,15 +3,19 @@ import type { WalkthroughChapter, WalkthroughStep } from "@questline/minecraft";
 import {
   DEFAULT_FILTERS,
   chapterProgress,
+  detailLabel,
+  holding,
   missingQuests,
   overallProgress,
   passesFilters,
   questHref,
   questLabel,
+  sourceLabel,
   stepDone,
   terms,
   visibleChapters,
 } from "./walkthrough";
+import { kindLabel } from "./builds-view";
 
 const step = (id: string, over: Partial<WalkthroughStep> = {}): WalkthroughStep => ({
   id,
@@ -146,5 +150,23 @@ describe("links", () => {
     const s = step("A", { do: [{ quest: "A", text: "Kill a pig" }] });
     expect(questLabel(s, "A")).toBe("Kill a pig");
     expect(questLabel(s, "Z")).toBe("Z");
+  });
+});
+
+describe("walkthrough labels in French (5.15)", () => {
+  it("translates detail kinds, sources, build kinds and holding counts", () => {
+    expect(detailLabel("tip", "en")).toBe("Tip");
+    expect(detailLabel("tip", "fr")).toBe("Astuce");
+    expect(detailLabel("warning", "fr")).toBe("Attention");
+    expect(detailLabel("checkpoint", "fr")).toBe("Étape clé");
+    expect(sourceLabel("book", "fr")).toBe("Du livre de quêtes");
+    expect(sourceLabel("rules", "fr")).toBe("Déduit du livre");
+    expect(sourceLabel("ai", "fr")).toBe("Note IA");
+    expect(kindLabel("farm", "fr")).toBe("Ferme");
+    expect(kindLabel("power", "fr")).toBe("Énergie");
+    expect(holding(10, null, "fr")).toBe("");
+    expect(holding(10, 0, "fr")).toBe("vous n'en avez aucun");
+    expect(holding(10, 4, "fr")).toBe("vous en avez 4, encore 6");
+    expect(holding(10, 12, "fr")).toBe("vous en avez 12");
   });
 });

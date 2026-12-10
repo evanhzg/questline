@@ -13,6 +13,7 @@ import {
   checkTailor,
   currentPack,
   GAME_KEY,
+  loadTexts,
   TAILOR_DUE,
   TAILOR_PROPOSAL,
   tailorBasis,
@@ -24,6 +25,7 @@ import {
   type TailorBasis,
   type TailorOps,
 } from "@questline/minecraft";
+import { readPrefs } from "@questline/planner/prefs";
 import { itemCount, itemFacts, itemNames } from "@questline/minecraft/builds-store";
 import {
   goalWords,
@@ -168,7 +170,7 @@ export async function tailorTick(
     log(`tailored walkthrough: ${kept} changes applied, ${rejected} turned down`);
   if (!enabled) return null;
 
-  const [waiting, recent, last] = await asAccount(db, accountId, (tx) =>
+  const [waiting, recent, last, account] = await asAccount(db, accountId, (tx) =>
     Promise.all([
       tx.aiRun.count({ where: { accountId, job: TAILOR_JOB, outcome: { in: [...WAITING] } } }),
       // At most one run every 2 hours, whatever its outcome: a failed one waits as long.
@@ -184,6 +186,7 @@ export async function tailorTick(
         orderBy: { queuedAt: "desc" },
         select: { input: true },
       }),
+      tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { prefs: true } }),
     ]),
   );
   if (waiting > 0 || recent > 0) return null;
@@ -191,7 +194,9 @@ export async function tailorTick(
   const current = await currentPack(db, gameKey);
   if (!current) return null;
   const pack: RoutePack = { id: current.id, content: current.content as unknown as PackContent };
-  const state = await loadTailorState(db, accountId, pack, { shared: packDb });
+  const lang = readPrefs(account.prefs).language;
+  const texts = lang !== "en" ? await loadTexts(packDb, pack.id, lang) : undefined;
+  const state = await loadTailorState(db, accountId, pack, { shared: packDb, lang, texts });
   // Nothing to tailor yet: no walkthrough, nothing left, or nothing known of the player.
   if (!state || !tailoredSteps(state.tailored).length) return null;
   if (!state.situation && state.done.size === 0) return null;
@@ -216,7 +221,7 @@ export async function tailorTick(
     for (const b of s.bring) ids.add(b.item);
   const names = await itemNames(packDb, pack.id, ids);
   const { window, input } = tailorInput(state.tailored, {
-    goal: goalWords(state.goal, pack, state.quests),
+    goal: goalWords(state.goal, pack, state.quests, lang, texts),
     player: await tailorPlayer(db, accountId, state.situation),
     inventory: inv,
     names: (id) => names.get(id) ?? id.split(":")[1]?.replace(/_/g, " ") ?? id,
@@ -234,6 +239,7 @@ export async function tailorTick(
       window,
       basis,
       why,
+      lang,
       ...(state.situation
         ? { linked: { uuid: state.situation.uuid, name: state.situation.name } }
         : {}),

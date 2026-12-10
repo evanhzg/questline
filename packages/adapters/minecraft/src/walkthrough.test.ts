@@ -4,21 +4,28 @@ import { parseQuestBook, type Quest, type QuestBook } from "./book";
 import { readQuestBookFiles } from "./read";
 import {
   addNotes,
+  bookFromPack,
   buildWalkthrough,
   chapterOrder,
   checkNotes,
+  collectWalkthroughTexts,
   currentNotes,
   duration,
   fingerprint,
   groupSteps,
   listOf,
   nextNotesBatch,
+  overlayBookTexts,
+  overlayWalkthroughTexts,
+  stepChatTip,
   textProblem,
   walkthroughMarkdown,
   withNotes,
+  wtKey,
   WALKTHROUGH_FORMAT,
   type ChapterNotes,
 } from "./walkthrough";
+import { buildGraph, packContent } from "./graph";
 
 const book = parseQuestBook(
   readQuestBookFiles(fileURLToPath(new URL("./fixtures/questbook", import.meta.url))),
@@ -360,5 +367,138 @@ describe("the AI's notes", () => {
       { steps: {} },
     );
     expect(nextNotesBatch(aether, all)).toBeNull();
+  });
+});
+
+describe("walkthrough in French (5.15)", () => {
+  it("lists names in French with et/ou and autres", () => {
+    expect(listOf(["A", "B"], 3, "and", "fr")).toBe("A et B");
+    expect(listOf(["A", "B", "C"], 3, "or", "fr")).toBe("A, B ou C");
+    expect(listOf(["A", "B", "C", "D"], 3, "and", "fr")).toBe("A, B, C et 1 autre");
+    expect(listOf(["A", "B", "C", "D", "E"], 3, "and", "fr")).toBe("A, B, C et 2 autres");
+  });
+
+  it("rebuilds from stored pack data, overlays PackText and renders rules in French", () => {
+    const content = packContent(book, "2.2.1");
+    const graph = buildGraph(book);
+    const rebuilt = bookFromPack(
+      content,
+      graph.nodes.map((n) => ({ packRef: n.ref, title: n.title, criteria: n.criteria })),
+    );
+    const aetherChapter = book.chapters.find((c) => c.title === "The Aether")!;
+    const texts = new Map<string, string>([
+      [`chapter.${aetherChapter.id}.title`, "&bL'Éther&r"],
+      ["quest.270BEFADE842144B.title", "Bienvenue dans Cobblemon"],
+      [
+        "quest.270BEFADE842144B.quest_desc",
+        "Commencez votre aventure.\\nCapturez votre premier Pokémon.",
+      ],
+    ]);
+    const fr = buildWalkthrough(overlayBookTexts(rebuilt, texts), "2.2.1", "fr");
+    const frAether = fr.chapters.find((c) => c.id === aetherChapter.id)!;
+    expect(frAether.title).toBe("L'Éther");
+    expect(frAether.intro).toContain("5 quêtes en 4 étapes");
+    expect(frAether.intro).toContain("selon le guide");
+    expect(frAether.intro).toContain("Nécessite d'abord");
+    expect(frAether.steps.at(-1)!.details.at(-1)!.text).toBe("L'Éther terminé : 5 quêtes.");
+
+    const first = fr.chapters.flatMap((c) => c.steps).find((s) => s.id === "270BEFADE842144B")!;
+    expect(first.title).toBe("Bienvenue dans Cobblemon");
+    expect(first.do[0]!.text).toBe("Obtenir le progrès Root");
+    expect(first.why[0]).toBe(
+      "Débloque 5 quêtes : The Aether, Reach a place, Guide Book et 2 autres.",
+    );
+    expect(first.why[1]).toBe("Mène vers L'Éther.");
+    expect(first.why[2]).toBe("Récompenses : 1 niveau.");
+    expect(first.details).toContainEqual({
+      kind: "tip",
+      text: "Commencez votre aventure.\nCapturez votre premier Pokémon.",
+      source: "book",
+      quest: "270BEFADE842144B",
+    });
+    expect(first.details).toContainEqual({
+      kind: "checkpoint",
+      text: "Cela débloque L'Éther.",
+      source: "rules",
+    });
+
+    // Glowstone & Sheepuff step: French task verbs, English item/mob names kept intact.
+    const glow = fr.chapters.flatMap((c) => c.steps).find((s) => s.id === "3677156DC4D715D0")!;
+    expect(glow.do.map((l) => l.text)).toEqual(["Obtenir 10× Glowstone", "Tuer 3× Sheepuff"]);
+  });
+
+  it("collects AI notes for translation and overlays French translations using the English sig", () => {
+    const aetherEn = chapter("The Aether");
+    const [s1] = aetherEn.steps;
+    const notes: ChapterNotes = {
+      intro: "Bring blocks to bridge between islands.",
+      steps: {
+        [s1!.id]: {
+          sig: s1!.sig,
+          why: "Opens the whole sky dimension.",
+          details: [{ kind: "warning", text: "Watch your step near the edge." }],
+          bring: [],
+        },
+      },
+    };
+    const entries = collectWalkthroughTexts([{ chapter: aetherEn.id, content: aetherEn, notes }]);
+    expect(entries.get(wtKey.chapterIntro(aetherEn.id))).toBe(notes.intro);
+    expect(entries.get(wtKey.stepWhy(s1!.id))).toBe("Opens the whole sky dimension.");
+    const detailKey = wtKey.stepDetail(s1!.id, "Watch your step near the edge.");
+    expect(entries.get(detailKey)).toBe("Watch your step near the edge.");
+
+    const frAether = buildWalkthrough(book, "2.2.1", "fr").chapters.find(
+      (c) => c.id === aetherEn.id,
+    )!;
+    // Partial translation: detail translated, why falls back to English.
+    const texts = new Map<string, string>([
+      [wtKey.chapterIntro(aetherEn.id), "Apportez des blocs pour relier les îles."],
+      [detailKey, "Attention au vide près des bords."],
+    ]);
+    const shown = withNotes(frAether, notes, { english: aetherEn, texts });
+    expect(shown.details.at(-1)).toEqual({
+      kind: "tip",
+      text: "Apportez des blocs pour relier les îles.",
+      source: "ai",
+    });
+    expect(shown.steps[0]!.why.at(-1)).toBe("Opens the whole sky dimension.");
+    expect(shown.steps[0]!.details.at(-1)).toEqual({
+      kind: "warning",
+      text: "Attention au vide près des bords.",
+      source: "ai",
+    });
+
+    // Fallback overlay without quest nodes still translates chapter and book details.
+    const fb = overlayWalkthroughTexts(
+      aetherEn,
+      new Map([[`chapter.${aetherEn.id}.title`, "L'Éther"]]),
+    );
+    expect(fb.title).toBe("L'Éther");
+  });
+
+  it("picks a concise chat tip for /ql next, preferring AI notes then rules/book/why", () => {
+    expect(
+      stepChatTip({
+        details: [
+          { kind: "tip", text: "Book line 1\nBook line 2", source: "book" },
+          { kind: "warning", text: "AI warning first.", source: "ai" },
+        ],
+        why: ["Opens 1 quest."],
+      }),
+    ).toBe("AI warning first.");
+    expect(
+      stepChatTip({
+        details: [{ kind: "tip", text: "First line of description\nSecond line", source: "book" }],
+        why: ["Opens 1 quest."],
+      }),
+    ).toBe("First line of description");
+    expect(stepChatTip({ details: [], why: ["Débloque 2 quêtes."] })).toBe("Débloque 2 quêtes.");
+    expect(stepChatTip({ details: [], why: [] })).toBeNull();
+    const longTip = stepChatTip(
+      { details: [{ kind: "tip", text: "mot ".repeat(80), source: "ai" }], why: [] },
+      40,
+    )!;
+    expect(longTip.length).toBeLessThanOrEqual(40);
+    expect(longTip.endsWith("…")).toBe(true);
   });
 });
