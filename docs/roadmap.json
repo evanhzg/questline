@@ -522,6 +522,24 @@
           "note": "Each step that needs a build shows it in 3D in your tailored walkthrough, with a button that gives you its ghost in game"
         },
         {
+          "kind": "step",
+          "id": "5.15",
+          "title": "Walkthrough in French",
+          "status": "planned",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": "The default walkthrough in French, and other languages later, through the translate job; shown in the player's language on the page and in game, English where not translated yet"
+        },
+        {
+          "kind": "step",
+          "id": "5.16",
+          "title": "Walkthrough: hidden optional quests",
+          "status": "planned",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": "Invisible optional quests (secrets, easter eggs) are left out of the walkthrough since 5.6; pick which belong and add them as marked optional steps"
+        },
+        {
           "kind": "line",
           "level": "major",
           "label": "the quest book is imported, the mod is connected, and the HUD shows the next 5 steps",

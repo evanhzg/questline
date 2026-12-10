@@ -155,7 +155,7 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     }
     try {
       // The quest book's translation (5.5), only for the languages RUNNER_TRANSLATE names.
-      await translateTick(db, accountId, translateLangs, new Date(), log);
+      await translateTick(db, packDb, accountId, translateLangs, new Date(), log);
     } catch (err) {
       log(`translation failed: ${err instanceof Error ? err.message : String(err)}`);
     }
