@@ -2701,3 +2701,111 @@ a.budget-chip {
     grid-template-columns: 5.5rem 1fr auto;
   }
 }
+
+/* ---------- walkthrough (5.7): chapters, steps, details ---------- */
+.wt-open {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+}
+.wt-open.line-open {
+  display: grid;
+}
+.wt-open:hover .line-main b {
+  color: var(--green);
+}
+.wt-caret {
+  flex: none;
+  font: 500 16px var(--mono);
+  color: var(--faint);
+}
+.wt-chapter,
+.wt-body {
+  grid-column: 2 / -1;
+  min-width: 0;
+  padding: 4px 0 8px;
+}
+.wt-chapter > .lines {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.wt-steps > li {
+  grid-template-columns: 20px minmax(0, 1fr);
+}
+.wt-steps > li.done .line-main b {
+  color: var(--green);
+}
+.wt-body h4 {
+  margin: 12px 0 4px;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.wt-body ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.wt-body li {
+  margin: 2px 0;
+}
+.wt-details,
+.wt-details > li {
+  list-style: none;
+  padding-left: 0;
+}
+.wt-detail {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 0;
+}
+.wt-kind {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font: 700 12px var(--mono);
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+}
+.wt-detail.warning .wt-kind,
+.wt-detail.warning b {
+  color: var(--terra-ink);
+  border-color: var(--terra);
+}
+.wt-detail.checkpoint .wt-kind,
+.wt-detail.checkpoint b {
+  color: var(--green);
+  border-color: var(--green);
+}
+.wt-detail.tip b {
+  color: var(--amber);
+}
+.wt-source {
+  display: block;
+  font-size: 12px;
+  color: var(--faint);
+}
+.wt-quests a {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--ink);
+}
+.wt-quests li.done a {
+  color: var(--green);
+}
+.wt-chapters .tick,
+.wt-steps .tick {
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px;
+}

@@ -453,7 +453,7 @@
           "kind": "step",
           "id": "5.7",
           "title": "Interactive walkthrough page",
-          "status": "planned",
+          "status": "done",
           "model": "Sonnet 5.5",
           "effort": "medium",
           "note": "Chapters, steps and details you can open, check off and search; each step links to its quests; progress follows your quest state and works on a phone"

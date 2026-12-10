@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AtmonsBookView } from "@/components/AtmonsBook";
 import { PageHead } from "@/components/PageHead";
 import { Shell } from "@/components/Shell";
@@ -32,7 +33,13 @@ export default async function Atmons({
 
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
-      <PageHead kicker="Module · All the Mons" title="Quest" accent="book" />
+      <PageHead kicker="Module · All the Mons" title="Quest" accent="book">
+        {book && (
+          <Link className="btn ghost" href="/atmons/walkthrough">
+            Walkthrough
+          </Link>
+        )}
+      </PageHead>
       {book ? (
         <AtmonsBookView
           // A new chapter or pack starts from what the server read.
