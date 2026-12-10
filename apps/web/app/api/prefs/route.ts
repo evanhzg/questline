@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   CLOCKS,
   DATE_ORDERS,
+  LANGUAGES,
   GAMES,
   PrefsError,
   START_PAGES,
@@ -25,6 +26,7 @@ const input = z
       .max(GAMES.length),
     clock: z.enum(CLOCKS),
     dateOrder: z.enum(DATE_ORDERS),
+    language: z.enum(LANGUAGES.map((l) => l.key) as [string, ...string[]]),
     timezone: z.string().max(64).nullable(),
   })
   .partial()

@@ -40,13 +40,17 @@ export const JOB_INFO: Record<string, { label: string; about: string }> = {
     about: "A route for a new goal; always asks first.",
   },
   pack_maintenance: { label: "Pack upkeep", about: "Keeps the knowledge packs up to date." },
+  translate: {
+    label: "Quest translation",
+    about: "Translates the quest book, a batch at a time, while RUNNER_TRANSLATE is set.",
+  },
 };
 
 /**
  * Jobs the runner can run today (its `JOBS`; a runner test keeps the two in step). The settings page
  * shows these; the others appear as their tasks build them.
  */
-export const BUILT_JOBS = ["ping", "nightly_plan", "ask"] as const;
+export const BUILT_JOBS = ["ping", "nightly_plan", "ask", "translate"] as const;
 
 export interface JobSetting {
   /** Off: the job never runs; a queued run is skipped. */

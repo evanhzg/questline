@@ -80,6 +80,8 @@ export const ROUTES: Record<string, JobRoute> = Object.fromEntries([
   row("nightly_plan",       "plan",        claude("sonnet", "high"),  claude("sonnet", "medium"), RULES),
   row("session_debrief",    "debrief",     claude("haiku", "medium"), RULES,                     RULES),
   row("research",           "research",    gemini("medium"),          gemini("medium"),          gemini("medium")),
+  // 5.5: quest-book translation, a batch at a time; Gemini first like the rest, and it waits when the budget is lean.
+  row("translate",          "research",    claude("haiku", "low"),    WAIT,                      WAIT),
   row("weekly_review",      "heavy",       claude("opus", "high"),    claude("sonnet", "high"),  WAIT),
   // In lean mode the plan asks: Sonnet now, or Opus after the reset. alwaysAsk covers that.
   row("master_walkthrough", "heavy",       claude("opus", "high"),    claude("sonnet", "high"),  WAIT, true),

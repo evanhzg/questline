@@ -435,7 +435,7 @@
           "kind": "step",
           "id": "5.5",
           "title": "Quest translations: French",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
           "note": "French only, English stays the default: the quest book's names, descriptions and tasks, shown on the website and in game in the player's language, from the pack's lang files where they exist"

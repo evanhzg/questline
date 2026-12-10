@@ -16,7 +16,9 @@ import {
   type QuestCriteria,
 } from "@questline/minecraft";
 import { setAtmons, tally } from "./atmons";
+import { readPrefs } from "@questline/planner/prefs";
 import { chapterOrder, questRoute, type Pack, type Step } from "./atmons-route";
+import { line, packTexts } from "./atmons-text";
 import { UUID } from "./mclink";
 
 const questId = z
@@ -103,17 +105,21 @@ async function findNext(db: Db, accountId: string, pack: Pack): Promise<Step | n
     : null;
 }
 
-async function stepFor(db: Db, pack: Pack, id: string): Promise<Step | null> {
+async function stepFor(db: Db, accountId: string, pack: Pack, id: string): Promise<Step | null> {
   const chapter = pack.content.chapters.find((c) => c.quests.includes(id));
   const q = (await questsOf(db, pack.id, [id])).get(id);
-  return chapter && q
-    ? {
-        quest: id,
-        title: q.title,
-        chapter: { id: chapter.id, title: chapter.title },
-        tasks: q.tasks.slice(0, 5).map((t) => t.title),
-      }
-    : null;
+  if (!chapter || !q) return null;
+  // In the account's language, where the quest book has been translated (5.5).
+  const account = await asAccount(db, accountId, (tx) =>
+    tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { prefs: true } }),
+  );
+  const t = await packTexts(db, pack.id, readPrefs(account.prefs).language);
+  return {
+    quest: id,
+    title: line(t, `quest.${id}.title`, q.title),
+    chapter: { id: chapter.id, title: line(t, `chapter.${chapter.id}.title`, chapter.title) },
+    tasks: q.tasks.slice(0, 5).map((x) => line(t, `task.${x.id}.title`, x.title)),
+  };
 }
 
 export type NextAnswer = { step: Step | null; book: BookTally };
@@ -148,7 +154,9 @@ export async function markStep(
   const pack = await loadPack(db, gameKey);
   if (!pack) return null;
   const before = await questStates(db, accountId, pack.id);
-  const target = quest ? await stepFor(db, pack, quest) : await findNext(db, accountId, pack);
+  const target = quest
+    ? await stepFor(db, accountId, pack, quest)
+    : await findNext(db, accountId, pack);
   let nodeId: string | null = null;
   if (target && !before.done.has(target.quest)) {
     if (how === "done") {

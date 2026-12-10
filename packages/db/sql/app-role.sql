@@ -18,5 +18,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE questline IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO questline_app;
 
 -- Shared game data is read-only for the app, and migration records are none of its business.
-REVOKE INSERT, UPDATE, DELETE ON "Game", "KnowledgePack", "Node", "Edge" FROM questline_app;
+REVOKE INSERT, UPDATE, DELETE ON "Game", "KnowledgePack", "Node", "Edge", "PackText" FROM questline_app;
 REVOKE ALL ON "_prisma_migrations" FROM questline_app;

@@ -4,6 +4,7 @@ import { Shell } from "@/components/Shell";
 import { atmonsBook, atmonsChapter, atmonsDone } from "@/lib/atmons";
 import { currentGamePack, questRoute } from "@/lib/atmons-route";
 import { db } from "@/lib/db";
+import { loadPrefs } from "@/lib/prefs";
 import { signedIn } from "@/lib/page";
 
 export const dynamic = "force-dynamic";
@@ -14,13 +15,14 @@ export default async function Atmons({
   searchParams: Promise<{ chapter?: string }>;
 }) {
   const { accountId, socketToken } = await signedIn();
-  const book = await atmonsBook(db());
+  const lang = (await loadPrefs(db(), accountId)).prefs.language;
+  const book = await atmonsBook(db(), undefined, lang);
   const { chapter: wanted } = await searchParams;
   const pack = book && !wanted ? await currentGamePack(db()) : null;
   const [done, chapter, route] = book
     ? await Promise.all([
         atmonsDone(db(), accountId, book.pack.id),
-        wanted ? atmonsChapter(db(), book, wanted) : null,
+        wanted ? atmonsChapter(db(), book, wanted, lang) : null,
         pack ? questRoute(db(), accountId, pack, { limit: 6 }) : null,
       ])
     : [[], null, null];

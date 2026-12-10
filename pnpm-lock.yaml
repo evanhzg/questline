@@ -51,6 +51,9 @@ importers:
       '@questline/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@questline/minecraft':
+        specifier: workspace:*
+        version: link:../../packages/adapters/minecraft
       '@questline/planner':
         specifier: workspace:*
         version: link:../../packages/planner

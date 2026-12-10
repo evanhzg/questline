@@ -6,6 +6,7 @@ import {
   CLOCKS,
   DATE_ORDERS,
   GAMES,
+  LANGUAGES,
   START_PAGES,
   formatDay,
   formatMinutes,
@@ -189,6 +190,23 @@ export function PrefsSettings({ initial }: { initial: PrefsView }) {
             value={prefs.dateOrder}
             options={DATE_ORDERS.map((o) => [o, ORDER_NAME[o]])}
             onPick={(dateOrder) => void save({ dateOrder })}
+          />
+        </div>
+      </div>
+      <div className="setting">
+        <span>
+          <b>Language</b>
+          <small>
+            For the quest book and what the AI writes in game. English is the default; French uses
+            the pack&apos;s own text and a translation for the rest.
+          </small>
+        </span>
+        <div className="row">
+          <Pick
+            label="Language"
+            value={prefs.language}
+            options={LANGUAGES.map((l) => [l.key, l.label])}
+            onPick={(language) => void save({ language })}
           />
         </div>
       </div>

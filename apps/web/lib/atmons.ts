@@ -3,6 +3,7 @@
 // quest's node; marking it not done sets it back to "open". Progress is the account's own; the pack's
 // nodes are shared game data the app only reads.
 import { z } from "zod";
+import { line, overlayQuest, packTexts } from "./atmons-text";
 import { asAccount, type Db } from "@questline/db";
 import {
   currentPack,
@@ -40,14 +41,26 @@ export const atmonsInput = z
 export type AtmonsInput = z.infer<typeof atmonsInput>;
 
 /** The pack shown, or null when none is loaded on this server. */
-export async function atmonsBook(db: Db, gameKey = GAME_KEY): Promise<AtmonsBook | null> {
+export async function atmonsBook(
+  db: Db,
+  gameKey = GAME_KEY,
+  lang = "en",
+): Promise<AtmonsBook | null> {
   const pack = await currentPack(db, gameKey);
   if (!pack) return null;
   const content = pack.content as unknown as PackContent;
+  const t = await packTexts(db, pack.id, lang);
   return {
     pack: { id: pack.id, version: pack.version, ...(content.diff ? { diff: content.diff } : {}) },
-    groups: content.groups,
-    chapters: content.chapters,
+    groups: content.groups.map((g) => ({
+      ...g,
+      title: line(t, `chapter_group.${g.id}.title`, g.title),
+    })),
+    chapters: content.chapters.map((c) => ({
+      ...c,
+      title: line(t, `chapter.${c.id}.title`, c.title),
+      ...(c.subtitle ? { subtitle: line(t, `chapter.${c.id}.chapter_subtitle`, c.subtitle) } : {}),
+    })),
   };
 }
 
@@ -66,7 +79,9 @@ export async function atmonsChapter(
   db: Db,
   book: AtmonsBook,
   chapterId: string,
+  lang = "en",
 ): Promise<AtmonsChapter | null> {
+  const t = await packTexts(db, book.pack.id, lang);
   const chapter = book.chapters.find((c) => c.id === chapterId);
   if (!chapter) return null;
   const nodes = await db.node.findMany({
@@ -79,7 +94,7 @@ export async function atmonsChapter(
       return [id, { id, title: n.title, ...(n.criteria as unknown as QuestCriteria) }];
     }),
   );
-  const quests = chapter.quests.flatMap((id) => byId.get(id) ?? []);
+  const quests = chapter.quests.flatMap((id) => byId.get(id) ?? []).map((q) => overlayQuest(q, t));
   const elsewhere = [...new Set(quests.flatMap((q) => q.dependencies).filter((d) => !byId.has(d)))];
   const outsideNodes = elsewhere.length
     ? await db.node.findMany({
@@ -90,7 +105,10 @@ export async function atmonsChapter(
   const outside = Object.fromEntries(
     outsideNodes.map((n) => [
       questOf(n.packRef)!,
-      { title: n.title, chapter: (n.criteria as unknown as QuestCriteria).chapter },
+      {
+        title: line(t, `quest.${questOf(n.packRef)}.title`, n.title),
+        chapter: (n.criteria as unknown as QuestCriteria).chapter,
+      },
     ]),
   );
   return { chapter, quests, outside };

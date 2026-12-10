@@ -20,6 +20,7 @@ import { localExecutor, prepareWorkdir } from "./exec";
 import { JOBS } from "./jobs";
 import { GOAL_JOB, nightly, type NightlyDeps, type NightlyState } from "./nightly";
 import { notifyTick } from "./notify";
+import { translateTick } from "./translate";
 import { prismaNotify } from "./notify-send";
 import { executorInfo, remoteExecutor } from "./remote";
 import { hasRunFor, ownerAccountId, prismaStore, queueRun } from "./store";
@@ -131,6 +132,11 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     log,
   };
   const nightlyState: NightlyState = { doneFor: null };
+  const translateLangs = (env.RUNNER_TRANSLATE ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (translateLangs.length) log(`translating the quest book into: ${translateLangs.join(", ")}`);
   const notifyDeps = prismaNotify(db, accountId, env, log);
   let stopping = false;
   for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => (stopping = true));
@@ -141,6 +147,12 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await nightly(nightlyDeps, nightlyState, new Date());
     } catch (err) {
       log(`nightly re-plan failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      // The quest book's translation (5.5), only for the languages RUNNER_TRANSLATE names.
+      await translateTick(db, accountId, translateLangs, new Date(), log);
+    } catch (err) {
+      log(`translation failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       // Block notifications need no AI either.

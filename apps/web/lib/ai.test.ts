@@ -28,6 +28,7 @@ describe("aiJobs", () => {
         tableModel: "sonnet",
         tableEffort: "high",
       }),
+      expect.objectContaining({ job: "translate", label: "Quest translation" }),
     ]);
   });
 });
