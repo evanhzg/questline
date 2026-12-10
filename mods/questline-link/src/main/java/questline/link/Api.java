@@ -35,8 +35,8 @@ public final class Api {
         }
     }
 
-    /** The quest Questline shows a player as next. */
-    public record Step(String quest, String title, String chapter, List<String> tasks) {}
+    /** The quest Questline shows a player as next, with an optional short walkthrough tip (5.15). */
+    public record Step(String quest, String title, String chapter, List<String> tasks, String tip) {}
 
     /** What {@code next}, {@code done} and {@code skip} answer. */
     public record NextAnswer(Step step, Step changed, int done, int required) {}
@@ -129,15 +129,25 @@ public final class Api {
 
     /** {@code next}, {@code done} or {@code skip}; {@code quest} is the step the player saw, or null. */
     public static JsonObject commandBody(String command, UUID player, String quest) {
+        return commandBody(command, player, quest, null);
+    }
+
+    /** The same, carrying the player's game language ("en" or "fr") when known (5.15). */
+    public static JsonObject commandBody(String command, UUID player, String quest, String lang) {
         JsonObject o = new JsonObject();
         o.addProperty("command", command);
         o.addProperty("player", player.toString());
         if (quest != null && !"next".equals(command)) o.addProperty("quest", quest);
+        if (lang != null && !lang.isEmpty()) o.addProperty("lang", lang);
         return o;
     }
 
     public static JsonObject whereBody(UUID player, String item) {
-        JsonObject o = commandBody("where", player, null);
+        return whereBody(player, item, null);
+    }
+
+    public static JsonObject whereBody(UUID player, String item, String lang) {
+        JsonObject o = commandBody("where", player, null, lang);
         o.addProperty("item", item);
         return o;
     }
@@ -178,7 +188,7 @@ public final class Api {
         List<String> tasks = new ArrayList<>();
         if (o.has("tasks") && o.get("tasks").isJsonArray())
             for (JsonElement t : o.getAsJsonArray("tasks")) tasks.add(t.getAsString());
-        return new Step(str(o, "quest"), str(o, "title"), str(ch, "title"), tasks);
+        return new Step(str(o, "quest"), str(o, "title"), str(ch, "title"), tasks, str(o, "tip"));
     }
 
     public static NextAnswer nextAnswer(JsonObject o) {

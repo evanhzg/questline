@@ -9,18 +9,36 @@ import type {
   WalkthroughStep,
 } from "@questline/minecraft";
 
+export type WtLang = "en" | "fr";
+
 export const DETAIL_LABEL: Record<DetailKind, string> = {
   tip: "Tip",
   warning: "Warning",
   checkpoint: "Checkpoint",
 };
+const DETAIL_LABEL_FR: Record<DetailKind, string> = {
+  tip: "Astuce",
+  warning: "Attention",
+  checkpoint: "Étape clé",
+};
+export const detailLabel = (kind: DetailKind, lang: WtLang = "en") =>
+  lang === "fr" ? DETAIL_LABEL_FR[kind] : DETAIL_LABEL[kind];
+
 /** A plain character per kind, so the kind reads without colour. */
 export const DETAIL_ICON: Record<DetailKind, string> = { tip: "i", warning: "!", checkpoint: "✓" };
+
 export const SOURCE_LABEL: Record<DetailSource, string> = {
   book: "From the quest book",
   rules: "Worked out from the book",
   ai: "AI note",
 };
+const SOURCE_LABEL_FR: Record<DetailSource, string> = {
+  book: "Du livre de quêtes",
+  rules: "Déduit du livre",
+  ai: "Note IA",
+};
+export const sourceLabel = (source: DetailSource, lang: WtLang = "en") =>
+  lang === "fr" ? SOURCE_LABEL_FR[source] : SOURCE_LABEL[source];
 
 export type Progress = { done: number; total: number };
 
@@ -157,10 +175,22 @@ export function questLabel(step: Pick<WalkthroughStep, "do">, quest: string): st
   return line ? line.text : quest;
 }
 
+const fmtCount = (n: number, lang: WtLang) =>
+  lang === "fr" ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") : n.toLocaleString("en-US");
+
 /** What you hold of an item to bring, in words. */
-export function holding(need: number, have: number | null | undefined): string {
+export function holding(
+  need: number,
+  have: number | null | undefined,
+  lang: WtLang = "en",
+): string {
   if (have === null || have === undefined) return "";
-  if (have >= need) return `you have ${have.toLocaleString("en-US")}`;
+  if (lang === "fr") {
+    if (have >= need) return `vous en avez ${fmtCount(have, "fr")}`;
+    if (have === 0) return "vous n'en avez aucun";
+    return `vous en avez ${fmtCount(have, "fr")}, encore ${fmtCount(need - have, "fr")}`;
+  }
+  if (have >= need) return `you have ${fmtCount(have, "en")}`;
   if (have === 0) return "you have none";
-  return `you have ${have.toLocaleString("en-US")}, ${(need - have).toLocaleString("en-US")} to go`;
+  return `you have ${fmtCount(have, "en")}, ${fmtCount(need - have, "en")} to go`;
 }

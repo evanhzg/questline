@@ -17,6 +17,7 @@ import {
   untranslated,
   type TextEntry,
 } from "@questline/minecraft";
+import { syncPackWalkthroughTexts } from "@questline/minecraft/walkthrough-store";
 import { queueRun } from "./store";
 import { MAX_LANE_RUNS, type RunLane } from "./worker";
 
@@ -201,6 +202,7 @@ export async function translateTick(
   const lanes: (RunLane | null)[] = laned ? opts.lanes! : [null];
   const queued: string[] = [];
   let pack: Awaited<ReturnType<typeof currentPack>> | undefined;
+  let synced = false;
   for (const lane of lanes) {
     if (lane) {
       if (busy.some((i) => i?.lane?.name === lane.name)) continue;
@@ -216,6 +218,10 @@ export async function translateTick(
 
     pack ??= await currentPack(db, gameKey);
     if (!pack) return queued;
+    if (!synced) {
+      synced = true;
+      await syncPackWalkthroughTexts(packDb, pack.id);
+    }
     for (const lang of langs) {
       const next = await untranslated(db, pack.id, lang, BATCH_ITEMS * 4 + taken.size);
       const batch = nextBatch(next, lang, taken);

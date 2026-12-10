@@ -2,12 +2,15 @@
 // pack's own language file where the pack has one, and from the AI for the rest. Everything an AI writes
 // goes through `checkTranslation` first: the game's formatting must come out exactly as it went in.
 import type { Db } from "@questline/db";
-import { readLang } from "./book";
+import { readLang, type QuestBook } from "./book";
 import type { Snbt } from "./snbt";
 
 /** The entries of the language file that are text for the player: quests, tasks, chapters and groups. */
 export const TEXT_KEY =
   /^(?:quest\.[0-9A-F]{16}\.(?:title|quest_subtitle|quest_desc)|task\.[0-9A-F]{16}\.title|chapter\.[0-9A-F]{16}\.(?:title|chapter_subtitle)|chapter_group\.[0-9A-F]{16}\.title)$/;
+
+/** Prefix for walkthrough-only texts (AI notes) in PackText, kept separate from quest-book keys. */
+export const WALKTHROUGH_TEXT_PREFIX = "walkthrough.";
 
 /** Languages Questline shows the quest book in. English is the source and the default. */
 export const TEXT_LANGS = ["en", "fr"] as const;
@@ -24,6 +27,32 @@ export function readTexts(files: string[]): Map<string, string> {
         ? v
         : "";
     if (text.trim()) out.set(key, text);
+  }
+  return out;
+}
+
+/**
+ * Inline English text written directly in chapter SNBT files (not in `lang/en_us.snbt`), so the
+ * translate job picks it up too. Existing keys from the language file always win.
+ */
+export function bookFallbackTexts(
+  book: Pick<QuestBook, "groups" | "chapters" | "quests">,
+  existing: ReadonlySet<string>,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  const add = (key: string, text: string | undefined) => {
+    const t = text?.trim();
+    if (t && !existing.has(key) && !out.has(key)) out.set(key, t);
+  };
+  for (const g of book.groups) add(`chapter_group.${g.id}.title`, g.title);
+  for (const c of book.chapters) {
+    add(`chapter.${c.id}.title`, c.title);
+    add(`chapter.${c.id}.chapter_subtitle`, c.subtitle);
+  }
+  for (const q of book.quests) {
+    if (q.titled) add(`quest.${q.id}.title`, q.title);
+    add(`quest.${q.id}.quest_subtitle`, q.subtitle);
+    if (q.description.length) add(`quest.${q.id}.quest_desc`, q.description.join("\n"));
   }
   return out;
 }
@@ -91,26 +120,28 @@ export async function importTexts(
   await db.$transaction(
     async (tx) => {
       const have = await tx.packText.findMany({
-        where: { packId, lang: "en" },
+        where: { packId, lang: "en", NOT: { key: { startsWith: WALKTHROUGH_TEXT_PREFIX } } },
         select: { key: true, text: true },
       });
       const stale = have.filter((r) => en.get(r.key) !== r.text).map((r) => r.key);
       for (const part of chunks(stale))
         await tx.packText.deleteMany({ where: { packId, key: { in: part } } });
-      const fresh = [...en].map(([key, text]) => ({
-        packId,
-        lang: "en",
-        key,
-        text,
-        source: "pack",
-      }));
+      const fresh = [...en]
+        .filter(([key]) => !key.startsWith(WALKTHROUGH_TEXT_PREFIX))
+        .map(([key, text]) => ({
+          packId,
+          lang: "en",
+          key,
+          text,
+          source: "pack",
+        }));
       for (const part of chunks(fresh))
         await tx.packText.createMany({ data: part, skipDuplicates: true });
 
       for (const [lang, texts] of Object.entries(other)) {
         if (!texts || lang === "en") continue;
         const rows = [...texts]
-          .filter(([key]) => en.has(key))
+          .filter(([key]) => en.has(key) && !key.startsWith(WALKTHROUGH_TEXT_PREFIX))
           .map(([key, text]) => ({ packId, lang, key, text, source: "pack" }));
         for (const part of chunks(rows)) {
           await tx.packText.deleteMany({
@@ -133,13 +164,21 @@ export async function importTexts(
       });
       if (previous) {
         const old = await tx.packText.findMany({
-          where: { packId: previous.id, source: "ai" },
+          where: {
+            packId: previous.id,
+            source: "ai",
+            NOT: { key: { startsWith: WALKTHROUGH_TEXT_PREFIX } },
+          },
           select: { lang: true, key: true, text: true },
         });
         const before = new Map(
           (
             await tx.packText.findMany({
-              where: { packId: previous.id, lang: "en" },
+              where: {
+                packId: previous.id,
+                lang: "en",
+                NOT: { key: { startsWith: WALKTHROUGH_TEXT_PREFIX } },
+              },
               select: { key: true, text: true },
             })
           ).map((r) => [r.key, r.text]),
@@ -158,7 +197,92 @@ export async function importTexts(
   return result;
 }
 
-/** English entries with no usable text in `lang` yet: titles first, then subtitles, then descriptions. */
+export type WalkthroughTextSync = { added: number; removed: number; carried: number };
+
+/**
+ * Keeps `walkthrough.*` English entries in PackText in step with the pack's walkthrough AI notes (5.15).
+ * Entries whose English changed or went away drop their translations; unchanged ones carry their AI
+ * translations over from the previous pack version. Fast no-op when nothing changed.
+ */
+export async function syncWalkthroughTexts(
+  db: Db,
+  packId: string,
+  entries: ReadonlyMap<string, string>,
+): Promise<WalkthroughTextSync> {
+  const wanted = new Map(
+    [...entries].filter(([k, v]) => k.startsWith(WALKTHROUGH_TEXT_PREFIX) && v.trim()),
+  );
+  const existing = await db.packText.findMany({
+    where: { packId, lang: "en", key: { startsWith: WALKTHROUGH_TEXT_PREFIX } },
+    select: { key: true, text: true },
+  });
+  const have = new Map(existing.map((r) => [r.key, r.text]));
+  const stale = existing.filter((r) => wanted.get(r.key) !== r.text).map((r) => r.key);
+  const missing = [...wanted].filter(([k, v]) => have.get(k) !== v);
+  if (!stale.length && !missing.length) return { added: 0, removed: 0, carried: 0 };
+
+  let carried = 0;
+  await db.$transaction(
+    async (tx) => {
+      for (const part of chunks(stale))
+        await tx.packText.deleteMany({ where: { packId, key: { in: part } } });
+      const fresh = missing.map(([key, text]) => ({
+        packId,
+        lang: "en",
+        key,
+        text,
+        source: "walkthrough",
+      }));
+      for (const part of chunks(fresh))
+        await tx.packText.createMany({ data: part, skipDuplicates: true });
+
+      if (fresh.length) {
+        const pack = await tx.knowledgePack.findUniqueOrThrow({
+          where: { id: packId },
+          select: { gameKey: true },
+        });
+        const previous = await tx.knowledgePack.findFirst({
+          where: { gameKey: pack.gameKey, id: { not: packId } },
+          orderBy: { createdAt: "desc" },
+          select: { id: true },
+        });
+        if (previous) {
+          const old = await tx.packText.findMany({
+            where: {
+              packId: previous.id,
+              source: "ai",
+              key: { startsWith: WALKTHROUGH_TEXT_PREFIX },
+            },
+            select: { lang: true, key: true, text: true },
+          });
+          const before = new Map(
+            (
+              await tx.packText.findMany({
+                where: {
+                  packId: previous.id,
+                  lang: "en",
+                  key: { startsWith: WALKTHROUGH_TEXT_PREFIX },
+                },
+                select: { key: true, text: true },
+              })
+            ).map((r) => [r.key, r.text]),
+          );
+          const carry = old
+            .filter((r) => wanted.has(r.key) && before.get(r.key) === wanted.get(r.key))
+            .map((r) => ({ packId, lang: r.lang, key: r.key, text: r.text, source: "ai" }));
+          for (const part of chunks(carry)) {
+            const r = await tx.packText.createMany({ data: part, skipDuplicates: true });
+            carried += r.count;
+          }
+        }
+      }
+    },
+    { timeout: 120_000 },
+  );
+  return { added: missing.length, removed: stale.length, carried };
+}
+
+/** English entries with no usable text in `lang` yet: titles, subtitles, walkthrough notes, then descriptions. */
 export async function untranslated(
   db: Db,
   packId: string,
@@ -173,7 +297,12 @@ export async function untranslated(
         WHERE t."packId" = e."packId" AND t."lang" = ${lang} AND t."key" = e."key"
           AND (t."text" <> '' OR t."tries" >= ${MAX_TRIES})
       )
-    ORDER BY CASE WHEN e."key" LIKE '%.title' THEN 0 WHEN e."key" LIKE '%subtitle' THEN 1 ELSE 2 END, e."key"
+    ORDER BY CASE
+      WHEN e."key" LIKE '%.title' THEN 0
+      WHEN e."key" LIKE '%subtitle' THEN 1
+      WHEN e."key" LIKE 'walkthrough.%' THEN 2
+      ELSE 3
+    END, e."key"
     LIMIT ${limit}`;
 }
 

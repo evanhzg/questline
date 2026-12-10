@@ -3,6 +3,7 @@
 // player's situation (5.9) and the AI's changes in force (applied tailor proposals). Each account read
 // goes through `asAccount`, so row-level security keeps it to that account.
 import { asAccount, type Db } from "@questline/db";
+import { plain } from "./book";
 import {
   QUEST_REF,
   questOf,
@@ -99,16 +100,29 @@ export function checkGoal(
   return goal;
 }
 
+const textLine = (texts: ReadonlyMap<string, string> | undefined, key: string, en: string) => {
+  const s = texts?.get(key);
+  return s ? plain(s).trim() || en : en;
+};
+
 /** The goal in words: the whole book, a chapter or a quest. */
 export function goalWords(
   goal: Goal,
   pack: Pick<RoutePack, "content">,
   quests: Pick<RouteQuests, "byId">,
+  lang = "en",
+  texts?: ReadonlyMap<string, string>,
 ): string {
-  if (goal.kind === "all") return "the whole quest book";
-  if (goal.kind === "chapter")
-    return `the chapter ${pack.content.chapters.find((c) => c.id === goal.chapter)?.title ?? goal.chapter}`;
-  return `the quest ${quests.byId.get(goal.quest)?.title ?? goal.quest}`;
+  const fr = lang === "fr";
+  if (goal.kind === "all") return fr ? "tout le livre de quêtes" : "the whole quest book";
+  if (goal.kind === "chapter") {
+    const en = pack.content.chapters.find((c) => c.id === goal.chapter)?.title ?? goal.chapter;
+    const title = textLine(texts, `chapter.${goal.chapter}.title`, en);
+    return fr ? `le chapitre ${title}` : `the chapter ${title}`;
+  }
+  const en = quests.byId.get(goal.quest)?.title ?? goal.quest;
+  const title = textLine(texts, `quest.${goal.quest}.title`, en);
+  return fr ? `la quête ${title}` : `the quest ${title}`;
 }
 
 export type AccountProgress = {
@@ -195,6 +209,8 @@ export type TailorState = {
   /** The AI's changes in force, and every key its added steps used. */
   active: ActiveChange[];
   keys: Set<string>;
+  /** Raw account preferences (for reading the player's language without an extra query). */
+  prefs: unknown;
   tailored: TailoredWalkthrough;
 };
 
@@ -207,10 +223,17 @@ export async function loadTailorState(
   db: Db,
   accountId: string,
   pack: RoutePack,
-  opts: { shared?: Db; quests?: RouteQuests } = {},
+  opts: {
+    shared?: Db;
+    quests?: RouteQuests;
+    lang?: string;
+    texts?: ReadonlyMap<string, string>;
+  } = {},
 ): Promise<TailorState | null> {
   const shared = opts.shared ?? db;
-  const walkthrough = await loadWalkthrough(shared, pack.id);
+  const walkthrough = await loadWalkthrough(shared, pack.id, opts.lang ?? "en", {
+    texts: opts.texts,
+  });
   if (!walkthrough) return null;
   const quests = opts.quests ?? (await readRouteQuests(shared, pack));
   const tagNames = new Set<string>();
@@ -288,6 +311,7 @@ export async function loadTailorState(
     tags,
     active,
     keys,
+    prefs: progress.prefs,
     tailored,
   };
 }

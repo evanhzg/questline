@@ -13,8 +13,23 @@
 // its dependencies, task types and rewards (source "rules"). The AI may add notes later, through
 // `checkNotes` (source "ai"). Recipes and wiki facts are not invented here: no recipe export or wiki
 // source exists yet, and `WALKTHROUGH_SOURCES` says so.
-import { humanize, type Chapter, type Quest, type QuestBook, type QuestReward } from "./book";
+import {
+  descriptionLines,
+  humanize,
+  plain,
+  type Chapter,
+  type Quest,
+  type QuestBook,
+  type QuestReward,
+} from "./book";
+import { questOf, type PackContent, type QuestCriteria } from "./graph";
 import { questMinutes } from "./route";
+import { WALKTHROUGH_TEXT_PREFIX } from "./texts";
+
+/** Languages with built-in rules templates for the default walkthrough (5.15). */
+export const WALKTHROUGH_LANGS = ["en", "fr"] as const;
+export type WalkthroughLang = (typeof WALKTHROUGH_LANGS)[number];
+export const walkthroughLang = (lang?: string): WalkthroughLang => (lang === "fr" ? "fr" : "en");
 
 /** Bumped when the shape below changes, so a reader can tell an old walkthrough from a new one. */
 export const WALKTHROUGH_FORMAT = 1;
@@ -127,16 +142,28 @@ export type Walkthrough = {
 
 // --- Small helpers -------------------------------------------------------------------------------
 
+/** Integer formatted for display: commas in English, plain spaces in French (safe in chat and search). */
+const num = (n: number, lang: WalkthroughLang = "en") =>
+  lang === "fr" ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") : n.toLocaleString("en-US");
+
 /** "A", "A and B", "A, B and C", "A, B, C and 4 more"; "or" in place of "and" when asked. */
-export function listOf(names: string[], max = 3, word: "and" | "or" = "and"): string {
+export function listOf(
+  names: string[],
+  max = 3,
+  word: "and" | "or" = "and",
+  lang: WalkthroughLang = "en",
+): string {
   const n = names.length;
   if (n <= 1) return names[0] ?? "";
-  if (n <= max) return `${names.slice(0, -1).join(", ")} ${word} ${names[n - 1]}`;
-  return `${names.slice(0, max).join(", ")} ${word} ${n - max} more`;
+  const join = lang === "fr" ? (word === "or" ? "ou" : "et") : word;
+  if (n <= max) return `${names.slice(0, -1).join(", ")} ${join} ${names[n - 1]}`;
+  const rest = n - max;
+  const more = lang === "fr" ? `${rest} ${rest === 1 ? "autre" : "autres"}` : `${rest} more`;
+  return `${names.slice(0, max).join(", ")} ${join} ${more}`;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`, lang: WalkthroughLang = "en") =>
+  `${num(n, lang)} ${n === 1 ? one : many}`;
 
 /** "45 min", "2 h", "3 h 20 min". */
 export function duration(minutes: number): string {
@@ -158,12 +185,50 @@ export function fingerprint(text: string): string {
 }
 
 /** The count prefix the book's task titles carry, "16× ", taken off. */
-const withoutCount = (title: string) => title.replace(/^[\d,]+× /, "");
+const withoutCount = (title: string) => title.replace(/^[\d, ]+× /, "");
 
 // --- What a quest asks and gives -----------------------------------------------------------------
 
 /** A task as a line to follow. The book's titles already say most of it; item tasks get a verb. */
-function taskLine(type: string, title: string): string {
+function taskLine(type: string, title: string, lang: WalkthroughLang = "en"): string {
+  if (lang === "fr") {
+    switch (type) {
+      case "item":
+        return `Obtenir ${title}`;
+      case "checkmark":
+        return title === "Check this off" ? "Cocher dans le livre de quêtes" : title;
+      case "kill":
+        return title.startsWith("Kill ")
+          ? `Tuer ${title.slice(5).replace(/\bmobs$/, "monstres")}`
+          : title;
+      case "dimension":
+      case "biome":
+        return title.startsWith("Visit ") ? `Visiter ${title.slice(6)}` : title;
+      case "structure":
+        return title.startsWith("Find ") ? `Trouver ${title.slice(5)}` : title;
+      case "observation":
+        return title.startsWith("Look at ") ? `Observer ${title.slice(8)}` : title;
+      case "location":
+        return title === "Reach a place" ? "Atteindre un lieu" : title;
+      case "advancement":
+        return title.startsWith("Advancement: ") ? `Obtenir le progrès ${title.slice(13)}` : title;
+      case "forge_energy":
+        return title.startsWith("Store ") ? `Stocker ${title.slice(6)}` : title;
+      case "xp": {
+        const pts = /^Gain (\d+) XP points$/.exec(title);
+        if (pts) return `Gagner ${pts[1]} points d'XP`;
+        const lvls = /^Gain (\d+) levels$/.exec(title);
+        if (lvls) return `Gagner ${plural(Number(lvls[1]), "niveau", "niveaux", "fr")}`;
+        return title;
+      }
+      case "gamestage":
+        return title.startsWith("Stage: ") ? `Étape : ${title.slice(7)}` : title;
+      case "custom":
+        return title === "Special task" ? "Tâche spéciale" : title;
+      default:
+        return title;
+    }
+  }
   switch (type) {
     case "item":
       return `Get ${title}`;
@@ -184,21 +249,27 @@ function taskLine(type: string, title: string): string {
 }
 
 /** A reward in a few words, or null when it is only a message. */
-export function rewardText(r: QuestReward): string | null {
+export function rewardText(r: QuestReward, lang: WalkthroughLang = "en"): string | null {
   switch (r.type) {
     case "item":
       return r.item
-        ? `${r.count && r.count > 1 ? `${r.count.toLocaleString("en-US")}× ` : ""}${r.title ?? humanize(r.item)}`
+        ? `${r.count && r.count > 1 ? `${num(r.count, lang)}× ` : ""}${r.title ?? humanize(r.item)}`
         : (r.title ?? null);
     case "xp":
-      return `${(r.xp ?? 0).toLocaleString("en-US")} XP`;
+      return `${num(r.xp ?? 0, lang)} XP`;
     case "xp_levels":
-      return plural(r.levels ?? 0, "level");
+      return lang === "fr"
+        ? plural(r.levels ?? 0, "niveau", "niveaux", "fr")
+        : plural(r.levels ?? 0, "level");
     case "random":
     case "loot":
     case "all_table":
+      if (lang === "fr")
+        return r.tableTitle ? `un tirage dans ${r.tableTitle}` : "un tirage de butin";
       return r.tableTitle ? `a draw from ${r.tableTitle}` : "a loot draw";
     case "choice":
+      if (lang === "fr")
+        return r.tableTitle ? `un objet au choix (${r.tableTitle})` : "un objet au choix";
       return r.tableTitle ? `an item of your choice (${r.tableTitle})` : "an item of your choice";
     case "toast":
       return null;
@@ -283,7 +354,13 @@ export function groupSteps(quests: Quest[]): Quest[][] {
 export const inWalkthrough = (q: Pick<Quest, "hidden" | "optional">) =>
   !(q.hidden === "invisible" && q.optional);
 
-export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthrough {
+export function buildWalkthrough(
+  book: QuestBook,
+  packVersion?: string,
+  lang: string = "en",
+): Walkthrough {
+  const l = walkthroughLang(lang);
+  const fr = l === "fr";
   const quests = new Map(book.quests.map((q) => [q.id, q]));
   const chapters = new Map(book.chapters.map((c) => [c.id, c]));
   const groups = new Map(book.groups.map((g) => [g.id, g.title]));
@@ -322,7 +399,7 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
         q.tasks.map((t, i) => ({
           quest: q.id,
           // A quest named after its first task needs no name in front of that task.
-          text: `${multi && (q.titled || i > 0) ? `${q.title}: ` : ""}${taskLine(t.type, t.title)}`,
+          text: `${multi && (q.titled || i > 0) ? `${q.title}${fr ? " : " : ": "}` : ""}${taskLine(t.type, t.title, l)}`,
           ...(t.optional ? { optional: true } : {}),
         })),
       );
@@ -335,17 +412,35 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
       ];
       const why: string[] = [];
       if (opened.length)
-        why.push(`Opens ${plural(opened.length, "quest")}: ${listOf(opened.map(title))}.`);
-      if (elsewhere.length) why.push(`Leads into ${listOf(elsewhere.map(chapterTitle))}.`);
+        why.push(
+          fr
+            ? `Débloque ${plural(opened.length, "quête", "quêtes", "fr")} : ${listOf(opened.map(title), 3, "and", "fr")}.`
+            : `Opens ${plural(opened.length, "quest")}: ${listOf(opened.map(title))}.`,
+        );
+      if (elsewhere.length)
+        why.push(
+          fr
+            ? `Mène vers ${listOf(elsewhere.map(chapterTitle), 3, "and", "fr")}.`
+            : `Leads into ${listOf(elsewhere.map(chapterTitle))}.`,
+        );
       const rewards = group
-        .flatMap((q) => q.rewards.map(rewardText))
+        .flatMap((q) => q.rewards.map((r) => rewardText(r, l)))
         .filter((r): r is string => !!r);
-      if (rewards.length) why.push(`Rewards: ${listOf([...new Set(rewards)], 4)}.`);
+      if (rewards.length)
+        why.push(
+          fr
+            ? `Récompenses : ${listOf([...new Set(rewards)], 4, "and", "fr")}.`
+            : `Rewards: ${listOf([...new Set(rewards)], 4)}.`,
+        );
       if (!why.length)
         why.push(
           group.every((q) => q.optional)
-            ? "Optional: for the full book."
-            : "Counts toward the chapter.",
+            ? fr
+              ? "Optionnel : pour terminer tout le livre."
+              : "Optional: for the full book."
+            : fr
+              ? "Compte pour l'avancement du chapitre."
+              : "Counts toward the chapter.",
         );
 
       const bring = new Map<string, BringItem>();
@@ -375,7 +470,9 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
           });
         // With several quests in the step, a detail says which one it is about.
         const say = (text: string) =>
-          multi ? `${q.title}: ${text}` : `${text[0]!.toUpperCase()}${text.slice(1)}`;
+          multi
+            ? `${q.title}${fr ? " : " : ": "}${text}`
+            : `${text[0]!.toUpperCase()}${text.slice(1)}`;
         const later = q.dependencies.filter((d) => {
           const c = quests.get(d)?.chapter;
           return c && c !== chapter.id && position.get(c)! > at;
@@ -384,7 +481,9 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
           details.push({
             kind: "warning",
             text: say(
-              `needs ${title(d)} from ${chapterTitle(quests.get(d)!.chapter)}, later in this walkthrough.`,
+              fr
+                ? `nécessite ${title(d)} dans ${chapterTitle(quests.get(d)!.chapter)}, plus loin dans ce guide.`
+                : `needs ${title(d)} from ${chapterTitle(quests.get(d)!.chapter)}, later in this walkthrough.`,
             ),
             source: "rules",
             quest: q.id,
@@ -392,7 +491,11 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
         if (q.dependencies.length > 1 && q.requirement.startsWith("one_"))
           details.push({
             kind: "tip",
-            text: say(`any one of ${listOf(q.dependencies.map(title), 4, "or")} opens it.`),
+            text: say(
+              fr
+                ? `une seule quête parmi ${listOf(q.dependencies.map(title), 4, "or", "fr")} suffit pour la débloquer.`
+                : `any one of ${listOf(q.dependencies.map(title), 4, "or")} opens it.`,
+            ),
             source: "rules",
             quest: q.id,
           });
@@ -400,7 +503,9 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
           details.push({
             kind: "tip",
             text: say(
-              `any ${q.minRequired} of the ${q.dependencies.length} quests before it ${q.minRequired === 1 ? "opens" : "open"} it.`,
+              fr
+                ? `${plural(q.minRequired, "quête", "quêtes", "fr")} parmi les ${q.dependencies.length} précédentes ${q.minRequired === 1 ? "suffit" : "suffisent"} pour la débloquer.`
+                : `any ${q.minRequired} of the ${q.dependencies.length} quests before it ${q.minRequired === 1 ? "opens" : "open"} it.`,
             ),
             source: "rules",
             quest: q.id,
@@ -408,28 +513,42 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
         if (q.sequentialTasks)
           details.push({
             kind: "warning",
-            text: say(`do its tasks in the order shown.`),
+            text: say(
+              fr ? `faites ses tâches dans l'ordre indiqué.` : `do its tasks in the order shown.`,
+            ),
             source: "rules",
             quest: q.id,
           });
         if (q.hidden === "invisible")
           details.push({
             kind: "tip",
-            text: say(`hidden in the quest book until it is done.`),
+            text: say(
+              fr
+                ? `cachée dans le livre de quêtes jusqu'à ce qu'elle soit terminée.`
+                : `hidden in the quest book until it is done.`,
+            ),
             source: "rules",
             quest: q.id,
           });
         if (q.repeatable)
           details.push({
             kind: "tip",
-            text: say(`repeatable: it can be done again for its reward.`),
+            text: say(
+              fr
+                ? `répétable : peut être refaite pour sa récompense.`
+                : `repeatable: it can be done again for its reward.`,
+            ),
             source: "rules",
             quest: q.id,
           });
         if (q.rewards.some((r) => r.type === "choice"))
           details.push({
             kind: "tip",
-            text: say(`you pick one item of its reward.`),
+            text: say(
+              fr
+                ? `vous choisissez un objet parmi ses récompenses.`
+                : `you pick one item of its reward.`,
+            ),
             source: "rules",
             quest: q.id,
           });
@@ -437,7 +556,11 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
           if (t.type === "item" && (t.count ?? 1) >= BULK_COUNT)
             details.push({
               kind: "warning",
-              text: say(`${t.title} is a lot to gather by hand: worth automating first.`),
+              text: say(
+                fr
+                  ? `${t.title} représente beaucoup à récolter à la main : mieux vaut l'automatiser d'abord.`
+                  : `${t.title} is a lot to gather by hand: worth automating first.`,
+              ),
               source: "rules",
               quest: q.id,
             });
@@ -445,11 +568,18 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
       for (const c of elsewhere)
         details.push({
           kind: "checkpoint",
-          text: `This opens ${chapterTitle(c)}.`,
+          text: fr ? `Cela débloque ${chapterTitle(c)}.` : `This opens ${chapterTitle(c)}.`,
           source: "rules",
         });
 
-      const stepTitle = multi ? listOf(group.map((q) => q.title)) : group[0]!.title;
+      const stepTitle = multi
+        ? listOf(
+            group.map((q) => q.title),
+            3,
+            "and",
+            l,
+          )
+        : group[0]!.title;
       const body = {
         title: stepTitle,
         quests: ids,
@@ -478,7 +608,9 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
     if (last)
       last.details.push({
         kind: "checkpoint",
-        text: `${chapter.title} done: ${plural(list.length - optional, "quest")}${optional ? `, plus ${optional} optional` : ""}.`,
+        text: fr
+          ? `${chapter.title} terminé : ${plural(list.length - optional, "quête", "quêtes", "fr")}${optional ? `, plus ${plural(optional, "optionnelle", "optionnelles", "fr")}` : ""}.`
+          : `${chapter.title} done: ${plural(list.length - optional, "quest")}${optional ? `, plus ${optional} optional` : ""}.`,
         source: "rules",
       });
 
@@ -487,17 +619,28 @@ export function buildWalkthrough(book: QuestBook, packVersion?: string): Walkthr
     if (later.length)
       details.push({
         kind: "warning",
-        text: `Some quests here wait on ${listOf(later.map(chapterTitle))}, later in this walkthrough: come back once those are done.`,
+        text: fr
+          ? `Certaines quêtes ici dépendent de ${listOf(later.map(chapterTitle), 3, "and", "fr")}, plus loin dans ce guide : revenez une fois celles-ci terminées.`
+          : `Some quests here wait on ${listOf(later.map(chapterTitle))}, later in this walkthrough: come back once those are done.`,
         source: "rules",
       });
 
     const earlier = needs.filter((n) => position.get(n)! < at);
-    const intro = [
-      `${plural(list.length, "quest")} in ${plural(steps.length, "step")}` +
-        (optional ? ` (${optional} optional)` : "") +
-        `, about ${duration(minutes)} by the guide.`,
-      earlier.length ? ` Needs ${listOf(earlier.map(chapterTitle))} first.` : "",
-    ].join("");
+    const intro = fr
+      ? [
+          `${plural(list.length, "quête", "quêtes", "fr")} en ${plural(steps.length, "étape", "étapes", "fr")}` +
+            (optional ? ` (${plural(optional, "optionnelle", "optionnelles", "fr")})` : "") +
+            `, environ ${duration(minutes)} selon le guide.`,
+          earlier.length
+            ? ` Nécessite d'abord ${listOf(earlier.map(chapterTitle), 3, "and", "fr")}.`
+            : "",
+        ].join("")
+      : [
+          `${plural(list.length, "quest")} in ${plural(steps.length, "step")}` +
+            (optional ? ` (${optional} optional)` : "") +
+            `, about ${duration(minutes)} by the guide.`,
+          earlier.length ? ` Needs ${listOf(earlier.map(chapterTitle))} first.` : "",
+        ].join("");
 
     return {
       id: chapter.id,
@@ -773,23 +916,179 @@ export function addNotes(
   return out;
 }
 
-/** The chapter with the AI's notes added after the rules' own, marked as the AI's. */
+/** PackText keys for walkthrough AI notes (5.15), kept under the `walkthrough.` prefix. */
+export const wtKey = {
+  chapterIntro: (chapterId: string) => `${WALKTHROUGH_TEXT_PREFIX}chapter.${chapterId}.intro`,
+  stepWhy: (stepId: string) => `${WALKTHROUGH_TEXT_PREFIX}step.${stepId}.why`,
+  stepDetail: (stepId: string, text: string) =>
+    `${WALKTHROUGH_TEXT_PREFIX}step.${stepId}.detail.${fingerprint(text)}`,
+};
+
+/** Collects the active AI notes of a pack's walkthrough chapters as English PackText entries. */
+export function collectWalkthroughTexts(
+  rows: {
+    chapter: string;
+    content: Pick<WalkthroughChapter, "steps">;
+    notes?: ChapterNotes | null;
+  }[],
+): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const r of rows) {
+    const good = currentNotes(r.content, r.notes);
+    if (good.intro) out.set(wtKey.chapterIntro(r.chapter), good.intro);
+    for (const [stepId, n] of Object.entries(good.steps)) {
+      if (n.why) out.set(wtKey.stepWhy(stepId), n.why);
+      for (const d of n.details) out.set(wtKey.stepDetail(stepId, d.text), d.text);
+    }
+  }
+  return out;
+}
+
+const cleanLine = (texts: ReadonlyMap<string, string>, key: string, english: string): string => {
+  const s = texts.get(key);
+  return s ? plain(s).trim() || english : english;
+};
+
+const cleanDesc = (
+  texts: ReadonlyMap<string, string>,
+  key: string,
+  english: string[],
+): string[] => {
+  const s = texts.get(key);
+  if (!s) return english;
+  const out = descriptionLines(s.split("\n"));
+  return out.length ? out : english;
+};
+
+/** Rebuilds a QuestBook from a pack's stored content and quest nodes, for rendering in another language. */
+export function bookFromPack(
+  content: Pick<PackContent, "groups" | "chapters">,
+  nodes: { packRef: string; title: string; criteria: QuestCriteria }[],
+): QuestBook {
+  const quests: Quest[] = [];
+  for (const n of nodes) {
+    const id = questOf(n.packRef);
+    if (!id) continue;
+    const { kind: _k, ...rest } = n.criteria;
+    quests.push({ id, title: n.title, ...rest });
+  }
+  return {
+    groups: content.groups,
+    chapters: content.chapters.map(({ optional: _o, ...c }) => c),
+    quests,
+    report: {
+      chapters: content.chapters.length,
+      quests: quests.length,
+      tasks: 0,
+      rewards: 0,
+      dependencies: 0,
+      taskDependencies: 0,
+      optional: 0,
+      hidden: 0,
+      untitled: 0,
+      tasksByType: {},
+      rewardsByType: {},
+      unknownTaskTypes: [],
+      unknownRewardTypes: [],
+      unknownFields: {},
+      unresolved: [],
+      problems: [],
+    },
+  };
+}
+
+/** Overlays PackText translations onto a QuestBook; untranslated entries stay in English. */
+export function overlayBookTexts(book: QuestBook, texts: ReadonlyMap<string, string>): QuestBook {
+  if (!texts.size) return book;
+  return {
+    ...book,
+    groups: book.groups.map((g) => ({
+      ...g,
+      title: cleanLine(texts, `chapter_group.${g.id}.title`, g.title),
+    })),
+    chapters: book.chapters.map((c) => ({
+      ...c,
+      title: cleanLine(texts, `chapter.${c.id}.title`, c.title),
+      ...(c.subtitle
+        ? { subtitle: cleanLine(texts, `chapter.${c.id}.chapter_subtitle`, c.subtitle) }
+        : {}),
+    })),
+    quests: book.quests.map((q) => {
+      const tasks = q.tasks.map((t) => ({
+        ...t,
+        title: cleanLine(texts, `task.${t.id}.title`, t.title),
+      }));
+      const title = q.titled
+        ? cleanLine(texts, `quest.${q.id}.title`, q.title)
+        : (tasks[0]?.title ?? cleanLine(texts, `quest.${q.id}.title`, q.title));
+      return {
+        ...q,
+        title,
+        ...(q.subtitle
+          ? { subtitle: cleanLine(texts, `quest.${q.id}.quest_subtitle`, q.subtitle) }
+          : {}),
+        description: cleanDesc(texts, `quest.${q.id}.quest_desc`, q.description),
+        tasks,
+      };
+    }),
+  };
+}
+
+/** Fallback overlay when only stored WalkthroughChapter rows are available (without quest Nodes). */
+export function overlayWalkthroughTexts(
+  chapter: WalkthroughChapter,
+  texts: ReadonlyMap<string, string>,
+): WalkthroughChapter {
+  if (!texts.size) return chapter;
+  return {
+    ...chapter,
+    title: cleanLine(texts, `chapter.${chapter.id}.title`, chapter.title),
+    ...(chapter.subtitle
+      ? { subtitle: cleanLine(texts, `chapter.${chapter.id}.chapter_subtitle`, chapter.subtitle) }
+      : {}),
+    ...(chapter.groupTitle && chapter.group
+      ? { groupTitle: cleanLine(texts, `chapter_group.${chapter.group}.title`, chapter.groupTitle) }
+      : {}),
+    steps: chapter.steps.map((s) => ({
+      ...s,
+      title:
+        s.quests.length === 1 ? cleanLine(texts, `quest.${s.quests[0]}.title`, s.title) : s.title,
+      details: s.details.map((d) =>
+        d.source === "book" && d.quest
+          ? { ...d, text: cleanDesc(texts, `quest.${d.quest}.quest_desc`, [d.text]).join("\n") }
+          : d,
+      ),
+    })),
+  };
+}
+
+/**
+ * The chapter with the AI's notes added after the rules' own, marked as the AI's. When rendering in
+ * another language, pass the English chapter in `opts.english` (notes match its `sig`) and the
+ * language's PackText map in `opts.texts`.
+ */
 export function withNotes(
   chapter: WalkthroughChapter,
   notes: ChapterNotes | null | undefined,
+  opts: { english?: Pick<WalkthroughChapter, "steps">; texts?: ReadonlyMap<string, string> } = {},
 ): WalkthroughChapter {
-  const good = currentNotes(chapter, notes);
+  const good = currentNotes(opts.english ?? chapter, notes);
+  const t = opts.texts;
+  const tr = (key: string, en: string) => (t?.size ? cleanLine(t, key, en) : en);
   return {
     ...chapter,
     details: good.intro
-      ? [...chapter.details, { kind: "tip", text: good.intro, source: "ai" }]
+      ? [
+          ...chapter.details,
+          { kind: "tip", text: tr(wtKey.chapterIntro(chapter.id), good.intro), source: "ai" },
+        ]
       : chapter.details,
     steps: chapter.steps.map((s) => {
       const n = good.steps[s.id];
       if (!n) return s;
       return {
         ...s,
-        why: n.why ? [...s.why, n.why] : s.why,
+        why: n.why ? [...s.why, tr(wtKey.stepWhy(s.id), n.why)] : s.why,
         bring: [
           ...s.bring,
           ...n.bring.map((b) => ({
@@ -799,10 +1098,42 @@ export function withNotes(
             source: "ai" as const,
           })),
         ],
-        details: [...s.details, ...n.details.map((d) => ({ ...d, source: "ai" as const }))],
+        details: [
+          ...s.details,
+          ...n.details.map((d) => ({
+            ...d,
+            text: tr(wtKey.stepDetail(s.id, d.text), d.text),
+            source: "ai" as const,
+          })),
+        ],
       };
     }),
   };
+}
+
+/** One short walkthrough tip for Minecraft chat (`/ql next`), or null when the step has nothing extra. */
+export function stepChatTip(
+  step: Pick<WalkthroughStep, "details" | "why">,
+  maxChars = 180,
+): string | null {
+  const pick =
+    step.details.find((d) => d.source === "ai")?.text ??
+    step.details.find(
+      (d) => d.source === "rules" && (d.kind === "warning" || d.kind === "checkpoint"),
+    )?.text ??
+    step.details
+      .find((d) => d.source === "book")
+      ?.text.split("\n")
+      .find((l) => l.trim()) ??
+    step.details.find((d) => d.source === "rules")?.text ??
+    step.why[0];
+  if (!pick) return null;
+  const flat = pick.replace(/\s+/g, " ").trim();
+  if (!flat) return null;
+  if (flat.length <= maxChars) return flat;
+  const cut = flat.slice(0, maxChars - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > maxChars * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
 // --- As text ---------------------------------------------------------------------------------------

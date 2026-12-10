@@ -6,6 +6,7 @@ import { asAccount, type Db } from "@questline/db";
 import { asTailorOps, type TailoredWalkthrough, type TailorOps } from "@questline/minecraft";
 import { goalWords, loadTailorState } from "@questline/minecraft/tailor-store";
 import { loadQuests, type Pack } from "./atmons-route";
+import { packTexts } from "./atmons-text";
 import { json } from "./tasks";
 
 export type TailoredView = {
@@ -21,14 +22,18 @@ export async function loadTailored(
   db: Db,
   accountId: string,
   pack: Pack,
+  lang = "en",
 ): Promise<TailoredView | null> {
-  const quests = await loadQuests(db, pack);
-  const state = await loadTailorState(db, accountId, pack, { quests });
+  const [quests, texts] = await Promise.all([
+    loadQuests(db, pack),
+    lang !== "en" ? packTexts(db, pack.id, lang) : Promise.resolve(undefined),
+  ]);
+  const state = await loadTailorState(db, accountId, pack, { quests, lang, texts });
   if (!state) return null;
   const s = state.situation;
   return {
     tailored: state.tailored,
-    goal: goalWords(state.goal, pack, quests),
+    goal: goalWords(state.goal, pack, quests, lang, texts),
     player: s ? { name: s.name, at: s.updatedAt.toISOString(), inventory: !!s.inventory } : null,
   };
 }

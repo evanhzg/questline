@@ -13,7 +13,7 @@ import { PACK_NAME } from "./graph";
 import { checkVersion, importQuestBook } from "./load";
 import { resolve } from "node:path";
 import { packVersionNear, questsDir, readLangFiles, readQuestBookFiles } from "./read";
-import { importTexts, readTexts } from "./texts";
+import { bookFallbackTexts, importTexts, readTexts } from "./texts";
 import { buildWalkthrough } from "./walkthrough";
 
 function arg(name: string): string | undefined {
@@ -56,8 +56,11 @@ try {
     `${r.created ? "Loaded" : "Updated"}: ${r.nodes} quests, ${r.edges} edges, ${r.written} written.` +
       (r.stale ? ` ${r.stale} older quests kept for existing progress.` : ""),
   );
-  // The quest text in English, and the pack's own French where it has some (5.5).
-  const texts = await importTexts(db, r.packId, readTexts(readLangFiles(root, "en_us")), {
+  // The quest text in English (lang file plus any inline text from chapter files), and the pack's
+  // own French where it has some (5.5, 5.15).
+  const enTexts = readTexts(readLangFiles(root, "en_us"));
+  for (const [k, v] of bookFallbackTexts(book, new Set(enTexts.keys()))) enTexts.set(k, v);
+  const texts = await importTexts(db, r.packId, enTexts, {
     fr: readTexts(readLangFiles(root, "fr_fr")),
   });
   console.log(

@@ -15,9 +15,10 @@ import {
   type PackContent,
   type QuestCriteria,
 } from "@questline/minecraft";
+import { loadWalkthroughTip } from "@questline/minecraft/walkthrough-store";
 import { setAtmons, tally } from "./atmons";
 import { readPrefs } from "@questline/planner/prefs";
-import { chapterOrder, questRoute, type Pack, type Step } from "./atmons-route";
+import { chapterOrder, questRoute, type Pack, type Step as RouteStepInfo } from "./atmons-route";
 import { line, packTexts } from "./atmons-text";
 import { UUID } from "./mclink";
 
@@ -31,16 +32,32 @@ const player = z
   .pipe(z.string().regex(UUID));
 /** The languages Questline answers in. Anything else gets English. */
 export const LANGS = ["en", "fr"] as const;
+export type Lang = (typeof LANGS)[number];
 
 export const commandInput = z.discriminatedUnion("command", [
-  z.object({ command: z.literal("next"), player }).strict(),
-  z.object({ command: z.literal("done"), player, quest: questId.optional() }).strict(),
-  z.object({ command: z.literal("skip"), player, quest: questId.optional() }).strict(),
+  z.object({ command: z.literal("next"), player, lang: z.enum(LANGS).optional() }).strict(),
+  z
+    .object({
+      command: z.literal("done"),
+      player,
+      quest: questId.optional(),
+      lang: z.enum(LANGS).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      command: z.literal("skip"),
+      player,
+      quest: questId.optional(),
+      lang: z.enum(LANGS).optional(),
+    })
+    .strict(),
   z
     .object({
       command: z.literal("where"),
       player,
       item: z.string().regex(/^[a-z0-9_.-]+:[a-z0-9_./-]+$/),
+      lang: z.enum(LANGS).optional(),
     })
     .strict(),
   z
@@ -54,7 +71,10 @@ export const commandInput = z.discriminatedUnion("command", [
 ]);
 export type CommandInput = z.infer<typeof commandInput>;
 
-export type { Step };
+export type Step = RouteStepInfo & {
+  /** One concise walkthrough tip for the step, in the player's language (5.15). */
+  tip?: string;
+};
 export type BookTally = { done: number; required: number };
 
 export { chapterOrder };
@@ -98,22 +118,33 @@ async function questsOf(db: Db, packId: string, ids: string[]) {
   );
 }
 
-async function findNext(db: Db, accountId: string, pack: Pack): Promise<Step | null> {
-  const first = (await questRoute(db, accountId, pack, { limit: 1 })).steps[0];
-  return first
-    ? { quest: first.quest, title: first.title, chapter: first.chapter, tasks: first.tasks }
-    : null;
-}
-
-async function stepFor(db: Db, accountId: string, pack: Pack, id: string): Promise<Step | null> {
-  const chapter = pack.content.chapters.find((c) => c.quests.includes(id));
-  const q = (await questsOf(db, pack.id, [id])).get(id);
-  if (!chapter || !q) return null;
-  // In the account's language, where the quest book has been translated (5.5).
+async function accountLang(db: Db, accountId: string, given?: Lang): Promise<Lang> {
+  if (given) return given;
   const account = await asAccount(db, accountId, (tx) =>
     tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { prefs: true } }),
   );
-  const t = await packTexts(db, pack.id, readPrefs(account.prefs).language);
+  return readPrefs(account.prefs).language;
+}
+
+async function findNext(db: Db, accountId: string, pack: Pack, lang: Lang): Promise<Step | null> {
+  const first = (await questRoute(db, accountId, pack, { limit: 1, lang })).steps[0];
+  if (!first) return null;
+  const texts = lang !== "en" ? await packTexts(db, pack.id, lang) : undefined;
+  const tip = await loadWalkthroughTip(db, pack.id, first.chapter.id, first.quest, lang, { texts });
+  return {
+    quest: first.quest,
+    title: first.title,
+    chapter: first.chapter,
+    tasks: first.tasks,
+    ...(tip ? { tip } : {}),
+  };
+}
+
+async function stepFor(db: Db, pack: Pack, id: string, lang: Lang): Promise<Step | null> {
+  const chapter = pack.content.chapters.find((c) => c.quests.includes(id));
+  const q = (await questsOf(db, pack.id, [id])).get(id);
+  if (!chapter || !q) return null;
+  const t = await packTexts(db, pack.id, lang);
   return {
     quest: id,
     title: line(t, `quest.${id}.title`, q.title),
@@ -128,13 +159,17 @@ export async function nextStep(
   db: Db,
   accountId: string,
   gameKey = GAME_KEY,
+  lang?: Lang,
 ): Promise<NextAnswer | null> {
   const pack = await loadPack(db, gameKey);
   if (!pack) return null;
-  const { done, skipped } = await questStates(db, accountId, pack.id);
+  const [{ done }, effective] = await Promise.all([
+    questStates(db, accountId, pack.id),
+    accountLang(db, accountId, lang),
+  ]);
   const t = tally(pack.content.chapters, done);
   return {
-    step: await findNext(db, accountId, pack),
+    step: await findNext(db, accountId, pack, effective),
     book: { done: t.done, required: t.required },
   };
 }
@@ -150,13 +185,17 @@ export async function markStep(
   how: "done" | "skip",
   quest: string | undefined,
   gameKey = GAME_KEY,
+  lang?: Lang,
 ): Promise<(NextAnswer & { changed: Step | null; nodeId: string | null }) | null> {
   const pack = await loadPack(db, gameKey);
   if (!pack) return null;
-  const before = await questStates(db, accountId, pack.id);
+  const [before, effective] = await Promise.all([
+    questStates(db, accountId, pack.id),
+    accountLang(db, accountId, lang),
+  ]);
   const target = quest
-    ? await stepFor(db, accountId, pack, quest)
-    : await findNext(db, accountId, pack);
+    ? await stepFor(db, pack, quest, effective)
+    : await findNext(db, accountId, pack, effective);
   let nodeId: string | null = null;
   if (target && !before.done.has(target.quest)) {
     if (how === "done") {
@@ -165,7 +204,7 @@ export async function markStep(
       nodeId = await setAside(db, accountId, pack.id, target.quest);
     }
   }
-  const after = await nextStep(db, accountId, gameKey);
+  const after = await nextStep(db, accountId, gameKey, effective);
   return { changed: nodeId ? target : null, nodeId, step: after!.step, book: after!.book };
 }
 
@@ -203,27 +242,34 @@ export async function whereItem(
   accountId: string,
   item: string,
   gameKey = GAME_KEY,
+  lang?: Lang,
 ): Promise<{ item: string; quests: WhereHit[] } | null> {
   const pack = await loadPack(db, gameKey);
   if (!pack) return null;
   const asTask = JSON.stringify([{ target: item }]);
   const asReward = JSON.stringify([{ item }]);
   // Nodes are shared game data: no account in the query.
-  const rows = await db.$queryRaw<{ packRef: string; title: string; task: boolean }[]>`
-    SELECT "packRef", "title", ("criteria"->'tasks' @> ${asTask}::jsonb) AS "task"
-    FROM "Node"
-    WHERE "packId" = ${pack.id}
-      AND ("criteria"->'tasks' @> ${asTask}::jsonb OR "criteria"->'rewards' @> ${asReward}::jsonb)
-    LIMIT 200`;
-  const { done } = await questStates(db, accountId, pack.id);
-  const chapterOf = new Map<string, string>();
-  for (const c of pack.content.chapters) for (const q of c.quests) chapterOf.set(q, c.title);
+  const [rows, { done }, effective] = await Promise.all([
+    db.$queryRaw<{ packRef: string; title: string; task: boolean }[]>`
+      SELECT "packRef", "title", ("criteria"->'tasks' @> ${asTask}::jsonb) AS "task"
+      FROM "Node"
+      WHERE "packId" = ${pack.id}
+        AND ("criteria"->'tasks' @> ${asTask}::jsonb OR "criteria"->'rewards' @> ${asReward}::jsonb)
+      LIMIT 200`,
+    questStates(db, accountId, pack.id),
+    accountLang(db, accountId, lang),
+  ]);
+  const t = await packTexts(db, pack.id, effective);
+  const chapterOf = new Map<string, { id: string; title: string }>();
+  for (const c of pack.content.chapters)
+    for (const q of c.quests) chapterOf.set(q, { id: c.id, title: c.title });
   const hits = rows.map((r) => {
     const id = questOf(r.packRef)!;
+    const ch = chapterOf.get(id);
     return {
       quest: id,
-      title: r.title,
-      chapter: chapterOf.get(id) ?? "",
+      title: line(t, `quest.${id}.title`, r.title),
+      chapter: ch ? line(t, `chapter.${ch.id}.title`, ch.title) : "",
       as: r.task ? ("task" as const) : ("reward" as const),
       done: done.has(id),
     };

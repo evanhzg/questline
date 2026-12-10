@@ -23,19 +23,20 @@ import { openSocket } from "@/lib/socket";
 import {
   DEFAULT_FILTERS,
   DETAIL_ICON,
-  DETAIL_LABEL,
-  SOURCE_LABEL,
   chapterProgress,
+  detailLabel,
   holding,
   missingQuests,
   overallProgress,
   questHref,
   questLabel,
+  sourceLabel,
   stepDone,
   visibleChapters,
   type Filters,
+  type WtLang,
 } from "@/lib/walkthrough";
-import { buildHref, KIND_LABEL } from "@/lib/builds-view";
+import { buildHref, kindLabel } from "@/lib/builds-view";
 import { Mark } from "./Mark";
 
 /** A build of the library, as a step lists it (5.8). */
@@ -58,7 +59,7 @@ function Meter({ n, of }: { n: number; of: number }) {
 const minutes = (m: number) =>
   m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 || ""}`.trim() : `${m} min`;
 
-function Details({ details }: { details: WalkthroughStep["details"] }) {
+function Details({ details, lang }: { details: WalkthroughStep["details"]; lang: WtLang }) {
   if (!details.length) return null;
   return (
     <ul className="wt-details">
@@ -68,8 +69,8 @@ function Details({ details }: { details: WalkthroughStep["details"] }) {
             {DETAIL_ICON[d.kind]}
           </span>
           <span>
-            <b>{DETAIL_LABEL[d.kind]}</b> {d.text}
-            <small className="wt-source">{SOURCE_LABEL[d.source]}</small>
+            <b>{detailLabel(d.kind, lang)}</b> {d.text}
+            <small className="wt-source">{sourceLabel(d.source, lang)}</small>
           </span>
         </li>
       ))}
@@ -84,10 +85,12 @@ function UndoButton({
   refTo,
   onTailor,
   label,
+  lang,
 }: {
   refTo: ChangeRef;
   onTailor?: OnTailor;
   label: string;
+  lang: WtLang;
 }) {
   if (!onTailor) return null;
   return (
@@ -97,7 +100,7 @@ function UndoButton({
       aria-label={label}
       onClick={() => onTailor(refTo, "undo")}
     >
-      Undo
+      {lang === "fr" ? "Annuler" : "Undo"}
     </button>
   );
 }
@@ -111,6 +114,7 @@ function StepRow({
   check,
   builds,
   onTailor,
+  lang,
 }: {
   step: WalkthroughStep | TailoredStep;
   chapterId: string;
@@ -120,7 +124,9 @@ function StepRow({
   check: (quests: string[]) => void;
   builds?: StepBuild[];
   onTailor?: OnTailor;
+  lang: WtLang;
 }) {
+  const fr = lang === "fr";
   const t = "tailor" in step ? step.tailor : undefined;
   const added = t?.added;
   const has = stepDone(step, done);
@@ -132,8 +138,8 @@ function StepRow({
         <button
           type="button"
           className="tick"
-          aria-label={`${step.title}: mark done`}
-          title="Mark this step done"
+          aria-label={fr ? `${step.title} : marquer comme fait` : `${step.title}: mark done`}
+          title={fr ? "Marquer cette étape comme faite" : "Mark this step done"}
           onClick={() => onTailor?.(added.ref, "finish")}
         >
           <Mark kind="todo" />
@@ -145,10 +151,22 @@ function StepRow({
           disabled={has || step.quests.length === 0}
           aria-label={
             has
-              ? `${step.title}: done`
-              : `${step.title}: mark ${left === 1 ? "the quest" : `${left} quests`} done`
+              ? fr
+                ? `${step.title} : terminé`
+                : `${step.title}: done`
+              : fr
+                ? `${step.title} : marquer ${left === 1 ? "la quête" : `${left} quêtes`} comme faite${left > 1 ? "s" : ""}`
+                : `${step.title}: mark ${left === 1 ? "the quest" : `${left} quests`} done`
           }
-          title={has ? "Done" : "Mark the quests of this step done"}
+          title={
+            has
+              ? fr
+                ? "Terminé"
+                : "Done"
+              : fr
+                ? "Marquer les quêtes de cette étape comme faites"
+                : "Mark the quests of this step done"
+          }
           onClick={() => check(missingQuests(step, done))}
         >
           <Mark kind={has ? "done" : step.quests.length > left ? "doing" : "todo"} />
@@ -165,13 +183,25 @@ function StepRow({
           <b>{step.title}</b>
           <small>
             {[
-              added ? "Added by the AI" : "",
-              t?.moved ? "Moved by the AI" : "",
-              step.optional ? "Optional" : "",
-              t?.ready ? "You have what to bring" : "",
-              t?.blocked ? "Waits on a quest off your route" : "",
-              builds?.length ? `${builds.length} build${builds.length > 1 ? "s" : ""}` : "",
-              added ? "" : `${step.quests.length - left} / ${step.quests.length} quests`,
+              added ? (fr ? "Ajouté par l'IA" : "Added by the AI") : "",
+              t?.moved ? (fr ? "Déplacé par l'IA" : "Moved by the AI") : "",
+              step.optional ? (fr ? "Optionnel" : "Optional") : "",
+              t?.ready ? (fr ? "Vous avez le nécessaire" : "You have what to bring") : "",
+              t?.blocked
+                ? fr
+                  ? "Attend une quête hors de votre route"
+                  : "Waits on a quest off your route"
+                : "",
+              builds?.length
+                ? fr
+                  ? `${builds.length} construction${builds.length > 1 ? "s" : ""}`
+                  : `${builds.length} build${builds.length > 1 ? "s" : ""}`
+                : "",
+              added
+                ? ""
+                : fr
+                  ? `${step.quests.length - left} / ${step.quests.length} quêtes`
+                  : `${step.quests.length - left} / ${step.quests.length} quests`,
               added ? "" : minutes(step.minutes),
             ]
               .filter(Boolean)
@@ -186,37 +216,43 @@ function StepRow({
         <div className="wt-body" id={panel}>
           {added && (
             <p className="hint wt-ai">
-              Added for you by the AI: {added.reason}{" "}
+              {fr ? "Ajouté pour vous par l'IA :" : "Added for you by the AI:"} {added.reason}{" "}
               <UndoButton
                 refTo={added.ref}
                 onTailor={onTailor}
-                label={`Undo: remove ${step.title}`}
+                label={fr ? `Annuler : retirer ${step.title}` : `Undo: remove ${step.title}`}
+                lang={lang}
               />
             </p>
           )}
           {t?.moved && (
             <p className="hint wt-ai">
-              Moved here by the AI: {t.moved.reason}{" "}
+              {fr ? "Déplacé ici par l'IA :" : "Moved here by the AI:"} {t.moved.reason}{" "}
               <UndoButton
                 refTo={t.moved.ref}
                 onTailor={onTailor}
-                label={`Undo the move of ${step.title}`}
+                label={
+                  fr ? `Annuler le déplacement de ${step.title}` : `Undo the move of ${step.title}`
+                }
+                lang={lang}
               />
             </p>
           )}
           {step.do.length > 0 && (
             <>
-              <h4>Do</h4>
+              <h4>{fr ? "À faire" : "Do"}</h4>
               <ul>
                 {step.do.map((l, i) => (
-                  <li key={i}>{l.optional ? `${l.text} (optional)` : l.text}</li>
+                  <li key={i}>
+                    {l.optional ? `${l.text} (${fr ? "optionnel" : "optional"})` : l.text}
+                  </li>
                 ))}
               </ul>
             </>
           )}
           {step.why.length > 0 && !added && (
             <>
-              <h4>Why</h4>
+              <h4>{fr ? "Pourquoi" : "Why"}</h4>
               <ul>
                 {step.why.map((w, i) => (
                   <li key={i}>{w}</li>
@@ -226,11 +262,11 @@ function StepRow({
           )}
           {step.bring.length > 0 && (
             <>
-              <h4>Bring</h4>
+              <h4>{fr ? "À apporter" : "Bring"}</h4>
               <ul>
                 {step.bring.map((b, i) => {
                   const have = t?.have[i];
-                  const words = holding(b.count, have);
+                  const words = holding(b.count, have, lang);
                   const enough = have !== null && have !== undefined && have >= b.count;
                   return (
                     <li key={b.item} className={enough ? "done" : undefined}>
@@ -244,7 +280,7 @@ function StepRow({
               </ul>
             </>
           )}
-          <Details details={step.details} />
+          <Details details={step.details} lang={lang} />
           {t && t.notes.length > 0 && (
             <ul className="wt-details">
               {t.notes.map((n) => (
@@ -253,12 +289,15 @@ function StepRow({
                     {DETAIL_ICON[n.kind]}
                   </span>
                   <span>
-                    <b>{DETAIL_LABEL[n.kind]}</b> {n.text}
-                    <small className="wt-source">AI note, for you</small>{" "}
+                    <b>{detailLabel(n.kind, lang)}</b> {n.text}
+                    <small className="wt-source">
+                      {fr ? "Note IA, pour vous" : "AI note, for you"}
+                    </small>{" "}
                     <UndoButton
                       refTo={n.ref}
                       onTailor={onTailor}
-                      label={`Undo the note: ${n.text}`}
+                      label={fr ? `Annuler la note : ${n.text}` : `Undo the note: ${n.text}`}
+                      lang={lang}
                     />
                   </span>
                 </li>
@@ -267,18 +306,18 @@ function StepRow({
           )}
           {builds && builds.length > 0 && (
             <>
-              <h4>Builds for this step</h4>
+              <h4>{fr ? "Constructions pour cette étape" : "Builds for this step"}</h4>
               <ul className="wt-builds">
                 {builds.map((b) => (
                   <li key={b.key}>
                     <Link href={buildHref(b.key)}>{b.title}</Link>{" "}
-                    <span className="tag">{KIND_LABEL[b.kind]}</span>
+                    <span className="tag">{kindLabel(b.kind, lang)}</span>
                   </li>
                 ))}
               </ul>
             </>
           )}
-          {step.quests.length > 0 && <h4>Quests</h4>}
+          {step.quests.length > 0 && <h4>{fr ? "Quêtes" : "Quests"}</h4>}
           <ul className="wt-quests">
             {step.quests.map((q) => (
               <li key={q} className={done.has(q) ? "done" : undefined}>
@@ -302,6 +341,7 @@ export function WalkthroughView({
   builds = {},
   initialStep,
   tailored,
+  lang = "en",
 }: {
   walkthrough: Walkthrough;
   initialDone: string[];
@@ -312,7 +352,10 @@ export function WalkthroughView({
   initialStep?: string;
   /** For you (5.10): `walkthrough` then holds the tailored segments; this is the rest of it. */
   tailored?: TailoredExtras;
+  /** The account's language setting (5.15). */
+  lang?: WtLang;
 }) {
+  const fr = lang === "fr";
   const router = useRouter();
   const startChapter = initialStep
     ? walkthrough.chapters.find((c) => c.steps.some((s) => s.id === initialStep))?.id
@@ -347,9 +390,13 @@ export function WalkthroughView({
       const body = (await res.json()) as { done: string[] };
       if (!pending.current) setDone(new Set(body.done));
     } catch {
-      setError("Could not refresh your progress. Check your connection.");
+      setError(
+        fr
+          ? "Impossible d'actualiser votre progression. Vérifiez votre connexion."
+          : "Could not refresh your progress. Check your connection.",
+      );
     }
-  }, []);
+  }, [fr]);
 
   useEffect(() => {
     const { socket, release } = openSocket(socketToken);
@@ -377,7 +424,11 @@ export function WalkthroughView({
           });
           if (!res.ok) throw new Error(String(res.status));
         } catch {
-          setError("That change was not saved. Check your connection and try again.");
+          setError(
+            fr
+              ? "Ce changement n'a pas été enregistré. Vérifiez votre connexion et réessayez."
+              : "That change was not saved. Check your connection and try again.",
+          );
         }
         if (--pending.current === 0) await reload();
       });
@@ -419,8 +470,10 @@ export function WalkthroughView({
       <div className="finder" role="search">
         <input
           type="search"
-          aria-label="Search the walkthrough"
-          placeholder="Search chapters, steps and notes"
+          aria-label={fr ? "Rechercher dans le guide" : "Search the walkthrough"}
+          placeholder={
+            fr ? "Rechercher chapitres, étapes et notes" : "Search chapters, steps and notes"
+          }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -430,7 +483,7 @@ export function WalkthroughView({
             checked={filters.hideDone}
             onChange={(e) => setFilter({ hideDone: e.target.checked })}
           />
-          Hide done steps
+          {fr ? "Masquer les étapes terminées" : "Hide done steps"}
         </label>
         <label className="by-points">
           <input
@@ -438,7 +491,7 @@ export function WalkthroughView({
             checked={filters.showOptional}
             onChange={(e) => setFilter({ showOptional: e.target.checked })}
           />
-          Show optional steps
+          {fr ? "Afficher les étapes optionnelles" : "Show optional steps"}
         </label>
       </div>
       {error && (
@@ -453,13 +506,23 @@ export function WalkthroughView({
     <>
       <p className="hint" aria-live="polite">
         {searching
-          ? `${shown.reduce((n, v) => n + v.steps.length, 0)} steps in ${shown.length} chapters match.`
+          ? fr
+            ? `${shown.reduce((n, v) => n + v.steps.length, 0)} étapes dans ${shown.length} chapitres correspondent.`
+            : `${shown.reduce((n, v) => n + v.steps.length, 0)} steps in ${shown.length} chapters match.`
           : tailored
-            ? `${tailored.counts.steps} steps, in the order of your route.`
-            : `${walkthrough.counts.steps} steps in ${walkthrough.chapters.length} chapters, in the order to play them.`}
+            ? fr
+              ? `${tailored.counts.steps} étapes, dans l'ordre de votre route.`
+              : `${tailored.counts.steps} steps, in the order of your route.`
+            : fr
+              ? `${walkthrough.counts.steps} étapes dans ${walkthrough.chapters.length} chapitres, dans l'ordre de jeu.`
+              : `${walkthrough.counts.steps} steps in ${walkthrough.chapters.length} chapters, in the order to play them.`}
       </p>
       {shown.length === 0 && (
-        <p className="summary">Nothing matches. Clear the search or the filters.</p>
+        <p className="summary">
+          {fr
+            ? "Aucun résultat. Effacez la recherche ou les filtres."
+            : "Nothing matches. Clear the search or the filters."}
+        </p>
       )}
       <ul className="lines wt-chapters">
         {shown.map(({ chapter, steps }) => (
@@ -477,6 +540,7 @@ export function WalkthroughView({
             titles={titles}
             builds={builds}
             onTailor={tailored ? onTailor : undefined}
+            lang={lang}
           />
         ))}
       </ul>
@@ -492,15 +556,15 @@ export function WalkthroughView({
       <>
         <dl className="stats">
           <div className="stat">
-            <dt>Steps to go</dt>
+            <dt>{fr ? "Étapes restantes" : "Steps to go"}</dt>
             <dd>{togo.length}</dd>
           </div>
           <div className="stat">
-            <dt>About</dt>
+            <dt>{fr ? "Environ" : "About"}</dt>
             <dd>{minutes(left)}</dd>
           </div>
           <div className="stat">
-            <dt>AI changes</dt>
+            <dt>{fr ? "Ajustements IA" : "AI changes"}</dt>
             <dd>{tailored.counts.ai}</dd>
           </div>
           <div className="stat">
@@ -509,25 +573,47 @@ export function WalkthroughView({
           </div>
         </dl>
         <p className="hint">
-          Your route to {tailored.goal}, in the order to play it: {tailored.counts.done} steps done
-          {tailored.counts.outside > 0
-            ? `, ${tailored.counts.outside} outside your goal or set aside (in Default)`
-            : ""}
-          .{" "}
-          {tailored.player
-            ? tailored.player.inventory
-              ? `What to bring is checked against what ${tailored.player.name} holds (inventory and ender chest, as Questline Link last reported).`
-              : `${tailored.player.name} does not share their inventory, so what to bring is not checked.`
-            : "Link your Minecraft player (Settings) to check what to bring against your inventory."}
+          {fr ? (
+            <>
+              Votre route vers {tailored.goal}, dans l&apos;ordre de jeu : {tailored.counts.done}{" "}
+              étapes terminées
+              {tailored.counts.outside > 0
+                ? `, ${tailored.counts.outside} hors objectif ou mises de côté (dans Par défaut)`
+                : ""}
+              .{" "}
+              {tailored.player
+                ? tailored.player.inventory
+                  ? `Ce qu'il faut apporter est vérifié par rapport à ce que possède ${tailored.player.name} (inventaire et coffre de l'Ender, dernier envoi de Questline Link).`
+                  : `${tailored.player.name} ne partage pas son inventaire, les objets à apporter ne sont donc pas vérifiés.`
+                : "Reliez votre joueur Minecraft (Settings) pour vérifier les objets à apporter avec votre inventaire."}
+            </>
+          ) : (
+            <>
+              Your route to {tailored.goal}, in the order to play it: {tailored.counts.done} steps
+              done
+              {tailored.counts.outside > 0
+                ? `, ${tailored.counts.outside} outside your goal or set aside (in Default)`
+                : ""}
+              .{" "}
+              {tailored.player
+                ? tailored.player.inventory
+                  ? `What to bring is checked against what ${tailored.player.name} holds (inventory and ender chest, as Questline Link last reported).`
+                  : `${tailored.player.name} does not share their inventory, so what to bring is not checked.`
+                : "Link your Minecraft player (Settings) to check what to bring against your inventory."}
+            </>
+          )}
         </p>
         {finder}
         {list}
         {tailored.skipped.length > 0 && (
-          <section className="wt-skipped" aria-label="Skipped for you">
-            <h3>Skipped for you ({tailored.skipped.length})</h3>
+          <section className="wt-skipped" aria-label={fr ? "Passées pour vous" : "Skipped for you"}>
+            <h3>
+              {fr ? "Passées pour vous" : "Skipped for you"} ({tailored.skipped.length})
+            </h3>
             <p className="hint">
-              The AI took these out of your route here only: their quests stay on your route, in /ql
-              next and in the quest book.
+              {fr
+                ? "L'IA les a retirées de votre route ici uniquement : leurs quêtes restent dans votre route, dans /ql next et dans le livre de quêtes."
+                : "The AI took these out of your route here only: their quests stay on your route, in /ql next and in the quest book."}
             </p>
             <ul className="lines">
               {tailored.skipped.map(({ step, ref, reason }) => (
@@ -539,10 +625,12 @@ export function WalkthroughView({
                   <button
                     type="button"
                     className="btn ghost small"
-                    aria-label={`Show ${step.title} again`}
+                    aria-label={
+                      fr ? `Afficher ${step.title} à nouveau` : `Show ${step.title} again`
+                    }
                     onClick={() => onTailor(ref, "undo")}
                   >
-                    Show again
+                    {fr ? "Afficher à nouveau" : "Show again"}
                   </button>
                 </li>
               ))}
@@ -557,14 +645,14 @@ export function WalkthroughView({
     <>
       <dl className="stats">
         <div className="stat">
-          <dt>Steps done</dt>
+          <dt>{fr ? "Étapes terminées" : "Steps done"}</dt>
           <dd>
             {total.done} / {total.total}
           </dd>
           <Meter n={total.done} of={total.total} />
         </div>
         <div className="stat">
-          <dt>Chapters done</dt>
+          <dt>{fr ? "Chapitres terminés" : "Chapters done"}</dt>
           <dd>
             {total.chaptersDone} / {walkthrough.chapters.length}
           </dd>
@@ -592,6 +680,7 @@ function ChapterRow({
   titles,
   builds,
   onTailor,
+  lang,
 }: {
   onTailor?: OnTailor;
   builds: Record<string, StepBuild[]>;
@@ -604,7 +693,9 @@ function ChapterRow({
   openSteps: Set<string>;
   toggleStep: (id: string) => void;
   check: (quests: string[]) => void;
+  lang: WtLang;
 }) {
+  const fr = lang === "fr";
   const p = chapterProgress(chapter, done);
   const complete = p.total > 0 && p.done === p.total;
   const panel = `wt-chapter-${chapter.id}`;
@@ -625,7 +716,11 @@ function ChapterRow({
           <small>
             {[
               chapter.subtitle,
-              p.optional ? `${p.optional} optional` : "",
+              p.optional
+                ? fr
+                  ? `${p.optional} optionnelle${p.optional > 1 ? "s" : ""}`
+                  : `${p.optional} optional`
+                : "",
               minutes(chapter.minutes),
             ]
               .filter(Boolean)
@@ -644,12 +739,17 @@ function ChapterRow({
           {chapter.intro && <p className="summary">{chapter.intro}</p>}
           {chapter.needs.length > 0 && (
             <p className="hint">
-              Needs quests from: {chapter.needs.map((n) => titles.get(n) ?? n).join(", ")}
+              {fr ? "Quêtes requises dans :" : "Needs quests from:"}{" "}
+              {chapter.needs.map((n) => titles.get(n) ?? n).join(", ")}
             </p>
           )}
-          <Details details={chapter.details} />
+          <Details details={chapter.details} lang={lang} />
           {steps.length === 0 ? (
-            <p className="hint">No steps to show with these filters.</p>
+            <p className="hint">
+              {fr
+                ? "Aucune étape à afficher avec ces filtres."
+                : "No steps to show with these filters."}
+            </p>
           ) : (
             <ul className="lines wt-steps">
               {steps.map((s) => (
@@ -664,6 +764,7 @@ function ChapterRow({
                   check={check}
                   builds={builds[s.id]}
                   onTailor={onTailor}
+                  lang={lang}
                 />
               ))}
             </ul>

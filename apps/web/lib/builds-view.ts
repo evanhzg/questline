@@ -11,6 +11,16 @@ export const KIND_LABEL: Record<BuildKind, string> = {
   power: "Power",
   other: "Other",
 };
+const KIND_LABEL_FR: Record<BuildKind, string> = {
+  farm: "Ferme",
+  processing: "Traitement",
+  autocrafting: "Auto-craft",
+  storage: "Stockage",
+  power: "Énergie",
+  other: "Autre",
+};
+export const kindLabel = (kind: BuildKind, lang: "en" | "fr" = "en") =>
+  lang === "fr" ? KIND_LABEL_FR[kind] : KIND_LABEL[kind];
 export const KINDS = Object.keys(KIND_LABEL) as BuildKind[];
 
 /** A walkthrough step a build points at: its chapter, its id and what to call it. */
