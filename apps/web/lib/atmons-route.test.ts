@@ -12,6 +12,7 @@ import {
 import { readLangFiles, readQuestBookFiles } from "@questline/minecraft/read";
 import { setAtmons, tally } from "./atmons";
 import { currentGamePack, goalInput, questRoute, setGoal, type Pack } from "./atmons-route";
+import { translationStatus } from "./atmons-text";
 import { nextStep } from "./mcquest";
 
 const fixture = fileURLToPath(
@@ -129,6 +130,17 @@ describe.skipIf(!process.env.DATABASE_URL)("translations against Postgres", () =
     expect((await untranslated(admin, r.packId, "fr", 1000)).length).toBe(en.size - 2);
     // Shared game data: the app role can read it.
     expect(await db.packText.count({ where: { packId: r.packId, lang: "fr" } })).toBe(2);
+    // The progress panel's numbers: two texts done, the rest left, the AI just added one.
+    const acct = await admin.account.create({
+      data: { steamId: `text-${Date.now()}`, displayName: "T" },
+    });
+    const status = await translationStatus(db, acct.id, r.packId, "fr");
+    await admin.account.delete({ where: { id: acct.id } });
+    expect(status.total).toBe(en.size);
+    expect(status.done).toBe(2);
+    expect(status.kinds.reduce((n, k) => n + k.done, 0)).toBe(2);
+    expect(status.perMinute).toBeGreaterThan(0);
+    expect(status.etaMinutes).not.toBeNull();
     await admin.$disconnect();
     await db.$disconnect();
   }, 60_000);

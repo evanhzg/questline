@@ -2663,3 +2663,41 @@ a.budget-chip {
 .route small a {
   color: inherit;
 }
+
+/* ---------- quest translation progress (5.5.1) ---------- */
+.translation {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: var(--raised);
+  display: grid;
+  gap: 8px;
+}
+.translation-head {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.translation .meter {
+  background: var(--bg);
+}
+.translation-kinds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.translation-kinds li {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+@media (max-width: 520px) {
+  .translation-kinds li {
+    grid-template-columns: 5.5rem 1fr auto;
+  }
+}

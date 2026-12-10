@@ -29,6 +29,13 @@ The default walkthrough, task 5.6: the whole quest book as one written route, st
 - Decisions confirmed by the owner on 2026-12-10 (English only and the left-out invisible optional quests hold for now: 5.15 and 5.16 on the roadmap): the chapter order is the game's, so in All the Mons The ATM Star, the end goal, comes 7th of 70 (its quests only wait on its own chapter; a play order needs the owner or the recipes); steps group up to six sibling quests; the walkthrough is in English for now (French through the translate job later); invisible optional quests are left out; the AI job's name (`walkthrough`), its model (Sonnet, medium) and its switch (`RUNNER_WALKTHROUGH`, off by default).
 - Not in this task: recipes and material trees (no source yet: the mod's `/ql export` is not built), the wiki (no source picked; nothing is taken from memory), the page (5.7). The AI job has not run on a real model yet.
 
+## 5.5.1
+
+A progress bar for the quest translation (a patch of 5.5).
+
+- **On `/atmons`**, above Your route: Français, texts done of all and the percentage, a bar that moves by itself every five seconds while the tab is open, the pace (texts a minute) and the time left at that pace. Tap it to see titles, subtitles and descriptions on their own bars, and how many texts stay in English because the AI broke the formatting. It stops asking once the work is done.
+- `GET /api/atmons/translation?lang=fr` gives the same numbers.
+
 ## 5.5.0
 
 Quest translations, task 5.5: the quest book in French. English stays the default.
