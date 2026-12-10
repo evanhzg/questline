@@ -214,6 +214,12 @@ export interface DecideInput {
    * otherwise to rules. Turning Gemini off is `geminiAvailable: false`.
    */
   claudeOff?: boolean;
+  /**
+   * A translation lane (5.5) pins its runs to one provider: they never move to the other. A Gemini lane
+   * runs on Gemini or waits; a Claude lane takes the Claude path with every rule below (shares, lean
+   * and paused modes, the 5-hour ceiling) and waits where another run would go to Gemini or rules.
+   */
+  pin?: "claude" | "gemini";
   /** The owner's limits from /settings (4.3); the plan's when unset. Pass the same to `pace`. */
   limits?: UsageLimits;
 }
@@ -242,15 +248,27 @@ export function decide(input: DecideInput): Decision {
   const notes: string[] = [`${mode}: ${p.reason}`];
 
   if (input.jobOff) return { action: "rules", mode, note: "turned off in settings" };
+  if (input.pin === "gemini" && !input.geminiAvailable) {
+    return { action: "wait", until: null, mode, note: "Gemini lane: Gemini is not available now" };
+  }
+  if (input.pin === "claude" && input.claudeOff) {
+    return { action: "wait", until: null, mode, note: "Claude lane: Claude is off in settings" };
+  }
   if (input.claudeOff && !input.geminiAvailable) {
     return { action: "rules", mode, note: "Claude is off in settings and Gemini is not available" };
   }
 
   // Gemini first: it runs on the Google plan, so Claude's windows and shares do not apply.
-  if ((input.preferGemini || input.claudeOff) && input.geminiAvailable) {
-    const why = input.preferGemini
-      ? "Gemini first, to keep Claude usage"
-      : "Claude is off in settings: Gemini";
+  const geminiFirst =
+    input.pin === "gemini" ||
+    (input.pin !== "claude" && (input.preferGemini || input.claudeOff) && input.geminiAvailable);
+  if (geminiFirst) {
+    const why =
+      input.pin === "gemini"
+        ? "Gemini lane"
+        : input.preferGemini
+          ? "Gemini first, to keep Claude usage"
+          : "Claude is off in settings: Gemini";
     if (!input.approved && job.alwaysAsk) {
       return { action: "ask", mode, note: `${why}; this job always asks first` };
     }
@@ -301,6 +319,10 @@ export function decide(input: DecideInput): Decision {
       mode,
       note: note("waits for headroom or the weekly reset"),
     };
+  }
+  // A Claude lane never hands its run to Gemini or to rules: it waits for Claude instead.
+  if (input.pin === "claude" && route.provider !== "claude") {
+    return { action: "wait", until: null, mode, note: note("Claude lane: waits for Claude") };
   }
   if (route.provider === "rules") return { action: "rules", mode, note: note("rules only") };
   if (route.provider === "gemini") {

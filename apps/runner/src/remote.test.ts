@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ExecRequest, Executor } from "./exec";
 import { emptyResult } from "./provider";
-import { executorInfo, remoteExecutor, serveExecutor } from "./remote";
+import { MAX_RUNS, executorInfo, remoteExecutor, serveExecutor } from "./remote";
 
 let dir: string;
 let socket: string;
@@ -64,29 +64,60 @@ describe("AI executor over a Unix socket", () => {
     expect(r.limits!.rejectedUntil).toBeNull();
   });
 
-  it("stops the AI process when the runner goes away, and runs one job at a time", async () => {
-    let aborted = false;
-    let release: () => void = () => {};
-    const executor: Executor = (_req, signal) =>
+  it("stops the AI process when the runner goes away, and only that one", async () => {
+    const aborted: string[] = [];
+    const release: (() => void)[] = [];
+    const executor: Executor = (req, signal) =>
       new Promise((resolve) => {
         signal?.addEventListener("abort", () => {
-          aborted = true;
+          aborted.push(req.runId);
           resolve(emptyResult("cancelled"));
         });
-        release = () => resolve(emptyResult());
+        release.push(() => resolve({ ...emptyResult(), ok: true }));
       });
     server = await serveExecutor(socket, executor, { gemini: false });
 
-    // A runner that sends a job, then disappears.
+    // A runner that sends a job, then disappears, while another job runs beside it.
     const gone = request({ socketPath: socket, method: "POST", path: "/run" });
     gone.on("error", () => {});
-    gone.end(JSON.stringify(job));
+    gone.end(JSON.stringify({ ...job, runId: "gone" }));
+    const other = remoteExecutor(socket)({ ...job, runId: "stays" });
     await new Promise((r) => setTimeout(r, 100));
-    await expect(remoteExecutor(socket)(job)).rejects.toThrow(/already running/);
     gone.destroy();
     await new Promise((r) => setTimeout(r, 100));
-    expect(aborted).toBe(true);
-    release();
+    expect(aborted).toEqual(["gone"]);
+    for (const r of release) r();
+    expect(await other).toMatchObject({ ok: true });
+  });
+
+  it(`runs up to ${MAX_RUNS} jobs at once and refuses one more`, async () => {
+    let running = 0;
+    let most = 0;
+    const release: (() => void)[] = [];
+    const executor: Executor = () =>
+      new Promise((resolve) => {
+        most = Math.max(most, ++running);
+        release.push(() => {
+          running--;
+          resolve({ ...emptyResult(), ok: true });
+        });
+      });
+    server = await serveExecutor(socket, executor, { gemini: true });
+    const runs = Array.from({ length: MAX_RUNS }, (_, i) =>
+      remoteExecutor(socket)({ ...job, runId: `run${i}` }),
+    );
+    await new Promise((r) => setTimeout(r, 100));
+    expect(most).toBe(MAX_RUNS);
+    await expect(remoteExecutor(socket)({ ...job, runId: "extra" })).rejects.toThrow(
+      /already running 5 jobs/,
+    );
+    for (const r of release) r();
+    expect((await Promise.all(runs)).every((r) => r.ok)).toBe(true);
+    // Once they are done, a new run is taken again.
+    const next = remoteExecutor(socket)({ ...job, runId: "next" });
+    await new Promise((r) => setTimeout(r, 50));
+    release.at(-1)!();
+    expect(await next).toMatchObject({ ok: true });
   });
 
   it("says plainly when the executor is not there", async () => {

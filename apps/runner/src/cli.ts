@@ -20,12 +20,12 @@ import { localExecutor, prepareWorkdir } from "./exec";
 import { JOBS } from "./jobs";
 import { GOAL_JOB, nightly, type NightlyDeps, type NightlyState } from "./nightly";
 import { notifyTick } from "./notify";
-import { translateTick } from "./translate";
+import { parseLanes, translateTick } from "./translate";
 import { walkthroughTick } from "./walkthrough";
 import { prismaNotify } from "./notify-send";
 import { executorInfo, remoteExecutor } from "./remote";
 import { hasRunFor, ownerAccountId, prismaStore, queueRun } from "./store";
-import { tick, type WorkerDeps } from "./worker";
+import { drain, tick, type RunLane, type WorkerDeps } from "./worker";
 
 const env = process.env;
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
@@ -138,6 +138,23 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     .map((s) => s.trim())
     .filter(Boolean);
   if (translateLangs.length) log(`translating the quest book into: ${translateLangs.join(", ")}`);
+  let translateLanes: RunLane[] = [];
+  try {
+    translateLanes = parseLanes(env.RUNNER_TRANSLATE_LANES);
+  } catch (err) {
+    log(`${err instanceof Error ? err.message : String(err)}; translating one batch at a time`);
+  }
+  if (translateLangs.length && translateLanes.length) {
+    log(`translation lanes: ${translateLanes.map((l) => l.name).join(", ")}`);
+  }
+  // Lane runs go on in the background while the loop keeps looking at the queue.
+  d.parallel = translateLanes.length > 0;
+  const providerOpen = async (provider: RunLane["provider"]) => {
+    const s = await d.store.aiSettings();
+    if (provider === "claude") return s.providers.claude;
+    const paused = d.state?.geminiPausedUntil;
+    return d.geminiAvailable && s.providers.gemini && !(paused && paused > new Date());
+  };
   const walkthroughNotes = ["1", "true", "on"].includes((env.RUNNER_WALKTHROUGH ?? "").trim());
   if (walkthroughNotes) log("writing notes on the default walkthrough");
   // Shared game data is written with the connection that owns the tables (the app role only reads it).
@@ -155,7 +172,10 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     }
     try {
       // The quest book's translation (5.5), only for the languages RUNNER_TRANSLATE names.
-      await translateTick(db, packDb, accountId, translateLangs, new Date(), log);
+      await translateTick(db, packDb, accountId, translateLangs, new Date(), log, {
+        lanes: translateLanes,
+        providerOpen,
+      });
     } catch (err) {
       log(`translation failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -183,6 +203,8 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     }
     await new Promise((r) => setTimeout(r, pollMs));
   }
+  // Lane runs still going on finish and record their results (a stop cut short is marked failed on the next start).
+  await drain(d);
   log("runner stopped");
 }
 
