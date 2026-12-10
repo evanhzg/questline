@@ -417,10 +417,10 @@
           "kind": "step",
           "id": "5.3",
           "title": "Questline Link mod",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
-          "note": ""
+          "note": "NeoForge 1.21.1 mod, server side first: FTB Quests completions and advancements sent with the server token, /ql link, next, done, skip, ask and where in chat in English or French, a small HUD on a toggle key for clients with the mod. Players link on /settings. Builds and its unit tests pass; not yet run in game. Later: Cobblemon events, recipe export, map waypoints, the Walkthrough screen"
         },
         {
           "kind": "step",
@@ -430,6 +430,15 @@
           "model": "Opus 5.5",
           "effort": "high",
           "note": ""
+        },
+        {
+          "kind": "step",
+          "id": "5.5",
+          "title": "Quest translations",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "Translate the imported quest book (names, descriptions, tasks) into French and other languages, shown on the website in the user's language, and in game through the mod, using the pack's lang files or resource-pack style translations where possible"
         },
         {
           "kind": "line",

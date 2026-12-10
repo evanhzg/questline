@@ -1,13 +1,17 @@
+import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
 import { loadPrefs } from "@/lib/prefs";
 import { loadAi } from "@/lib/ai";
 import { loadAiPlans } from "@/lib/aiPlans";
 import { loadAccount } from "@/lib/account";
+import { langFrom } from "@/lib/i18n";
+import { listLinks } from "@/lib/mclink";
 import { AccountSettings } from "@/components/AccountSettings";
 import { AiPlansSettings } from "@/components/AiPlansSettings";
 import { AiSettings } from "@/components/AiSettings";
 import { AiUsageSettings } from "@/components/AiUsageSettings";
+import { MinecraftLinks } from "@/components/MinecraftLinks";
 import { PageHead } from "@/components/PageHead";
 import { NotifySettings } from "@/components/NotifySettings";
 import { PrefsSettings } from "@/components/PrefsSettings";
@@ -18,12 +22,15 @@ export const dynamic = "force-dynamic";
 
 export default async function Settings() {
   const { accountId, socketToken } = await signedIn();
-  const [view, ai, plans, account] = await Promise.all([
+  const [view, ai, plans, account, links, h] = await Promise.all([
     loadPrefs(db(), accountId),
     loadAi(db(), accountId),
     loadAiPlans(db(), accountId),
     loadAccount(db(), accountId),
+    listLinks(db(), accountId),
+    headers(),
   ]);
+  const lang = langFrom(h.get("accept-language"));
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="Per account" title="Your" accent="settings" />
@@ -81,6 +88,9 @@ export default async function Settings() {
           </h2>
         </div>
         <AiPlansSettings initial={plans} />
+      </section>
+      <section id="minecraft">
+        <MinecraftLinks initial={links} lang={lang} />
       </section>
       <section id="account">
         <AccountSettings initial={account} />

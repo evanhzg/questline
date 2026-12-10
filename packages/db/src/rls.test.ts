@@ -11,7 +11,16 @@ describe.skipIf(!ready)("row-level security", () => {
   let app: Db;
   let admin: Db;
   const tag = `rls-${Date.now()}`;
-  const ids = { a: "", b: "", taskA: "", taskB: "", runB: "", planA: "", feedB: "" };
+  const ids = {
+    a: "",
+    b: "",
+    taskA: "",
+    taskB: "",
+    runB: "",
+    planA: "",
+    feedB: "",
+    serverA: "",
+  };
 
   beforeAll(async () => {
     app = createDb(process.env.APP_DATABASE_URL);
@@ -27,6 +36,14 @@ describe.skipIf(!ready)("row-level security", () => {
     await admin.taskRule.create({ data: { taskId: ids.taskB, rule: {} } });
     await admin.device.create({
       data: { accountId: ids.b, kind: "AI_CLIENT", tokenHash: `${tag}-token` },
+    });
+    ids.serverA = (
+      await admin.device.create({
+        data: { accountId: ids.a, kind: "MINECRAFT_SERVER", tokenHash: `${tag}-server` },
+      })
+    ).id;
+    await admin.linkCode.create({
+      data: { accountId: ids.b, codeHash: `${tag}-code`, expiresAt: new Date(Date.now() + 60_000) },
     });
     ids.runB = (
       await admin.aiRun.create({
@@ -53,6 +70,8 @@ describe.skipIf(!ready)("row-level security", () => {
 
   afterAll(async () => {
     const accountId = { in: [ids.a, ids.b] };
+    await admin.minecraftLink.deleteMany({ where: { accountId } });
+    await admin.linkCode.deleteMany({ where: { accountId } });
     await admin.dayPlan.deleteMany({ where: { accountId } });
     await admin.fixedEvent.deleteMany({ where: { accountId } });
     await admin.calendarFeed.deleteMany({ where: { accountId } });
@@ -145,6 +164,29 @@ describe.skipIf(!ready)("row-level security", () => {
     expect(await findDevice(app, "wrong")).toBeNull();
     const tasks = await scoped(app, { tokenHash: `${tag}-token` }, (tx) => tx.task.count());
     expect(tasks).toBe(0);
+  });
+
+  it("lets a Minecraft server link a player only to the account whose code is redeemed", async () => {
+    const link = (accountId: string, playerUuid: string) => ({
+      data: { accountId, deviceId: ids.serverA, playerUuid, playerName: "P" },
+    });
+    // Without the code, or for another account than the code's, the server cannot make a link.
+    await expect(
+      scoped(app, { deviceId: ids.serverA }, (tx) => tx.minecraftLink.create(link(ids.b, "p1"))),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      scoped(app, { deviceId: ids.serverA, linkHash: `${tag}-code` }, (tx) =>
+        tx.minecraftLink.create(link(ids.a, "p1")),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await scoped(app, { deviceId: ids.serverA, linkHash: `${tag}-code` }, (tx) =>
+      tx.minecraftLink.create(link(ids.b, "p1")),
+    );
+    // The server sees the links made on it; the account sees its own; another account sees none.
+    expect(await scoped(app, { deviceId: ids.serverA }, (tx) => tx.minecraftLink.count())).toBe(1);
+    expect(await asAccount(app, ids.b, (tx) => tx.minecraftLink.count())).toBe(1);
+    expect(await asAccount(app, ids.a, (tx) => tx.minecraftLink.count())).toBe(0);
+    expect(await asAccount(app, ids.a, (tx) => tx.linkCode.count())).toBe(0);
   });
 
   it("cannot write shared game data", async () => {

@@ -1,0 +1,12 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+run/
+runs/
+repo/
+out/
+bin/
+.idea/
+*.iml
+.vscode/
+src/generated/**/.cache/

@@ -2,3 +2,5 @@ pnpm-lock.yaml
 docs/PLAN.md
 packages/db/generated
 brand/
+mods/*/build/
+mods/*/.gradle/
