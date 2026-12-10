@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 @Mod(QuestlineLinkIds.MOD_ID)
 public final class QuestlineLink {
     public QuestlineLink(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, LinkConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SERVER, LinkConfig.SPEC);
         modBus.addListener(QuestlineLink::registerPayloads);
 
         LinkServer link = new LinkServer(new Api(LinkConfig::url, LinkConfig::token),

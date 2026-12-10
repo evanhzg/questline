@@ -70,7 +70,7 @@ public final class LinkServer {
         });
         timer.scheduleWithFixedDelay(this::flushQuietly, FLUSH_SECONDS, FLUSH_SECONDS, TimeUnit.SECONDS);
         if (!api.configured())
-            LOG.info("Questline Link: no url or token in config/questline_link-common.toml; nothing is sent.");
+            LOG.info("Questline Link: no url or token in serverconfig/questline_link-server.toml; nothing is sent.");
     }
 
     public void stop() {

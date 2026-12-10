@@ -3,8 +3,9 @@ package questline.link;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * {@code config/questline_link-common.toml}. A COMMON config on purpose: SERVER configs are sent to
- * every player who joins, and this one holds the server's token. Keep the file private.
+ * {@code <world>/serverconfig/questline_link-server.toml}. A SERVER config (the owner's choice). NeoForge
+ * may sync server configs to joining clients, and this one holds the server's token: keep the server
+ * private to people you trust, or rotate the token if it was ever shared.
  */
 public final class LinkConfig {
     public static final ModConfigSpec SPEC;

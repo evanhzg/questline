@@ -19,7 +19,7 @@
   "commands.questline_link.help.ask": "/ql ask <question>: ask Questline; the answer comes in chat",
   "commands.questline_link.help.where": "/ql where [item]: the quests that ask for an item or give it (the item in your hand without a name)",
 
-  "commands.questline_link.not_configured": "Questline Link is not set up on this server yet. The server owner adds the Questline address and a Minecraft server token in config/questline_link-common.toml.",
+  "commands.questline_link.not_configured": "Questline Link is not set up on this server yet. The server owner adds the Questline address and a Minecraft server token in serverconfig/questline_link-server.toml.",
   "commands.questline_link.unreachable": "Questline did not answer. Try again in a moment.",
   "commands.questline_link.refused": "Questline refused this server's token. The server owner should check it in the config.",
   "commands.questline_link.not_linked": "Your player is not linked to Questline yet. On the website, open Settings > Minecraft players, make a code, then type /ql link <code>.",

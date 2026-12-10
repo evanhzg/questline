@@ -19,7 +19,7 @@
   "commands.questline_link.help.ask": "/ql ask <question> : posez une question à Questline ; la réponse arrive dans le chat",
   "commands.questline_link.help.where": "/ql where [objet] : les quêtes qui demandent un objet ou le donnent (l'objet en main si aucun nom)",
 
-  "commands.questline_link.not_configured": "Questline Link n'est pas encore configuré sur ce serveur. Le propriétaire du serveur ajoute l'adresse de Questline et un jeton de serveur Minecraft dans config/questline_link-common.toml.",
+  "commands.questline_link.not_configured": "Questline Link n'est pas encore configuré sur ce serveur. Le propriétaire du serveur ajoute l'adresse de Questline et un jeton de serveur Minecraft dans serverconfig/questline_link-server.toml.",
   "commands.questline_link.unreachable": "Questline n'a pas répondu. Réessayez dans un instant.",
   "commands.questline_link.refused": "Questline a refusé le jeton de ce serveur. Le propriétaire du serveur doit le vérifier dans la configuration.",
   "commands.questline_link.not_linked": "Votre joueur n'est pas encore relié à Questline. Sur le site, ouvrez Settings > Joueurs Minecraft, faites un code, puis tapez /ql link <code>.",

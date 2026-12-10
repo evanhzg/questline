@@ -9,6 +9,10 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.3.1
+
+Design change to 5.3 (owner's choice): the mod's config is a NeoForge SERVER config, `<world>/serverconfig/questline_link-server.toml`, instead of a COMMON one in `config/`. NeoForge may sync server configs to players who join, and the file holds the server token: `deploy/README.md` now says to keep the server to people you trust and to make a new token if it was ever shared. The week % for 5.3 is logged: 18 to 20.
+
 ## 5.3.0
 
 Questline Link, the Minecraft mod (`mods/questline-link`, NeoForge 1.21.1, Java 21). Server side first, so it works alone: players without the client mod get every command and answer in chat.
