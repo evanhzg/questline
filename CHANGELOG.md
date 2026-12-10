@@ -9,6 +9,15 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.16.2
+
+The 3D view of a build (5.11) answers a click, on the build pages and in the walkthrough:
+
+- **Click a block** to light up every block like it (the same block, whichever way it faces): the rest of the build dims, and each one is tinted with an outline seen through the build, so the hidden ones show too. The clicked one has its own brighter outline.
+- **A card follows the clicked block** as you turn, zoom and move the view: its name, its id, the mod it comes from, how many the build has (and how many up to the layer shown, layer by layer), its layer, its position and its state (facing, half, axis...). It stays inside the view, and hides while the block is behind you.
+- **Clicking empty space or anywhere outside the view, or Escape, puts it away.** A drag, a pan, a pinch or a zoom never counts as a click. Stepping below the clicked block's layer puts it away too.
+- **Checks.** Unit tests for the picking (straight, slanted, through hidden layers), the matching and the card's facts; tried in headless Chromium on a sample build: click, turn, zoom, Escape, click away, click outside, layer by layer.
+
 ## 5.16.1
 
 Questline Link has a download page: **Minecraft › Mod** (`/atmons/download`).

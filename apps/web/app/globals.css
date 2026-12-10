@@ -3418,3 +3418,69 @@ a.budget-chip {
     grid-column: 2;
   }
 }
+
+/* Clicking a block in 3D (5.16.2): the card that follows it, and the point it stands for. */
+.viewer-wrap {
+  position: relative;
+}
+.viewer-tip,
+.viewer-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.viewer-tip {
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: min(20rem, calc(100% - 16px));
+  padding: 8px 10px;
+  font-size: 13px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--amber);
+  box-shadow: 0 6px 18px var(--scrim);
+}
+.viewer-tip b {
+  font-size: 14px;
+}
+.viewer-tip small {
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+.viewer-tip dl {
+  display: grid;
+  gap: 1px;
+  margin: 4px 0 0;
+}
+.viewer-tip dl > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 8px;
+}
+.viewer-tip dt {
+  color: var(--faint);
+}
+.viewer-tip dt::first-letter {
+  text-transform: uppercase;
+}
+.viewer-tip .mono {
+  font-size: 12px;
+}
+.viewer-tip dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.viewer-pin {
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--amber);
+}
