@@ -9,6 +9,13 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.5.1
+
+A progress bar for the quest translation (a patch of 5.5).
+
+- **On `/atmons`**, above Your route: Français, texts done of all and the percentage, a bar that moves by itself every five seconds while the tab is open, the pace (texts a minute) and the time left at that pace. Tap it to see titles, subtitles and descriptions on their own bars, and how many texts stay in English because the AI broke the formatting. It stops asking once the work is done.
+- `GET /api/atmons/translation?lang=fr` gives the same numbers.
+
 ## 5.5.0
 
 Quest translations, task 5.5: the quest book in French. English stays the default.

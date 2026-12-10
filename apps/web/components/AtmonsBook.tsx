@@ -5,6 +5,8 @@
 // can be marked before what it waits on.
 import type { RouteView } from "@/lib/atmons-route";
 import { AtmonsRoute } from "./AtmonsRoute";
+import { TranslationProgress } from "./TranslationProgress";
+import type { TranslationStatus } from "@/lib/atmons-text";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChapterContent, QuestReward, QuestTask } from "@questline/minecraft";
@@ -167,6 +169,7 @@ function QuestRow({
 export function AtmonsBookView({
   book,
   route,
+  translation,
   chapter,
   missing,
   initialDone,
@@ -177,6 +180,8 @@ export function AtmonsBookView({
   chapter: AtmonsChapter | null;
   /** Where to go next, for the list of chapters. */
   route: RouteView | null;
+  /** How far the French translation is, for the list of chapters. */
+  translation: TranslationStatus | null;
   /** A chapter was asked for that this pack does not have. */
   missing: boolean;
   initialDone: string[];
@@ -351,6 +356,7 @@ export function AtmonsBookView({
           progress came along by quest.
         </p>
       )}
+      {translation && <TranslationProgress initial={translation} />}
       {route && <AtmonsRoute initial={route} chapters={book.chapters} socketToken={socketToken} />}
       {groups.map((g) => (
         <section key={g.id || "general"}>
