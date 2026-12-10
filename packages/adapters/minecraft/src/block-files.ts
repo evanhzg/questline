@@ -2,13 +2,17 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
+  blockParts,
   blockVariants,
+  connectOf,
   modelLook,
   withNs,
   type BlockLook,
+  type BlockPart,
   type BlockVariant,
   type ModelJson,
   type ModelLook,
+  type ModelRef,
 } from "./blocks";
 import { openJar, type JarEntry } from "./jar";
 
@@ -141,21 +145,31 @@ export function readBlockLooks(sources: string[]): BlockIndex {
     const list = blockVariants(json);
     if (!list.length) continue;
     const names: string[] = [];
-    const variants: BlockVariant[] = [];
-    for (const { when, ref } of list) {
+    const index = (ref: ModelRef) => {
       const name = withNs(ref.model!);
       let m = names.indexOf(name);
       if (m < 0) {
         m = names.length;
         names.push(name);
       }
-      variants.push({
-        when,
-        m,
-        ...(ref.x ? { x: ref.x } : {}),
-        ...(ref.y ? { y: ref.y } : {}),
-      });
-    }
+      return m;
+    };
+    const turns = (ref: ModelRef) => ({
+      ...(ref.x ? { x: ref.x } : {}),
+      ...(ref.y ? { y: ref.y } : {}),
+    });
+    const variants: BlockVariant[] = list.map(({ when, ref }) => ({
+      when,
+      m: index(ref),
+      ...turns(ref),
+    }));
+    // A multipart block's every part (5.11.6), and the sides its states join on.
+    const parts: BlockPart[] = blockParts(json).map(({ when, ref }) => ({
+      ...(when ? { when } : {}),
+      m: index(ref),
+      ...turns(ref),
+    }));
+    const connect = connectOf(parts, variants);
     const looks = names.map((n) => {
       const l = model(n);
       if (!TINTED.has(block)) return l;
@@ -166,8 +180,16 @@ export function readBlockLooks(sources: string[]): BlockIndex {
         ),
       };
     });
-    for (const l of looks) for (const f of Object.values(l.faces)) wanted.add(f.tex);
-    blocks.set(block, { models: looks, variants });
+    for (const l of looks) {
+      for (const f of Object.values(l.faces)) wanted.add(f.tex);
+      for (const e of l.elements ?? []) for (const f of Object.values(e.faces)) wanted.add(f.tex);
+    }
+    blocks.set(block, {
+      models: looks,
+      variants,
+      ...(parts.length > 1 ? { parts } : {}),
+      ...(connect ? { connect } : {}),
+    });
   }
 
   // The textures used, read again from the source that won for each.
