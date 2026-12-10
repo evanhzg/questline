@@ -19,10 +19,8 @@ import {
   askAnswer,
   chapterOrder,
   commandInput,
-  depsMet,
   markStep,
   MAX_OPEN_ASKS,
-  nextInChapter,
   nextStep,
   queueAsk,
   rankWhere,
@@ -120,47 +118,6 @@ describe("Questline Link inputs", () => {
 });
 
 describe("the next quest", () => {
-  const q = (dependencies: string[], o: Record<string, unknown> = {}) => ({
-    dependencies,
-    requirement: "all_completed" as const,
-    title: "Q",
-    tasks: [],
-    ...o,
-  });
-
-  it("waits on all dependencies, one of them, or the pack's minimum", () => {
-    expect(depsMet(q([]), new Set())).toBe(true);
-    expect(depsMet(q(["A", "B"]), new Set(["A"]))).toBe(false);
-    expect(depsMet(q(["A", "B"]), new Set(["A", "B"]))).toBe(true);
-    expect(depsMet(q(["A", "B"], { requirement: "one_completed" }), new Set(["B"]))).toBe(true);
-    expect(depsMet(q(["A", "B", "C"], { minRequired: 2 }), new Set(["A", "C"]))).toBe(true);
-    expect(depsMet(q(["A", "B", "C"], { minRequired: 2 }), new Set(["A"]))).toBe(false);
-  });
-
-  it("is the chapter's first open required quest, never an optional or secret one", () => {
-    const chapter = {
-      id: "C",
-      file: "c",
-      title: "C",
-      group: "",
-      order: 0,
-      quests: ["A", "O", "S", "B", "D"],
-      links: [],
-      optional: ["O"],
-    };
-    const quests = new Map([
-      ["A", q([])],
-      ["O", q([])],
-      ["S", q([], { hidden: "invisible" })],
-      ["B", q(["A"])],
-      ["D", q([])],
-    ]);
-    expect(nextInChapter(chapter, quests, new Set(), new Set())).toBe("A");
-    expect(nextInChapter(chapter, quests, new Set(), new Set(["A"]))).toBe("D");
-    expect(nextInChapter(chapter, quests, new Set(["A"]), new Set())).toBe("B");
-    expect(nextInChapter(chapter, quests, new Set(["A", "B", "D"]), new Set())).toBeNull();
-  });
-
   it("goes through the chapters in no group first, then group by group", () => {
     const c = (id: string, group: string) => ({
       id,
@@ -281,7 +238,7 @@ describe.skipIf(!process.env.DATABASE_URL)("Questline Link against Postgres", ()
     expect(await atmonsDone(db, b, pack)).toEqual([]);
   });
 
-  it("answers next, done and skip in the book's order", async () => {
+  it("answers next, done and skip along the route", async () => {
     expect((await nextStep(db, b, game.key))!.step?.quest).toBe("2B9F7A1C0E4D5F60");
     const n = await nextStep(db, a, game.key);
     expect(n!.step).toMatchObject({
@@ -289,17 +246,19 @@ describe.skipIf(!process.env.DATABASE_URL)("Questline Link against Postgres", ()
       chapter: { title: "Welcome" },
     });
     expect(n!.book.done).toBe(1);
-    // Skip the rules: Getting Started's next open quest shows (its first is done).
+    // Setting the first one aside moves on to another quest, the one /ql next now gives.
     const s = await markStep(db, a, "skip", undefined, game.key);
     expect(s!.changed?.quest).toBe("2B9F7A1C0E4D5F60");
-    expect(s!.step?.quest).toBe("012A8C905608C86E");
+    const second = s!.step!.quest;
+    expect(second).not.toBe("2B9F7A1C0E4D5F60");
+    expect((await nextStep(db, a, game.key))!.step?.quest).toBe(second);
     // Done on the quest shown.
-    const d = await markStep(db, a, "done", "012A8C905608C86E", game.key);
-    expect(d!.changed?.quest).toBe("012A8C905608C86E");
-    expect(d!.step?.quest).toBe("4E943465A0F727A9");
+    const d = await markStep(db, a, "done", second, game.key);
+    expect(d!.changed?.quest).toBe(second);
+    expect(d!.step?.quest).not.toBe(second);
     expect(d!.book.done).toBe(2);
     // A quest already done is not set aside.
-    const again = await markStep(db, a, "skip", "012A8C905608C86E", game.key);
+    const again = await markStep(db, a, "skip", second, game.key);
     expect(again!.changed).toBeNull();
     expect(await nextStep(db, a, `${game.key}-none`)).toBeNull();
   });

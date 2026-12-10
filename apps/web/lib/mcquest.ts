@@ -1,8 +1,7 @@
 // What `/ql` answers in game (5.3): the next quest of the book, marking it done or setting it aside,
 // where an item comes up in the book, and questions for the AI. The server mod posts these with its
 // MINECRAFT_SERVER token for a linked player (lib/mclink); everything here acts on that player's
-// account. Until the pathfinder (5.4) the next quest is the first one open in the book's order: the
-// first required quest, chapter by chapter, that is not done or set aside and whose dependencies are.
+// account. The next quest is the first step of the account's route (lib/atmons-route, 5.4).
 // The AI only answers questions here: the `ask` job reads, it changes nothing.
 import { z } from "zod";
 import { asAccount, type Db, type Prisma } from "@questline/db";
@@ -13,11 +12,11 @@ import {
   questOf,
   QUEST_REF,
   ref,
-  type ChapterContent,
   type PackContent,
   type QuestCriteria,
 } from "@questline/minecraft";
 import { setAtmons, tally } from "./atmons";
+import { chapterOrder, questRoute, type Pack, type Step } from "./atmons-route";
 import { UUID } from "./mclink";
 
 const questId = z
@@ -53,58 +52,10 @@ export const commandInput = z.discriminatedUnion("command", [
 ]);
 export type CommandInput = z.infer<typeof commandInput>;
 
-export type Step = {
-  quest: string;
-  title: string;
-  chapter: { id: string; title: string };
-  /** The quest's tasks, by name, at most five. */
-  tasks: string[];
-};
+export type { Step };
 export type BookTally = { done: number; required: number };
 
-type QuestLite = Pick<QuestCriteria, "dependencies" | "requirement" | "minRequired" | "hidden"> & {
-  title: string;
-  tasks: { title: string }[];
-};
-
-/** Chapters as the book shows them: those in no group first, then group by group. */
-export function chapterOrder(content: Pick<PackContent, "groups" | "chapters">): ChapterContent[] {
-  const groups = ["", ...content.groups.map((g) => g.id)];
-  return groups.flatMap((g) => content.chapters.filter((c) => c.group === g));
-}
-
-/** A quest's dependencies are met: all of them, one of them, or the pack's minimum. */
-export function depsMet(
-  q: Pick<QuestCriteria, "dependencies" | "requirement" | "minRequired">,
-  done: Set<string>,
-): boolean {
-  const deps = q.dependencies;
-  if (!deps.length) return true;
-  const have = deps.filter((d) => done.has(d)).length;
-  if (q.requirement.startsWith("one_")) return have >= 1;
-  if (q.minRequired && q.minRequired < deps.length) return have >= q.minRequired;
-  return have === deps.length;
-}
-
-/** The chapter's first required quest that is not done or set aside and is open. */
-export function nextInChapter(
-  chapter: ChapterContent,
-  quests: Map<string, QuestLite>,
-  done: Set<string>,
-  skipped: Set<string>,
-): string | null {
-  const optional = new Set(chapter.optional);
-  for (const id of chapter.quests) {
-    if (optional.has(id) || done.has(id) || skipped.has(id)) continue;
-    const q = quests.get(id);
-    // A quest hidden until it is done stays a surprise.
-    if (!q || q.hidden === "invisible") continue;
-    if (depsMet(q, done)) return id;
-  }
-  return null;
-}
-
-type Pack = { id: string; content: PackContent };
+export { chapterOrder };
 
 async function loadPack(db: Db, gameKey: string): Promise<Pack | null> {
   const pack = await currentPack(db, gameKey);
@@ -137,34 +88,32 @@ async function questsOf(db: Db, packId: string, ids: string[]) {
   return new Map(
     nodes.map((n) => {
       const c = n.criteria as unknown as QuestCriteria;
-      return [questOf(n.packRef)!, { ...c, title: n.title }] as [string, QuestLite & QuestCriteria];
+      return [questOf(n.packRef)!, { ...c, title: n.title }] as [
+        string,
+        QuestCriteria & { title: string },
+      ];
     }),
   );
 }
 
-const stepOf = (id: string, q: QuestLite, chapter: ChapterContent): Step => ({
-  quest: id,
-  title: q.title,
-  chapter: { id: chapter.id, title: chapter.title },
-  tasks: q.tasks.slice(0, 5).map((t) => t.title),
-});
-
-async function findNext(db: Db, pack: Pack, done: Set<string>, skipped: Set<string>) {
-  for (const chapter of chapterOrder(pack.content)) {
-    const optional = new Set(chapter.optional);
-    const open = chapter.quests.filter((q) => !optional.has(q) && !done.has(q) && !skipped.has(q));
-    if (!open.length) continue;
-    const quests = await questsOf(db, pack.id, open);
-    const id = nextInChapter(chapter, quests, done, skipped);
-    if (id) return stepOf(id, quests.get(id)!, chapter);
-  }
-  return null;
+async function findNext(db: Db, accountId: string, pack: Pack): Promise<Step | null> {
+  const first = (await questRoute(db, accountId, pack, { limit: 1 })).steps[0];
+  return first
+    ? { quest: first.quest, title: first.title, chapter: first.chapter, tasks: first.tasks }
+    : null;
 }
 
 async function stepFor(db: Db, pack: Pack, id: string): Promise<Step | null> {
   const chapter = pack.content.chapters.find((c) => c.quests.includes(id));
   const q = (await questsOf(db, pack.id, [id])).get(id);
-  return chapter && q ? stepOf(id, q, chapter) : null;
+  return chapter && q
+    ? {
+        quest: id,
+        title: q.title,
+        chapter: { id: chapter.id, title: chapter.title },
+        tasks: q.tasks.slice(0, 5).map((t) => t.title),
+      }
+    : null;
 }
 
 export type NextAnswer = { step: Step | null; book: BookTally };
@@ -179,7 +128,7 @@ export async function nextStep(
   const { done, skipped } = await questStates(db, accountId, pack.id);
   const t = tally(pack.content.chapters, done);
   return {
-    step: await findNext(db, pack, done, skipped),
+    step: await findNext(db, accountId, pack),
     book: { done: t.done, required: t.required },
   };
 }
@@ -199,9 +148,7 @@ export async function markStep(
   const pack = await loadPack(db, gameKey);
   if (!pack) return null;
   const before = await questStates(db, accountId, pack.id);
-  const target = quest
-    ? await stepFor(db, pack, quest)
-    : await findNext(db, pack, before.done, before.skipped);
+  const target = quest ? await stepFor(db, pack, quest) : await findNext(db, accountId, pack);
   let nodeId: string | null = null;
   if (target && !before.done.has(target.quest)) {
     if (how === "done") {

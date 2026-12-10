@@ -2,6 +2,7 @@ import { AtmonsBookView } from "@/components/AtmonsBook";
 import { PageHead } from "@/components/PageHead";
 import { Shell } from "@/components/Shell";
 import { atmonsBook, atmonsChapter, atmonsDone } from "@/lib/atmons";
+import { currentGamePack, questRoute } from "@/lib/atmons-route";
 import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
 
@@ -15,12 +16,14 @@ export default async function Atmons({
   const { accountId, socketToken } = await signedIn();
   const book = await atmonsBook(db());
   const { chapter: wanted } = await searchParams;
-  const [done, chapter] = book
+  const pack = book && !wanted ? await currentGamePack(db()) : null;
+  const [done, chapter, route] = book
     ? await Promise.all([
         atmonsDone(db(), accountId, book.pack.id),
         wanted ? atmonsChapter(db(), book, wanted) : null,
+        pack ? questRoute(db(), accountId, pack, { limit: 6 }) : null,
       ])
-    : [[], null];
+    : [[], null, null];
 
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
@@ -31,6 +34,7 @@ export default async function Atmons({
           key={`${book.pack.id}:${chapter?.chapter.id ?? ""}`}
           book={book}
           chapter={chapter}
+          route={route}
           missing={!!wanted && !chapter}
           initialDone={done}
           socketToken={socketToken}

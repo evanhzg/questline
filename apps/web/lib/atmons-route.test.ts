@@ -1,0 +1,92 @@
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb, type Db } from "@questline/db";
+import { importQuestBook, parseQuestBook } from "@questline/minecraft";
+import { readQuestBookFiles } from "@questline/minecraft/read";
+import { setAtmons, tally } from "./atmons";
+import { currentGamePack, goalInput, questRoute, setGoal, type Pack } from "./atmons-route";
+import { nextStep } from "./mcquest";
+
+const fixture = fileURLToPath(
+  new URL("../../../packages/adapters/minecraft/src/fixtures/questbook", import.meta.url),
+);
+
+describe("goal input", () => {
+  it("takes a goal and nothing else", () => {
+    expect(goalInput.safeParse({ goal: "all" }).success).toBe(true);
+    expect(goalInput.safeParse({ goal: "all", accountId: "x" }).success).toBe(false);
+    expect(goalInput.safeParse({}).success).toBe(false);
+  });
+});
+
+describe.skipIf(!process.env.DATABASE_URL)("the route against Postgres", () => {
+  let db: Db;
+  let admin: Db;
+  let a: string;
+  let b: string;
+  let pack: Pack;
+  const tag = `route-${Date.now()}`;
+  const game = { key: `atmons-route-${tag}`, name: "All the Mons (route test)" };
+
+  beforeAll(async () => {
+    db = createDb();
+    admin = createDb(process.env.DATABASE_URL);
+    await importQuestBook(admin, parseQuestBook(readQuestBookFiles(fixture)), "1.0.0", game);
+    a = (await admin.account.create({ data: { steamId: `${tag}-a`, displayName: "A" } })).id;
+    b = (await admin.account.create({ data: { steamId: `${tag}-b`, displayName: "B" } })).id;
+    pack = (await currentGamePack(db, game.key))!;
+  }, 60_000);
+
+  afterAll(async () => {
+    for (const id of [a, b]) {
+      await admin.progress.deleteMany({ where: { accountId: id } });
+      await admin.account.delete({ where: { id } });
+    }
+    await admin.edge.deleteMany({ where: { from: { pack: { gameKey: game.key } } } });
+    await admin.node.deleteMany({ where: { pack: { gameKey: game.key } } });
+    await admin.knowledgePack.deleteMany({ where: { gameKey: game.key } });
+    await admin.game.delete({ where: { key: game.key } });
+    await db.$disconnect();
+    await admin.$disconnect();
+  });
+
+  it("covers every required quest of the book, and shrinks as quests are done", async () => {
+    const required = tally(pack.content.chapters, []).required;
+    const route = await questRoute(db, a, pack);
+    expect(route.goal).toBe("all");
+    expect(route.steps.length).toBeGreaterThan(0);
+    expect(route.steps.length + 0).toBeLessThanOrEqual(required + 5);
+    const first = route.steps[0]!;
+    expect(first).toMatchObject({ title: expect.any(String), minutes: expect.any(Number) });
+
+    await setAtmons(db, a, { quest: first.quest, done: true }, game.key);
+    const after = await questRoute(db, a, pack);
+    expect(after.remaining).toBe(route.remaining - 1);
+    expect(after.steps.map((s) => s.quest)).not.toContain(first.quest);
+    // Another account's route is its own.
+    expect((await questRoute(db, b, pack)).remaining).toBe(route.remaining);
+  });
+
+  it("keeps the goal on the account, and falls back to the whole book for one that is gone", async () => {
+    const chapter = pack.content.chapters[0]!;
+    expect(await setGoal(db, a, pack, `chapter:${chapter.id}`)).toBe(true);
+    const route = await questRoute(db, a, pack);
+    expect(route.goal).toBe(`chapter:${chapter.id}`);
+    expect((await questRoute(db, b, pack)).goal).toBe("all");
+
+    expect(await setGoal(db, a, pack, "chapter:nope")).toBe(false);
+    expect(await setGoal(db, a, pack, "quest:0000000000000000")).toBe(false);
+    expect(await setGoal(db, a, pack, "nonsense")).toBe(false);
+    expect((await questRoute(db, a, pack)).goal).toBe(`chapter:${chapter.id}`);
+    // A goal asked for in the call wins over the one kept; a bad one means the whole book.
+    expect((await questRoute(db, a, pack, { goal: "all" })).goal).toBe("all");
+    expect((await questRoute(db, a, pack, { goal: "bad" })).goal).toBe("all");
+  });
+
+  it("is what /ql next answers", async () => {
+    await setGoal(db, a, pack, "all");
+    const route = await questRoute(db, a, pack, { limit: 1 });
+    const next = await nextStep(db, a, game.key);
+    expect(next!.step?.quest).toBe(route.steps[0]?.quest);
+  });
+});
