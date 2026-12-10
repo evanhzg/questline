@@ -211,17 +211,23 @@ final class Ghost {
 
     // --- Against the world ----------------------------------------------------------------------------
 
-    /** Properties a block must have as drawn to count as built: the ones that turn or shape it. */
+    /**
+     * Properties a block must have as drawn to count as built: the ones the player chooses by how they
+     * place it. Not the ones the game works out from the neighbours (a stair's or a rail's shape, a
+     * door's hinge, a chest's half, a fence's sides), nor a sign's sixteen rotations.
+     */
     private static final java.util.Set<String> SHAPE = java.util.Set.of(
-            "facing", "horizontal_facing", "axis", "half", "type", "rotation", "part", "face", "hinge", "shape");
+            "facing", "horizontal_facing", "axis", "half", "part", "face");
 
-    /** True when what is in the world is the block the ghost wants there (same id, same shape). */
+    /** True when what is in the world is the block the ghost wants there (same id, same way round). */
     static boolean matches(Capture.State want, Capture.State have) {
         if (have == null || !want.block().equals(have.block())) return false;
-        for (Map.Entry<String, String> kv : want.props().entrySet())
-            if (SHAPE.contains(kv.getKey()) && have.props().containsKey(kv.getKey())
-                    && !kv.getValue().equals(have.props().get(kv.getKey())))
-                return false;
+        for (Map.Entry<String, String> kv : want.props().entrySet()) {
+            String k = kv.getKey();
+            // A slab's type (bottom, top, double) is chosen; a chest's (single, left, right) is not.
+            boolean counts = SHAPE.contains(k) || ("type".equals(k) && want.block().endsWith("_slab"));
+            if (counts && have.props().containsKey(k) && !kv.getValue().equals(have.props().get(k))) return false;
+        }
         return true;
     }
 

@@ -525,7 +525,7 @@
           "kind": "step",
           "id": "5.15",
           "title": "Ghost structures in game",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
           "note": "An item in game, the remote, places a transparent, non-solid copy of a build on the server as a guide: move, rotate, hide or remove it, and it disappears by itself once the build is made; per player, nothing to collide with. A storage block linked to a ghost with the same remote builds it once it holds every material: block by block, fast and animated, using up what it holds"

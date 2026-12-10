@@ -2795,6 +2795,11 @@ a.budget-chip {
   font-size: 12px;
   color: var(--faint);
 }
+.ghost-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
 .wt-quests a {
   display: inline-block;
   padding: 6px 0;

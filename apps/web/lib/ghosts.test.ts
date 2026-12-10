@@ -19,7 +19,9 @@ describe("builds near a walkthrough step (5.15)", () => {
     ]);
     // Four steps ahead is too far.
     expect(buildsNear(chapter, "b", [builds[2]!], model)).toEqual([]);
-    expect(buildsNear(chapter, "e", builds, model)).toEqual([{ key: "far-farm", title: "Far farm" }]);
+    expect(buildsNear(chapter, "e", builds, model)).toEqual([
+      { key: "far-farm", title: "Far farm" },
+    ]);
     expect(buildsNear(chapter, "zz", builds, model)).toEqual([]);
   });
 });

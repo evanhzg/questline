@@ -90,6 +90,22 @@ class GhostTest {
     }
 
     @Test
+    void countsOnlyWhatThePlayerChoosesAsBuilt() {
+        // The game works out a stair's shape, a door's hinge and a chest's half from the neighbours.
+        assertTrue(Ghost.matches(st("minecraft:oak_stairs", "facing", "east", "shape", "straight"),
+                st("minecraft:oak_stairs", "facing", "east", "shape", "inner_left")));
+        assertTrue(Ghost.matches(st("minecraft:oak_door", "half", "lower", "hinge", "left"),
+                st("minecraft:oak_door", "half", "lower", "hinge", "right")));
+        assertTrue(Ghost.matches(st("minecraft:chest", "type", "single"), st("minecraft:chest", "type", "left")));
+        assertTrue(Ghost.matches(st("minecraft:oak_sign", "rotation", "4"), st("minecraft:oak_sign", "rotation", "5")));
+        // Which way it faces, its half and a slab's type are the player's.
+        assertFalse(Ghost.matches(st("minecraft:oak_stairs", "facing", "east"), st("minecraft:oak_stairs", "facing", "west")));
+        assertFalse(Ghost.matches(st("minecraft:oak_stairs", "half", "top"), st("minecraft:oak_stairs", "half", "bottom")));
+        assertFalse(Ghost.matches(st("minecraft:oak_slab", "type", "top"), st("minecraft:oak_slab", "type", "bottom")));
+        assertFalse(Ghost.matches(st("minecraft:oak_slab"), st("minecraft:oak_planks")));
+    }
+
+    @Test
     void countsItemsAsTheWebsiteDoes() {
         assertEquals(1, Ghost.cost(st("minecraft:oak_door", "half", "lower")));
         assertEquals(0, Ghost.cost(st("minecraft:oak_door", "half", "upper")));

@@ -129,6 +129,10 @@ export default async function BuildPage({ params }: { params: Promise<{ key: str
                   "From a structure file."
                 )}
               </small>
+              <p className="ghost-hint">
+                In game, <code>/ql ghost {key}</code> places it as a see-through guide only you see;
+                a storage linked to it builds it from what it holds.
+              </p>
             </>
           ) : (
             <p className="summary">

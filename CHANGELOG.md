@@ -9,6 +9,18 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.15.0
+
+Task 5.15: Ghost structures in game (numbered 5.13 until 5.13.1). Questline Link 5.15.0.
+
+- **A ghost of any build with a 3D model.** `/ql ghost <build key>` places a see-through copy of the library build where you look, for you alone: nothing to collide with, nothing changed in the world. `/ql ghost` alone lists the builds of your current walkthrough step (or the next three steps) to click. Turn it (`/ql ghost turn`, `turn left`: blocks and their facing, axis, rotation and sides turn with it), move it (`here`, `move x y z`), `hide`, `show` or `remove` it. Once a second the server checks it against the world; when every block is in place (same block, same facing and shape), the ghost is gone and you are told. Ghosts are kept in `world/questline_link/ghosts.json` and come back after a restart.
+- **Drawn by the client half.** A player with Questline Link on their own game sees the ghost translucent, the lowest layer still to build stronger, a spot where something else stands in red, and its progress on the HUD; built blocks drop out. A player without it is told once to install it: the ghost still works (it vanishes once built). The server sends it on an optional channel, so players without the mod still join.
+- **The remote.** `/ql remote` marks the compass in your hand (nobody is handed an item): right-click a block to move the ghost there, sneak + right-click a storage to link it, right-click the air to hide or show, sneaking to turn it, sneak + left-click to remove it. Vanilla items only, through the server's interact events.
+- **The builder storage.** Any chest, barrel or storage block within 16 blocks of the ghost, linked with the remote or `/ql ghost link`: it says what it still needs, and once it holds everything it builds the ghost, bottom layer first, 10 blocks a second, with a sound and particles per block, taking each block out of itself (one door for both halves, two slabs for a double slab, as the website counts). It builds only while you are online, only on air or what a block placed by hand replaces (grass, snow, water), and only where you may build: spawn protection, the world border, adventure mode and any claim mod (through NeoForge's place event; a refused spot is put back, refunded, and not tried again). What it cannot place is left to you.
+- **On the website.** `GET /api/minecraft/builds` (server token): the builds with a model, one build's structure with its materials, or the builds near a linked player's step. Each build's page says the `/ql ghost <key>` to type. The button in the tailored walkthrough is 5.16.
+- **Assumed, owner to confirm** (the choice card was not answered yet): see-through ghosts drawn by the client half; a marked vanilla compass and any linked storage, not new mod items; air only at 10 blocks a second; picked with commands and the walkthrough.
+- **Checks.** Unit tests for turning, placing, the built check, item counts, the payload and the store; four game tests on a real 1.21.1 server (`./gradlew runGameTestServer`, never in the jar): the builder builds from what it holds with the right facing and one door for two halves, leaves dirt but replaces grass, stops when short, and respects a claim. The client drawing has not been seen in a game yet.
+
 ## 5.13.1
 
 The roadmap's last Phase 5 steps are renumbered, so each task's number matches its release (owner, 2026-12-10):
