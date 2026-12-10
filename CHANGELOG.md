@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.4.0
+
+The pathfinder, task 5.4: where to go next in the quest book.
+
+- **Route** (`route.ts` in `@questline/minecraft`, pure and tested): from a goal, the whole book or one chapter, and what you have done, it orders the remaining quests so none comes before what it waits on. A quest is worth itself plus the quests it opens; it costs the default minutes of its tasks times your own pace in that chapter (the median gap between your completions, once five are known; breaks over 90 minutes and batches under 30 seconds left out). The best value per minute goes first, with a nudge to stay in the chapter. A quest set aside counts as met for what waits on it; where the book lets you choose (one of, or a minimum of, its dependencies) it takes the cheapest way.
+- **Your route** on `/atmons`: pick the whole book or a chapter, see the next six quests with their time and what they open, mark one Done or Set aside. The goal is kept on your account (migration `0018_atmons_goal`; the deploy applies it) and shows live.
+- **In game**, `/ql next`, `done` and `skip` now follow the route: the next quest is its first step, no longer the first open quest in book order.
+- Not in this task: recipes and materials, tips, and the AI's refinement of the route. They come with the tailored walkthrough (5.9, 5.10), which needs the mod's recipe export.
+- **Plan change (owner, 2026-12-10).** 5.5 is now French only, English stays the default. Nine new steps finish Phase 5 as a complete walkthrough: 5.6 default walkthrough, 5.7 interactive page, 5.8 builds and automation library, 5.9 the mod's deep view of your situation, 5.10 the AI's tailored walkthrough, 5.11 3D structures on the website, 5.12 AI-generated structures, 5.13 ghost structures in game, 5.14 3D builds in the tailored walkthrough. Phase 5 now runs to week 15 and the phases after it move by three weeks.
+
 ## 5.3.1
 
 Design change to 5.3 (owner's choice): the mod's config is a NeoForge SERVER config, `<world>/serverconfig/questline_link-server.toml`, instead of a COMMON one in `config/`. NeoForge may sync server configs to players who join, and the file holds the server token: `deploy/README.md` now says to keep the server to people you trust and to make a new token if it was ever shared. The week % for 5.3 is logged: 18 to 20.

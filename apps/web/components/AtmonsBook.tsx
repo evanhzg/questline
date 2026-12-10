@@ -3,6 +3,8 @@
 // The All the Mons quest book: its chapters with your progress, then one chapter's quests, each after
 // the quests it waits on. Tap the square to mark a quest done; the game stays the judge, so a quest
 // can be marked before what it waits on.
+import type { RouteView } from "@/lib/atmons-route";
+import { AtmonsRoute } from "./AtmonsRoute";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChapterContent, QuestReward, QuestTask } from "@questline/minecraft";
@@ -164,6 +166,7 @@ function QuestRow({
 
 export function AtmonsBookView({
   book,
+  route,
   chapter,
   missing,
   initialDone,
@@ -172,6 +175,8 @@ export function AtmonsBookView({
   book: AtmonsBook;
   /** The chapter open, or null for the list of chapters. */
   chapter: AtmonsChapter | null;
+  /** Where to go next, for the list of chapters. */
+  route: RouteView | null;
   /** A chapter was asked for that this pack does not have. */
   missing: boolean;
   initialDone: string[];
@@ -346,6 +351,7 @@ export function AtmonsBookView({
           progress came along by quest.
         </p>
       )}
+      {route && <AtmonsRoute initial={route} chapters={book.chapters} socketToken={socketToken} />}
       {groups.map((g) => (
         <section key={g.id || "general"}>
           <div className="section-head">

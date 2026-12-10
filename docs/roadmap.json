@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "phases": [
     {
       "id": "p0",
@@ -392,8 +392,8 @@
     {
       "id": "p5",
       "name": "P5 Minecraft",
-      "weeks": "Weeks 10 to 12",
-      "blurb": "All the Mons and other quest-book packs, with a HUD.",
+      "weeks": "Weeks 10 to 15",
+      "blurb": "All the Mons and other quest-book packs: a HUD, a full walkthrough, and one tailored to you with 3D builds.",
       "items": [
         {
           "kind": "step",
@@ -426,32 +426,119 @@
           "kind": "step",
           "id": "5.4",
           "title": "ATMons pathfinder",
-          "status": "planned",
+          "status": "done",
           "model": "Opus 5.5",
           "effort": "high",
-          "note": ""
+          "note": "Where to go next in the quest book: the quests that open the most for the time come first, toward the whole book or one chapter, timed by your own pace. On /atmons, and /ql next in game gives its first step. Recipes, tips and the AI's refinement come with 5.9 and 5.10"
         },
         {
           "kind": "step",
           "id": "5.5",
-          "title": "Quest translations",
+          "title": "Quest translations: French",
           "status": "planned",
           "model": "Opus 5.5",
           "effort": "high",
-          "note": "Translate the imported quest book (names, descriptions, tasks) into French and other languages, shown on the website in the user's language, and in game through the mod, using the pack's lang files or resource-pack style translations where possible"
+          "note": "French only, English stays the default: the quest book's names, descriptions and tasks, shown on the website and in game in the player's language, from the pack's lang files where they exist"
+        },
+        {
+          "kind": "step",
+          "id": "5.6",
+          "title": "Default walkthrough: the whole pack, start to end",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "A written route through every chapter, in order: what to do, why, what to bring, and the small details (tips, warnings, checkpoints), built from the quest book, the recipes and the wiki; the same for every player"
+        },
+        {
+          "kind": "step",
+          "id": "5.7",
+          "title": "Interactive walkthrough page",
+          "status": "planned",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": "Chapters, steps and details you can open, check off and search; each step links to its quests; progress follows your quest state and works on a phone"
+        },
+        {
+          "kind": "step",
+          "id": "5.8",
+          "title": "Builds and automation library",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "The constructions the pack needs and the machines worth building (farms, auto-crafting, storage, processing), each with its materials, its build steps and the step of the walkthrough where it pays off"
+        },
+        {
+          "kind": "step",
+          "id": "5.9",
+          "title": "Link mod: your situation, in depth",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "The mod reports what the walkthrough needs to know of a player: inventory summary, dimension, unlocked recipes, Pokedex, tech milestones, and the recipe graph (/ql export); server side first, your choice what is sent"
+        },
+        {
+          "kind": "step",
+          "id": "5.10",
+          "title": "Tailored walkthrough: the AI's route for you",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "The default walkthrough rewritten for each player from their real progress and situation: steps skipped, reordered or added, materials checked against what they own; proposals through the validator, refreshed as the mod reports"
+        },
+        {
+          "kind": "step",
+          "id": "5.11",
+          "title": "3D structures on the website",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "An interactive viewer for the library's builds: turn, zoom, go layer by layer, list the materials, follow the build step by step; a structure format shared by the site and the mod"
+        },
+        {
+          "kind": "step",
+          "id": "5.12",
+          "title": "AI-generated structures",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "The AI proposes a build for a step when the library has none; checked against the block list and size limits before it can be shown, reviewed by you like any proposal"
+        },
+        {
+          "kind": "step",
+          "id": "5.13",
+          "title": "Ghost structures in game",
+          "status": "planned",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "An item in game places a transparent, non-solid copy of a build on the server as a guide: move, rotate, hide or remove it, and it disappears by itself once the build is made; per player, nothing to collide with"
+        },
+        {
+          "kind": "step",
+          "id": "5.14",
+          "title": "3D builds in the tailored walkthrough",
+          "status": "planned",
+          "model": "Sonnet 5.5",
+          "effort": "medium",
+          "note": "Each step that needs a build shows it in 3D in your tailored walkthrough, with a button that gives you its ghost in game"
         },
         {
           "kind": "line",
           "level": "major",
           "label": "the quest book is imported, the mod is connected, and the HUD shows the next 5 steps",
           "state": "pending"
+        },
+        {
+          "kind": "line",
+          "level": "major",
+          "state": "pending",
+          "label": "you follow a walkthrough tailored to your save, with interactive 3D builds you can place as ghosts in game"
         }
       ]
     },
     {
       "id": "p6",
       "name": "P6 CS2",
-      "weeks": "Weeks 13 to 14",
+      "weeks": "Weeks 16 to 17",
       "blurb": "Stats, demos and a weekly coach for CS2.",
       "items": [
         {
@@ -493,7 +580,7 @@
     {
       "id": "p7",
       "name": "P7 Autonomy and evolution",
-      "weeks": "Weeks 15 to 16",
+      "weeks": "Weeks 18 to 19",
       "blurb": "The AI earns more freedom, and friends bring their own AI.",
       "items": [
         {
@@ -549,7 +636,7 @@
     {
       "id": "p8",
       "name": "P8 Adapter SDK and projects",
-      "weeks": "Week 17 on",
+      "weeks": "Week 20 on",
       "blurb": "New games and projects added without new code. Stays open.",
       "items": [
         {

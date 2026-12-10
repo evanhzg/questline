@@ -87,6 +87,8 @@ model Account {
   /// Look and start-up preferences (4.1): theme, start page, hidden games, clock, date order.
   /// Read through @questline/planner/prefs; missing fields are the defaults.
   prefs          Json     @default("{}")
+  /// The goal the All the Mons pathfinder routes toward (5.4): "all", "chapter:<id>" or "quest:<id>".
+  atmonsGoal     String   @default("all")
   /// AI management (4.2): providers on or off, and a model, effort or off per job over the routing
   /// table. Written by the owner on /settings; read through @questline/ai (readAiSettings).
   ai             Json     @default("{}")

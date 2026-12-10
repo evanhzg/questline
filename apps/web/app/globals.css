@@ -2636,3 +2636,30 @@ a.budget-chip {
     grid-template-columns: 20px minmax(0, 1fr);
   }
 }
+
+/* ---------- the quest-book route (5.4) ---------- */
+.route li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.route li.next {
+  border-left: 3px solid var(--gold);
+  padding-left: 11px;
+}
+.route .line-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.route .actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.route small a {
+  color: inherit;
+}
