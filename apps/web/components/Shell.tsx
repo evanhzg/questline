@@ -58,7 +58,10 @@ export async function Shell({
     loadPrefs(db(), accountId),
   ]);
   // A hidden game leaves the menu; its page still opens by address.
-  const hidden = GAMES.filter((g) => prefs.hiddenGames.includes(g.key)).map((g) => g.href);
+  const hidden = GAMES.filter((g) => prefs.hiddenGames.includes(g.key)).flatMap((g) =>
+    // The walkthrough belongs to All the Mons.
+    g.key === "atmons" ? [g.href, `${g.href}/walkthrough`] : [g.href],
+  );
   const initials = account.displayName.slice(0, 2);
   return (
     <PrefsProvider prefs={prefs}>

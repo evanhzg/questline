@@ -9,6 +9,18 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.7.0
+
+Task 5.7: the interactive walkthrough page.
+
+- **`/atmons/walkthrough`.** The default walkthrough of 5.6 as a page: chapters and steps that open and close, each step with what to do, why, what to bring and its details (tips, warnings and checkpoints, each with its own icon, label and source: quest book, rules or AI note). Built for a phone first: 44 px tap targets, one column, steps loaded only when a chapter is open.
+- **Search and filters.** One search box over chapter, step and detail text (every word must match, any case, accents ignored); a search opens the chapters it found things in. Filters: hide done steps, show optional steps.
+- **Progress follows your quests.** A step is done when all its quests are. Progress per chapter and overall counts the steps that are not optional; optional ones are counted apart. It refreshes live, like `/atmons`.
+- **Check off a step.** The square marks the step's open quests done through the same `/api/atmons` route a tap on a quest uses. A done step cannot be unchecked here, so nothing is ever undone by this page.
+- **Quest links.** Each quest of a step links to it in the quest book (`/atmons?chapter=...#q-...`).
+- **Menu and links.** A "Walkthrough" entry follows ATMons in the menu (it leaves with the game when you hide All the Mons) and a button on `/atmons`. With no walkthrough loaded the page says so and points to the quest book.
+- Pure helpers (`apps/web/lib/walkthrough.ts`) are unit tested. The text is English: the walkthrough itself is English only for now.
+
 ## 5.6.2
 
 A change to task 5.5 (translations), made after 5.6.1, so a patch of the newest version. The plan does not change.
