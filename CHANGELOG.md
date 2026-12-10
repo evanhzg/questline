@@ -9,6 +9,29 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.11.2
+
+The builds library gets 3D models for every build, and classic builds of its own.
+
+- **A model for each of the 87 builds.** For 11 of them it is a real build from an open-source project, credited on the page with its author, licence and a link (`packages/adapters/minecraft/src/library/found/`, `NOTICE.md` and the licences beside them):
+  - Mekanism: the fission reactor, fusion reactor, industrial turbine and thermal evaporation plant (a1qs's Mekanism Ponders, LGPL-3.0).
+  - AE2: the autocrafting core, certus farm and processor line (AE2's guide, LGPL-3.0); the ExtendedAE assembler matrix (LGPL-3.0).
+  - The Create steam engine and crushing wheels (Create Guide, MIT); the Immersive Engineering coke oven (IE Pondering, MIT).
+  - The other 62 Questline draws from the build's parts and the multiblocks' known shapes, and the page says so. The last 14 show their machines in a row, joined by their cables and pipes.
+  - An owner's upload or capture is never replaced.
+- **16 classics**, written straight into the library (owner's choice), each with its model, parts, steps, and the walkthrough step whose title fits it:
+  - Drawn by Questline: the simplest cobblestone generator, stone and basalt generators, an infinite water source, sugar cane, melon and wheat farms, an iron golem farm, a dark room mob farm, and a hopper auto-smelter.
+  - Real builds: a skyblock starter island (Skyblock Builder, Apache-2.0), a 27k/h cobblestone farm and a dark oak tree farm (DuskScorpio, CC0), and Create iron, tree and crop farms (Create Guide, MIT).
+- **Format:** a palette entry may name the item it stands for (an AE2 cable or bus, drawn as the cable bus it sits in, is counted as itself). A structure may carry a `credit`, which an owner's upload drops. The sources are now upload, capture, library and generated.
+- **Two commands:**
+  - `blocks:import` reads the pack's block looks where the pack is and loads them on the server from one file (17.8 MB for ATMons 2.2.1), so the server needs no mods folder.
+  - `library:import` writes the classics and the models.
+- **Fix:** blocks with no texture showed white in the viewer, not their plain colour. three.js did not read the colour's form.
+- **Checks:**
+  - Every model passes the format's checks. Every block id and property is checked against the 33,598 blocks of the ATMons 2.2.1 pack's files.
+  - Tests cover the drawing, the found files and their credits, the classics against the library's limits, and step matching.
+  - Several models were rendered headless with the pack's textures.
+
 ## 5.11.1
 
 The menu groups Minecraft's pages: ATMons, Walkthrough and Builds sit under one Minecraft heading that opens and closes, set in on a line. It opens by itself on those pages (a build's 3D page included) and shows the builds waiting for review while closed. On a phone, the More sheet shows the same group.

@@ -9,7 +9,12 @@ import type { Structure } from "./structure";
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 const CHUNK = 500;
 
-export type StructureSource = "upload" | "capture";
+/**
+ * Where a build's structure comes from: the owner's "upload" or "capture", or the library's own
+ * (library-cli.ts, 5.11.2): "library", a real build from an open-source project, with its `credit`;
+ * "generated", drawn by Questline from the build's parts.
+ */
+export type StructureSource = "upload" | "capture" | "library" | "generated";
 
 /** Replaces a pack's block looks and textures with the ones read from its files. */
 export async function importBlocks(

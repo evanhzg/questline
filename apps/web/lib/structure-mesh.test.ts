@@ -1,3 +1,4 @@
+import { Color } from "three";
 import { describe, expect, it } from "vitest";
 import type { BlockLook, Structure } from "@questline/minecraft";
 import { blockColor, layerParts, structureFaces, turn, turnDir } from "./structure-mesh";
@@ -144,6 +145,13 @@ describe("structureFaces", () => {
     // The lowest layer is dimmed; the current one is not.
     expect(Math.min(...g.colors)).toBeLessThan(0.3);
     expect(Math.max(...g.colors)).toBe(1);
+  });
+});
+
+describe("blockColor", () => {
+  it("is a colour three.js reads, not white", () => {
+    const c = new Color().setStyle(blockColor("ae2:cable_bus"));
+    expect(c.getHexString()).not.toBe("ffffff");
   });
 });
 

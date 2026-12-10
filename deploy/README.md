@@ -210,13 +210,30 @@ Each library build has a page, `/atmons/builds/<key>` (5.11, "See it in 3D" or "
 
 1. **Run the migration** (`0023_structures`); every update does it.
 2. **Load how the blocks look.** The quest book import (above) now also reads each block's look and texture from the same mod jars and the pack's `kubejs/assets`, into the database (a few MB). A server has no vanilla textures: copy the game's client jar for the pack's Minecraft version from a PC (`.minecraft/versions/1.21.1/1.21.1.jar`) to the server and add it, or a resource pack folder, with `--assets <path>` (any number of times; later ones win, then the mods). Without it, vanilla blocks show as plain colours. `--no-blocks` skips this. The textures are served to signed-in accounts only.
+
    ```bash
    set -a; . /etc/questline/questline.env; set +a
    sudo -u questline --preserve-env=DATABASE_URL bash -c 'cd /opt/questline && pnpm --filter @questline/minecraft quests:import --dir "/path/to/the/minecraft/server" --assets "/path/to/1.21.1.jar"'
    ```
+
    Both paths must be readable by `questline`. Running it again with the same version rewrites the looks and changes nothing else.
-3. **Add a build's model** (owner only). Either upload a structure file on the build's page: save the build with a structure block in game (Save mode, then the file is in the world's `generated/minecraft/structures/` folder), up to 64 blocks a side and 1 MB. Or capture it in game with Questline Link 5.11.0 or later, as an operator: look at one corner block (or stand on it) and type `/ql capture pos1`, then the opposite corner with `/ql capture pos2`, then `/ql capture <build key>` (the key is in the page's address). The mod reads the blocks with the game's own API and sends them with the server's token; only the owner's server is taken.
-4. **Wait for the runner's next look** (it needs no AI and runs whatever `RUNNER_*` says): it checks the structure again and publishes it for every account. Its log line starts with `structure for`. A newer model for the same build replaces the old one, and models follow their build to the next pack version.
+
+   Without the pack on the server (5.11.2), read the looks on a PC where the pack is installed, and load the file on the server:
+
+   ```bash
+   pnpm --filter @questline/minecraft blocks:import --dir "/path/to/the/instance" --assets "/path/to/1.21.1.jar" --out blocks.json.gz   # on the PC
+   sudo -u questline --preserve-env=DATABASE_URL bash -c 'cd /opt/questline && pnpm --filter @questline/minecraft blocks:import --from /path/to/blocks.json.gz'   # on the server
+   ```
+
+   It loads into the pack the site shows, the version loaded last.
+
+3. **Load the library's models and classics** (5.11.2), after the looks:
+   ```bash
+   sudo -u questline --preserve-env=DATABASE_URL bash -c 'cd /opt/questline && pnpm --filter @questline/minecraft library:import'
+   ```
+   It writes the classics (vanilla builds and a few Create farms) at the walkthrough step each fits, and a model for every build that has none from you: a real build from an open-source project where one fits (credited on the page), else one Questline draws from the build's parts. Your uploads and captures are never replaced. `--dry-run` shows what it would write. Run it again after a pack update or new accepted builds.
+4. **Add a build's model** (owner only). Either upload a structure file on the build's page: save the build with a structure block in game (Save mode, then the file is in the world's `generated/minecraft/structures/` folder), up to 64 blocks a side and 1 MB. Or capture it in game with Questline Link 5.11.0 or later, as an operator: look at one corner block (or stand on it) and type `/ql capture pos1`, then the opposite corner with `/ql capture pos2`, then `/ql capture <build key>` (the key is in the page's address). The mod reads the blocks with the game's own API and sends them with the server's token; only the owner's server is taken.
+5. **Wait for the runner's next look** (it needs no AI and runs whatever `RUNNER_*` says): it checks the structure again and publishes it for every account. Its log line starts with `structure for`. A newer model for the same build replaces the old one, and models follow their build to the next pack version.
 
 ## Minecraft save watcher
 

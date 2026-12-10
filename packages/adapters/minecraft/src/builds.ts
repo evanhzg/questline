@@ -72,6 +72,8 @@ export type BuildPart = {
   scripted?: boolean;
 };
 
+export type BuildOrigin = "ai" | "questline";
+
 /** A build in the library: the accepted draft with names and costs from the pack's files. */
 export type Build = Omit<BuildDraft, "machines" | "materials"> & {
   machines: BuildPart[];
@@ -80,8 +82,11 @@ export type Build = Omit<BuildDraft, "machines" | "materials"> & {
   cost: NamedIngredient[];
   /** Machines with no recipe in the files, and ones whose recipe the pack's scripts may change. */
   costGaps: { noRecipe: string[]; scripted: string[] };
-  /** Always the AI's draft, checked, then accepted by the owner. */
-  source: "ai";
+  /**
+   * "ai": the AI's draft, checked, then accepted by the owner. "questline": a classic Questline wrote
+   * into the library itself (5.11.2, library/classics.ts).
+   */
+  source: BuildOrigin;
   /** When the owner accepted it (ISO). */
   accepted?: string;
 };
@@ -266,6 +271,7 @@ export function enrichBuild(
   draft: BuildDraft,
   facts: (id: string) => ItemFacts | undefined,
   accepted?: Date,
+  origin: BuildOrigin = "ai",
 ): Build {
   const part = (p: { item: string; count: number }): BuildPart => {
     const f = facts(p.item);
@@ -309,7 +315,7 @@ export function enrichBuild(
       noRecipe: machines.filter((m) => !m.recipe).map((m) => m.name),
       scripted: machines.filter((m) => m.scripted).map((m) => m.name),
     },
-    source: "ai",
+    source: origin,
     ...(accepted ? { accepted: accepted.toISOString() } : {}),
   };
 }

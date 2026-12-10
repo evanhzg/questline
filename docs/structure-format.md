@@ -20,6 +20,8 @@ How Questline stores a build's blocks in 3D. The website, the runner and Questli
 - **size**: `[x, y, z]`, each from 1 to 64. x runs east, y up, z south, from the build's lowest north-west corner, as in Minecraft.
 - **palette**: the block states used. `block` is a block id (`namespace:path`). `props` holds the blockstate's properties as Minecraft writes them, lower-case (at most 16).
 - **blocks**: one entry per block that is not air: `[x, y, z, palette index]`. At most 32,768. No position twice.
+- **palette `item`** (optional, 5.11.2): the item a palette entry stands for, when not the block's own. AE2's cables, buses, terminals and planes are parts inside one block, `ae2:cable_bus`: the library draws each as that block with `item` naming the part, so the materials count the part.
+- **credit** (optional, 5.11.2): `{ by, work, licence, url }` (an https link), for a structure taken from someone else's open-source project. The page shows it for the library's own models only; an owner's upload drops it.
 
 Questline tidies what it receives: air (air, cave air, void air, structure void) is dropped, each state is kept once in the palette, the size shrinks to the blocks, and the blocks are sorted bottom layer first (y, then z, then x). Anything else is turned down with a reason.
 
@@ -29,6 +31,11 @@ Questline tidies what it receives: air (air, cave air, void air, structure void)
 - **A capture** from Questline Link: `/ql capture pos1`, `/ql capture pos2`, then `/ql capture <build key>` (operators). It sends the format above with two more fields, `build` (the library build's key) and `player` (who captured it), gzip to `POST /api/minecraft/structure` with the server's token. Only a server token of the owner's account is taken.
 
 Either way the structure waits on the owner's account (`StructureUpload`) until the runner's next look checks it again and writes it as the build's `PackStructure`, shared with every account. A newer one for the same build replaces it.
+
+- **The library's own** (5.11.2, `library:import`), for every build without one of the above:
+  - `library`: a real build from an open-source project (`packages/adapters/minecraft/src/library/found/`, with its credit and licence). It was cleaned of ponder floors and creative blocks.
+  - `generated`: drawn by Questline in code (`library/models.ts`, `library/classics.ts`), or the build's machines in a row with their cables.
+  - An upload or a capture always wins over these, and running the import again never replaces one.
 
 ## How blocks look
 

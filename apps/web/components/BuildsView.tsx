@@ -125,8 +125,14 @@ function BuildCard({
             ))}
           </ol>
           <small className="wt-source">
-            Drafted by the AI, checked against the pack&apos;s items, accepted
-            {build.accepted ? ` on ${build.accepted.slice(0, 10)}` : ""}.
+            {build.source === "questline" ? (
+              "A classic, written into the library by Questline."
+            ) : (
+              <>
+                Drafted by the AI, checked against the pack&apos;s items, accepted
+                {build.accepted ? ` on ${build.accepted.slice(0, 10)}` : ""}.
+              </>
+            )}
           </small>
         </div>
       )}

@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "size": [7, 5, 6],
+  "palette": [
+    { "block": "create:large_cogwheel", "props": { "axis": "x" } },
+    { "block": "create:blaze_burner" },
+    { "block": "create:cogwheel", "props": { "axis": "x" } },
+    { "block": "minecraft:water" },
+    { "block": "create:powered_shaft", "props": { "axis": "z" } },
+    {
+      "block": "create:steam_engine",
+      "props": { "face": "wall", "facing": "west", "waterlogged": "false" }
+    },
+    {
+      "block": "create:fluid_tank",
+      "props": { "bottom": "true", "shape": "plain", "top": "false" }
+    },
+    { "block": "create:mechanical_pump", "props": { "facing": "west" } },
+    { "block": "create:fluid_pipe" },
+    { "block": "create:cogwheel", "props": { "axis": "z" } },
+    { "block": "create:shaft", "props": { "axis": "z" } },
+    { "block": "create:stressometer", "props": { "axis_along_first": "false", "facing": "up" } },
+    {
+      "block": "create:fluid_tank",
+      "props": { "bottom": "false", "shape": "plain", "top": "false" }
+    },
+    {
+      "block": "create:fluid_tank",
+      "props": { "bottom": "false", "shape": "plain", "top": "true" }
+    }
+  ],
+  "blocks": [
+    [5, 0, 1, 0],
+    [3, 1, 0, 1],
+    [4, 1, 0, 1],
+    [5, 1, 0, 2],
+    [6, 1, 0, 3],
+    [3, 1, 1, 1],
+    [4, 1, 1, 1],
+    [6, 1, 1, 3],
+    [0, 2, 0, 4],
+    [2, 2, 0, 5],
+    [3, 2, 0, 6],
+    [4, 2, 0, 6],
+    [5, 2, 0, 7],
+    [6, 2, 0, 8],
+    [0, 2, 1, 4],
+    [2, 2, 1, 5],
+    [3, 2, 1, 6],
+    [4, 2, 1, 6],
+    [5, 2, 1, 7],
+    [6, 2, 1, 8],
+    [0, 2, 2, 9],
+    [0, 2, 3, 10],
+    [0, 2, 4, 10],
+    [0, 2, 5, 11],
+    [0, 3, 0, 4],
+    [2, 3, 0, 5],
+    [3, 3, 0, 12],
+    [4, 3, 0, 12],
+    [0, 3, 1, 4],
+    [2, 3, 1, 5],
+    [3, 3, 1, 12],
+    [4, 3, 1, 12],
+    [0, 3, 2, 9],
+    [0, 4, 0, 4],
+    [2, 4, 0, 5],
+    [3, 4, 0, 13],
+    [4, 4, 0, 13],
+    [0, 4, 1, 4],
+    [2, 4, 1, 5],
+    [3, 4, 1, 13],
+    [4, 4, 1, 13],
+    [0, 4, 2, 9]
+  ],
+  "credit": {
+    "by": "mint2222222",
+    "work": "Create Guide",
+    "licence": "MIT",
+    "url": "https://github.com/mint2222222/create-guide"
+  }
+}

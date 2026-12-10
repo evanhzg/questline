@@ -1,0 +1,91 @@
+{
+  "format": 1,
+  "size": [9, 5, 7],
+  "palette": [
+    { "block": "create:andesite_casing" },
+    { "block": "create:depot" },
+    { "block": "create:shaft", "props": { "axis": "z" } },
+    { "block": "create:encased_fan", "props": { "facing": "south" } },
+    { "block": "minecraft:water" },
+    { "block": "create:basin", "props": { "facing": "south" } },
+    {
+      "block": "create:belt",
+      "props": { "casing": "false", "facing": "west", "part": "end", "slope": "horizontal" }
+    },
+    {
+      "block": "create:belt",
+      "props": { "casing": "false", "facing": "west", "part": "middle", "slope": "horizontal" }
+    },
+    {
+      "block": "create:belt",
+      "props": { "casing": "false", "facing": "west", "part": "start", "slope": "horizontal" }
+    },
+    {
+      "block": "create:brass_belt_funnel",
+      "props": { "facing": "north", "powered": "false", "shape": "pushing", "waterlogged": "false" }
+    },
+    { "block": "create:crushing_wheel", "props": { "axis": "z" } },
+    { "block": "create:crushing_wheel_controller", "props": { "valid": "true" } },
+    { "block": "minecraft:chest" },
+    { "block": "minecraft:cobblestone" },
+    { "block": "create:mechanical_press", "props": { "facing": "south" } },
+    {
+      "block": "create:andesite_funnel",
+      "props": { "extracting": "false", "facing": "up", "powered": "false", "waterlogged": "false" }
+    },
+    { "block": "minecraft:glass" },
+    { "block": "minecraft:lava" },
+    { "block": "create:mechanical_drill", "props": { "facing": "west", "waterlogged": "false" } },
+    { "block": "create:shaft", "props": { "axis": "x" } }
+  ],
+  "blocks": [
+    [0, 0, 4, 0],
+    [0, 0, 5, 1],
+    [2, 1, 0, 2],
+    [2, 1, 1, 3],
+    [2, 1, 2, 4],
+    [0, 1, 4, 5],
+    [1, 1, 4, 6],
+    [2, 1, 4, 7],
+    [3, 1, 4, 7],
+    [4, 1, 4, 7],
+    [5, 1, 4, 8],
+    [5, 1, 5, 2],
+    [1, 2, 4, 9],
+    [2, 2, 4, 10],
+    [3, 2, 4, 11],
+    [4, 2, 4, 10],
+    [1, 2, 5, 12],
+    [2, 2, 5, 2],
+    [4, 2, 5, 2],
+    [6, 3, 2, 13],
+    [0, 3, 3, 2],
+    [6, 3, 3, 13],
+    [0, 3, 4, 14],
+    [3, 3, 4, 15],
+    [4, 3, 4, 6],
+    [5, 3, 4, 7],
+    [6, 3, 4, 8],
+    [4, 3, 5, 2],
+    [6, 3, 5, 13],
+    [6, 3, 6, 13],
+    [5, 4, 2, 16],
+    [6, 4, 2, 17],
+    [5, 4, 3, 16],
+    [6, 4, 3, 17],
+    [5, 4, 4, 16],
+    [6, 4, 4, 13],
+    [7, 4, 4, 18],
+    [8, 4, 4, 19],
+    [5, 4, 5, 16],
+    [6, 4, 5, 4],
+    [5, 4, 6, 16],
+    [6, 4, 6, 4]
+  ],
+  "credit": {
+    "by": "mint2222222",
+    "work": "Create Guide",
+    "licence": "MIT",
+    "url": "https://github.com/mint2222222/create-guide"
+  }
+}
