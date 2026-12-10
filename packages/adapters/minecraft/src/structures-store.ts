@@ -12,9 +12,13 @@ const CHUNK = 500;
 /**
  * Where a build's structure comes from: the owner's "upload" or "capture", or the library's own
  * (library-cli.ts, 5.11.2): "library", a real build from an open-source project, with its `credit`;
- * "generated", drawn by Questline from the build's parts.
+ * "generated", drawn by Questline from the build's parts. "ai" (5.12): drawn by the AI, checked, then
+ * accepted by the owner.
  */
-export type StructureSource = "upload" | "capture" | "library" | "generated";
+export type StructureSource = "upload" | "capture" | "library" | "generated" | "ai";
+
+/** Sources the library's import never replaces: the owner's own, and what the owner accepted. */
+export const KEPT_SOURCES: readonly StructureSource[] = ["upload", "capture", "ai"];
 
 /** Replaces a pack's block looks and textures with the ones read from its files. */
 export async function importBlocks(
@@ -91,6 +95,15 @@ export async function loadStructure(
 export async function structureKeys(db: Pick<Db, "packStructure">, packId: string) {
   const rows = await db.packStructure.findMany({ where: { packId }, select: { key: true } });
   return new Set(rows.map((r) => r.key));
+}
+
+/** Each build's structure source, by key. */
+export async function structureSources(db: Pick<Db, "packStructure">, packId: string) {
+  const rows = await db.packStructure.findMany({
+    where: { packId },
+    select: { key: true, source: true },
+  });
+  return new Map(rows.map((r) => [r.key, r.source as StructureSource]));
 }
 
 /** Writes a build's structure (the runner, with the owner connection). */

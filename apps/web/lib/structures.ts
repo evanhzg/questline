@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { z } from "zod";
 import { asAccount, type Db } from "@questline/db";
 import {
+  asStructureOps,
   checkStructure,
   humanize,
   isGzip,
@@ -140,7 +141,15 @@ export async function loadStructureView(
   key: string,
 ): Promise<StructureView | null> {
   const s = await loadStructure(db, packId, key);
-  if (!s) return null;
+  return s ? structureView(db, packId, s) : null;
+}
+
+/** The viewer's data for a structure: how its blocks look, what to gather, each palette entry's name. */
+export async function structureView(
+  db: Db,
+  packId: string,
+  s: { structure: Structure; source: StructureSource; updatedAt: Date },
+): Promise<StructureView> {
   const blocks = s.structure.palette.map((p) => p.block);
   // What each palette entry is called: the item it stands for, else the item that places it.
   const shownAs = s.structure.palette.map((p) => p.item ?? itemOf(p.block) ?? p.block);
@@ -160,3 +169,78 @@ export async function loadStructureView(
     names: shownAs.map(name),
   };
 }
+
+// --- The AI's models (5.12) --------------------------------------------------------------------------
+
+/** An AI model waiting for the owner's answer. */
+export type WaitingStructure = {
+  id: string;
+  key: string;
+  title: string;
+  replaces: "none" | "row";
+  about: string;
+  blocks: number;
+  size: [number, number, number];
+  createdAt: string;
+};
+
+/** The AI's models waiting for this account's answer, for a pack, oldest first. */
+export const waitingStructures = (
+  db: Db,
+  accountId: string,
+  packId: string,
+): Promise<(WaitingStructure & { structure: Structure })[]> =>
+  asAccount(db, accountId, async (tx) => {
+    const rows = await tx.proposal.findMany({
+      where: { accountId, status: "PENDING" },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, ops: true, createdAt: true },
+    });
+    return rows.flatMap((r) => {
+      const o = asStructureOps(r.ops);
+      if (!o || o.packId !== packId) return [];
+      return [
+        {
+          id: r.id,
+          key: o.key,
+          title: o.title,
+          replaces: o.replaces,
+          about: o.about,
+          blocks: o.structure.blocks.length,
+          size: o.structure.size,
+          createdAt: r.createdAt.toISOString(),
+          structure: o.structure,
+        },
+      ];
+    });
+  });
+
+export const structureDecision = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("accept") }).strict(),
+  z.object({ action: z.literal("reject"), reason: z.string().trim().max(500).optional() }).strict(),
+]);
+export type StructureDecision = z.infer<typeof structureDecision>;
+
+/**
+ * Answers an AI model: accepted (the runner then publishes it) or turned down. Null when it is not an AI
+ * model waiting for this account. Only one request can win, so a double tap answers once.
+ */
+export const decideStructure = (db: Db, accountId: string, id: string, d: StructureDecision) =>
+  asAccount(db, accountId, async (tx): Promise<true | null> => {
+    const row = await tx.proposal.findFirst({ where: { id, accountId, status: "PENDING" } });
+    const ops = row ? asStructureOps(row.ops) : null;
+    if (!row || !ops) return null;
+    const decision =
+      d.action === "accept"
+        ? { accepted: true }
+        : { accepted: false, ...(d.reason ? { reason: d.reason } : {}) };
+    const { count } = await tx.proposal.updateMany({
+      where: { id, accountId, status: "PENDING" },
+      data: {
+        status: d.action === "accept" ? "APPLIED" : "REJECTED",
+        decidedAt: new Date(),
+        ops: JSON.parse(JSON.stringify({ ...ops, decision })),
+      },
+    });
+    return count === 1 ? true : null;
+  });

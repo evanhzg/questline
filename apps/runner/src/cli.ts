@@ -24,6 +24,7 @@ import { parseLanes, translateTick } from "./translate";
 import { walkthroughTick } from "./walkthrough";
 import { buildsTick } from "./builds";
 import { tailorTick } from "./tailor";
+import { structureTick } from "./ai-structures";
 import { structuresTick } from "./structures";
 import { applyExports } from "./recipes";
 import { prismaNotify } from "./notify-send";
@@ -165,6 +166,8 @@ async function worker(db: Db, accountId: string, loop: boolean) {
   if (buildDrafts) log("drafting the builds library");
   const tailorRuns = ["1", "true", "on"].includes((env.RUNNER_TAILOR ?? "").trim());
   if (tailorRuns) log("tailoring the walkthrough when the game moves");
+  const structureDrafts = ["1", "true", "on"].includes((env.RUNNER_STRUCTURE ?? "").trim());
+  if (structureDrafts) log("drawing 3D models for the builds library");
   // Shared game data is written with the connection that owns the tables (the app role only reads it).
   const packDb = env.APP_DATABASE_URL && env.DATABASE_URL ? createDb(env.DATABASE_URL) : db;
   const notifyDeps = prismaNotify(db, accountId, env, log);
@@ -210,6 +213,12 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await structuresTick(db, packDb, accountId, log);
     } catch (err) {
       log(`builds in 3D failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      // The AI's 3D models (5.12): drawn while RUNNER_STRUCTURE is on; the owner's answers are always published.
+      await structureTick(db, packDb, accountId, structureDrafts, new Date(), log);
+    } catch (err) {
+      log(`AI 3D models failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       // The tailored walkthrough (5.10): runs while RUNNER_TAILOR is on; finished ones always apply.

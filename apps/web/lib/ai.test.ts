@@ -50,6 +50,13 @@ describe("aiJobs", () => {
         tableModel: "sonnet",
         tableEffort: "medium",
       }),
+      expect.objectContaining({
+        job: "structure",
+        label: "3D models of builds",
+        provider: "claude",
+        tableModel: "sonnet",
+        tableEffort: "medium",
+      }),
     ]);
   });
 });
