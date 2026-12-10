@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BUILT_JOBS,
   DEFAULT_AI_SETTINGS,
@@ -521,8 +521,10 @@ describe("translation lanes (5.6.2)", () => {
       ["RUNNING", "claude"],
     ]);
     // The lane is the runner's: it is not in the prompt. Log lines name it.
-    expect(claude.calls[0]!.prompt).toContain("k-claude-1");
-    expect(claude.calls[0]!.prompt).not.toContain('"lane"');
+    // The two Claude lanes start side by side, so either may be the first call.
+    const prompts = claude.calls.map((c) => c.prompt);
+    expect(prompts.some((p) => p.includes("k-claude-1"))).toBe(true);
+    expect(prompts.some((p) => p.includes('"lane"'))).toBe(false);
     expect(log.some((l) => l.startsWith(`${runs[2]!.id} translate [claude-1]: run (`))).toBe(true);
 
     // The ping (Gemini first, with an MCP server) waits for agy until the Gemini lanes end.
@@ -691,11 +693,15 @@ describe("agy's files with several Gemini runs at once", () => {
     expect((await read(paths.hooks))["questline-gate"]).toBeTruthy();
     ends.get("b")!();
     await b;
-    await settle();
+    // The next run starts once agy's files are rewritten: wait for it rather than a fixed time,
+    // which a slow CI machine can miss.
+    const started = (run: string) =>
+      vi.waitFor(() => expect(ends.has(run)).toBe(true), { timeout: 2000, interval: 10 });
+    await started("m");
     expect(seen.map((s) => s.run)).toEqual(["a", "b", "m"]);
     ends.get("m")!();
     await withMcp;
-    await settle();
+    await started("c");
     ends.get("c")!();
     await c;
 

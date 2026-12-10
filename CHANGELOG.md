@@ -9,6 +9,13 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.10.1
+
+Two runner tests that failed now and then in CI (and on `main` after 5.9.0) are fixed; nothing else changes.
+
+- The agy test waited a fixed 30 ms for the MCP run to start after agy's files were rewritten; it now waits until the run has started (at most 2 s).
+- The translation lanes test took the first Claude call to be lane `claude-1`, but both Claude lanes start side by side; it now looks for `claude-1`'s input among the calls.
+
 ## 5.10.0
 
 Task 5.10: the tailored walkthrough, the AI's route for you.
