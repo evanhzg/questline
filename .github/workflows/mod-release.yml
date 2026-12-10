@@ -1,0 +1,65 @@
+name: Mod release
+# Questline Link's jar for the website's download page (5.16.1): built and published as a GitHub
+# release, tagged mod-v<version>, each time the mod's version on main has no release yet.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mods/questline-link/**"
+      - ".github/workflows/mod-release.yml"
+  workflow_dispatch:
+# Writing a release needs contents: write; this workflow only builds the mod and publishes its jar.
+permissions:
+  contents: write
+concurrency:
+  group: mod-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mods/questline-link
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the version
+        id: v
+        run: |
+          version="$(sed -n 's/^mod_version=//p' gradle.properties)"
+          minecraft="$(sed -n 's/^minecraft_version=//p' gradle.properties)"
+          neoforge="$(sed -n 's/^neo_version=//p' gradle.properties)"
+          tag="mod-v${version}"
+          jar="build/libs/questline_link-${version}.jar"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "minecraft=$minecraft" >> "$GITHUB_OUTPUT"
+          echo "neoforge=$neoforge" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "jar=$jar" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$tag is already released."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.exists == 'false'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.v.outputs.exists == 'false'
+      - name: Build and test
+        if: steps.v.outputs.exists == 'false'
+        run: ./gradlew --no-daemon build
+      - name: Publish
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          test -f "${{ steps.v.outputs.jar }}"
+          gh release create "${{ steps.v.outputs.tag }}" "${{ steps.v.outputs.jar }}" \
+            --target "$GITHUB_SHA" \
+            --title "Questline Link ${{ steps.v.outputs.version }}" \
+            --notes "Questline Link ${{ steps.v.outputs.version }} for Minecraft ${{ steps.v.outputs.minecraft }} with NeoForge ${{ steps.v.outputs.neoforge }} or later. Put the jar in your server's mods folder, and in each player's own mods folder to see the HUD and ghosts. What changed: CHANGELOG.md."
+        env:
+          GH_TOKEN: ${{ github.token }}
