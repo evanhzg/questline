@@ -132,6 +132,59 @@ async function tearDownAgy(paths: ReturnType<typeof agyPaths>) {
   ]);
 }
 
+/**
+ * agy's files are shared by every Gemini run of this executor, so runs take a lease on them. Runs that
+ * need the very same setup (the same tools and no MCP server, as translations) share one: the first sets
+ * agy up, the last undoes it. A run with an MCP server carries its own run id in the server's header, so
+ * it holds agy alone. A run that needs another setup waits until no Gemini run is in progress, and while
+ * it waits no new run joins the current setup. The gate is never removed while a run still uses it.
+ */
+export function agyLease() {
+  let users = 0;
+  let key: string | null = null;
+  let ready: Promise<void> = Promise.resolve();
+  /** The last undo, set as soon as it starts. Nothing is set up before it is done. */
+  let undoing: Promise<void> = Promise.resolve();
+  let waiting = 0;
+  let wake: (() => void)[] = [];
+
+  async function release(tearDown: () => Promise<unknown>) {
+    if (--users > 0) return;
+    key = null;
+    const undo = tearDown().then(() => {});
+    undoing = undo;
+    await undo;
+    const woken = wake;
+    wake = [];
+    for (const w of woken) w();
+  }
+
+  async function acquire(k: string, setUp: () => Promise<void>, tearDown: () => Promise<unknown>) {
+    for (;;) {
+      const u = undoing;
+      await u;
+      if (u !== undoing) continue;
+      if (users === 0 || (key === k && waiting === 0)) break;
+      waiting++;
+      await new Promise<void>((r) => wake.push(r));
+      waiting--;
+    }
+    // From the checks above to here nothing awaits, so no other run can slip in between.
+    if (users++ === 0) {
+      key = k;
+      ready = setUp();
+    }
+    try {
+      await ready;
+    } catch (err) {
+      await release(tearDown);
+      throw err;
+    }
+  }
+
+  return { acquire, release, inUse: () => users };
+}
+
 export interface LocalExecutorOptions {
   providers: { claude: Provider; gemini: Provider | null };
   /** Private folder the AI runs in. Holds the house rules and, during a run, Claude's MCP config. */
@@ -140,8 +193,12 @@ export interface LocalExecutorOptions {
   geminiDir?: string;
 }
 
-/** Runs jobs in this process, with these providers. */
+/**
+ * Runs jobs in this process, with these providers. Several may run at once (translation lanes): each
+ * Claude run has its own MCP config file, and Gemini runs share agy's files through `agyLease`.
+ */
 export function localExecutor(o: LocalExecutorOptions): Executor {
+  const lease = agyLease();
   return async (req, signal) => {
     const gemini = req.provider === "gemini";
     const provider = gemini ? o.providers.gemini : o.providers.claude;
@@ -149,6 +206,7 @@ export function localExecutor(o: LocalExecutorOptions): Executor {
     const mcpConfigPath = join(o.workdir, `run-${req.runId}.mcp.json`);
     const agy = agyPaths(o.geminiDir);
     const useMcp = req.mcpTools.length > 0;
+    let leased = false;
     try {
       if (useMcp && !req.mcp) {
         throw new Error("RUNNER_MCP_TOKEN is not set: this job needs the MCP server");
@@ -159,7 +217,15 @@ export function localExecutor(o: LocalExecutorOptions): Executor {
       };
       let prompt = req.prompt;
       if (gemini) {
-        await setUpAgy(agy, req.mcpTools, useMcp ? { url: req.mcp!.url, headers: headers! } : null);
+        // With an MCP server the setup holds this run's id, so it is never shared.
+        const key = useMcp ? `run:${req.runId}` : `tools:${req.mcpTools.join(",")}`;
+        await lease.acquire(
+          key,
+          () =>
+            setUpAgy(agy, req.mcpTools, useMcp ? { url: req.mcp!.url, headers: headers! } : null),
+          () => tearDownAgy(agy),
+        );
+        leased = true;
         // Claude reads the house rules from CLAUDE.md in its folder; agy gets them in the prompt.
         prompt = `${await readFile(join(AGENTS_DIR, "CLAUDE.md"), "utf8")}\n---\n\n${prompt}`;
       } else if (useMcp) {
@@ -185,7 +251,7 @@ export function localExecutor(o: LocalExecutorOptions): Executor {
       return emptyResult(err instanceof Error ? err.message : String(err));
     } finally {
       await rm(mcpConfigPath, { force: true });
-      if (gemini) await tearDownAgy(agy);
+      if (leased) await lease.release(() => tearDownAgy(agy));
     }
   };
 }

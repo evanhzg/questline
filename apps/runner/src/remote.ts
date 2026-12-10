@@ -15,6 +15,12 @@ export interface ExecutorInfo {
 
 const MAX_BODY = 2_000_000;
 
+/**
+ * Runs the executor takes at once: up to four translation lanes (worker.ts, MAX_LANE_RUNS) and one
+ * other job, which is all the runner ever sends. Each run has its own request and its own abort.
+ */
+export const MAX_RUNS = 5;
+
 function readBody(req: NodeJS.ReadableStream): Promise<string> {
   return new Promise((resolve, reject) => {
     let body = "";
@@ -35,7 +41,7 @@ export async function serveExecutor(
   info: ExecutorInfo,
   log: (msg: string) => void = () => {},
 ): Promise<Server> {
-  let busy = false;
+  let running = 0;
   const server = createServer(async (req, res) => {
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { "content-type": "application/json" });
@@ -44,9 +50,11 @@ export async function serveExecutor(
     try {
       if (req.method === "GET" && req.url === "/info") return send(200, info);
       if (req.method !== "POST" || req.url !== "/run") return send(404, { error: "not found" });
-      // One AI process at a time, like the runner itself.
-      if (busy) return send(409, { error: "the executor is already running a job" });
-      busy = true;
+      // The runner's translation lanes and one other job at most; anything past that is refused.
+      if (running >= MAX_RUNS) {
+        return send(409, { error: `the executor is already running ${running} jobs` });
+      }
+      running++;
       const ac = new AbortController();
       res.on("close", () => {
         if (!res.writableFinished) ac.abort();
@@ -58,7 +66,7 @@ export async function serveExecutor(
         log(`${job.runId}: ${result.ok ? "ok" : `failed: ${result.error?.slice(0, 300)}`}`);
         send(200, result);
       } finally {
-        busy = false;
+        running--;
       }
     } catch (err) {
       send(400, { error: err instanceof Error ? err.message : String(err) });

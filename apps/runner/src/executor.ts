@@ -2,8 +2,9 @@
  * The AI executor: runs `claude` and `agy` for the runner, as the `questline-ai` user.
  *
  * That user holds the CLIs' sign-ins and nothing else. It cannot read /etc/questline (database
- * passwords, session secret) or the runner's memory, so neither can the AI. The runner sends it one
- * job at a time over a Unix socket (remote.ts); the MCP token for the run arrives with the job.
+ * passwords, session secret) or the runner's memory, so neither can the AI. The runner sends it jobs
+ * over a Unix socket (remote.ts), one request per run, at most MAX_RUNS at once (translation lanes and
+ * one other job); the MCP token for the run arrives with the job.
  *
  *   node --import tsx src/executor.ts
  *

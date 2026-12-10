@@ -30,6 +30,9 @@ case "$KEY" in
       die "RUNNER_EXECUTOR is the AI executor's socket (deploy/ai-user.sh sets it), or empty." ;;
   RUNNER_PREFER)
     [[ $VALUE =~ ^(gemini|claude)$ ]] || die "RUNNER_PREFER is gemini (the default) or claude." ;;
+  RUNNER_TRANSLATE_LANES)
+    [ -z "$VALUE" ] || [[ $VALUE =~ ^(gemini|claude)(:[12])?(,(gemini|claude)(:[12])?)?$ ]] ||
+      die "RUNNER_TRANSLATE_LANES is lanes per provider, 1 or 2 each: gemini:2,claude:2 (or empty)." ;;
   RUNNER_MCP_TOKEN)
     [[ $VALUE =~ ^qlt_[A-Za-z0-9_-]+$ ]] || die "that is not a Questline token (they start with qlt_)." ;;
 esac

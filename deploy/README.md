@@ -85,7 +85,7 @@ It pulls the latest `main`, installs, migrates, builds, then restarts. If any st
 The runner runs queued AI jobs on your plans and records each one in the ledger (`AiRun`), asking the quota governor first. It is two services:
 
 - `questline-runner`, user `questline`: picks the next job, the model and the provider, and records the result. It can reach the database, so it never runs the AI itself.
-- `questline-ai`, user `questline-ai`: the AI executor. It runs `claude` (and `agy`, see [Gemini](#gemini)) for one job at a time, sent over a local socket. That user holds the CLIs' sign-ins and nothing else: it cannot read `/etc/questline`, so the AI never sees a database password.
+- `questline-ai`, user `questline-ai`: the AI executor. It runs `claude` (and `agy`, see [Gemini](#gemini)) for each job the runner sends over a local socket: one at a time, or up to five with [translation lanes](#minecraft-quest-book) (four lanes and one other job). That user holds the CLIs' sign-ins and nothing else: it cannot read `/etc/questline`, so the AI never sees a database password.
 
 Neither user has a password or can log in. As root, you act as one with `sudo -u <user>`. The root sign-ins of `claude` and `agy` are not used.
 
@@ -183,6 +183,10 @@ pnpm --filter @questline/minecraft quests:walkthrough --dir "/path/to/the/minecr
 
 The AI's notes on it (tips, warnings, checkpoints, kept only when they pass the checks) are written by the runner while `RUNNER_WALKTHROUGH=1` is set in `/etc/questline/questline.env` (`bash deploy/set-env.sh RUNNER_WALKTHROUGH 1`, then restart `questline-runner`): a few steps of a chapter per run, routed like the other jobs (Sonnet at medium on Claude), waiting when the budget is lean. Progress shows in the runs list. The app role cannot write the walkthrough, so the runner writes the notes with `DATABASE_URL`.
 
+The quest book in French (5.5) is translated by the runner while `RUNNER_TRANSLATE=fr` is set (`bash deploy/set-env.sh RUNNER_TRANSLATE fr`, then restart `questline-runner`): about 30 texts per run, Gemini first like the other jobs, waiting when the budget is lean. `/atmons` shows the progress.
+
+To go faster, run batches side by side in lanes, each kept to one provider: `bash deploy/set-env.sh RUNNER_TRANSLATE_LANES gemini:2,claude:2`, then restart `questline-runner`. That is two lanes on Gemini and two on Claude, the most allowed (1 or 2 per provider; `gemini:2` alone is Gemini only). Unset, one batch runs at a time as before. Each lane has one batch at a time and no text is in two batches at once. A Gemini lane never moves to Claude: when Gemini is set aside, its lanes wait and the Claude lanes go on, and the other way round when Claude hits a plan limit. Claude lanes follow the governor like any job (Haiku at low, or the model set on `/settings`; they wait in lean or paused mode, above the 5-hour ceiling, and once Questline's scheduled share of the week is used, counting the Claude runs still going on). A failed run holds back its provider's lanes for 30 minutes. The runner's log names the lane of each run (`translate [gemini-1]`). Gemini lanes run two `agy` processes at once with the same setup (no tools); any other Gemini job waits for them to end.
+
 After a pack update, load the new version the same way. It is added beside the old one and becomes the one `/atmons` shows; everyone's quests marked done move over by quest id. The script prints what changed (quests added, removed, changed) and how many marks stayed behind on removed quests. A TODO task tied to a removed quest gets a comment saying so and keeps pointing at the old version.
 
 ## Minecraft save watcher
@@ -260,7 +264,7 @@ During each Gemini run, the executor edits three of `agy`'s files in `/var/lib/q
 - `antigravity-cli/settings.json`: a grant for each tool the job uses;
 - `config/hooks.json`: a gate that denies any other tool, including the shell and files.
 
-Leave the `questline-gate` hook and the `mcp(questline/...)` grants to the executor.
+Leave the `questline-gate` hook and the `mcp(questline/...)` grants to the executor. With [translation lanes](#minecraft-quest-book), two Gemini runs may share these edits: the first sets them up, the last undoes them, and the gate stays while either runs.
 
 ## Backups
 

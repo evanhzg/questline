@@ -6,6 +6,7 @@ import {
   pace,
   routeFor,
   runStatus,
+  shareOf,
   type Decision,
 } from "@questline/ai";
 import type { ExecRequest, Executor } from "./exec";
@@ -32,16 +33,58 @@ export interface WorkerDeps {
   mcp: { url: string; token: string } | null;
   now?: () => Date;
   log?: (msg: string) => void;
-  /** Kept between ticks: until when Gemini is set aside. */
-  state?: { geminiPausedUntil: Date | null };
+  /**
+   * Runs of a lane (translate.ts, RUNNER_TRANSLATE_LANES) start in the background, one per lane, beside
+   * at most one other job. Off (the `once` command, tests), every run is awaited as before.
+   */
+  parallel?: boolean;
+  /** Kept between ticks. */
+  state?: WorkerState;
 }
 
-/** Looks at the queue once and runs at most one job. */
-export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
+export interface WorkerState {
+  /** Until when Gemini is set aside. */
+  geminiPausedUntil: Date | null;
+  /** Until when Claude's lanes are set aside after a run hit a plan limit. Other jobs follow the governor. */
+  claudePausedUntil?: Date | null;
+  /** Lane runs going on in the background, by lane name. */
+  running?: Map<string, { provider: "claude" | "gemini"; job: string; done: Promise<void> }>;
+}
+
+/** Lane runs going on at once, at most (RUNNER_TRANSLATE_LANES allows two per provider). */
+export const MAX_LANE_RUNS = 4;
+
+/** A run queued for a lane carries it in its input: `{ lane: { name, provider } }`. */
+export type RunLane = { name: string; provider: "claude" | "gemini" };
+
+export function laneOf(input: unknown): RunLane | null {
+  const lane = (input as { lane?: Partial<RunLane> } | null)?.lane;
+  return lane &&
+    typeof lane.name === "string" &&
+    (lane.provider === "claude" || lane.provider === "gemini")
+    ? { name: lane.name, provider: lane.provider }
+    : null;
+}
+
+const label = (run: QueuedRun, lane: RunLane | null) =>
+  `${run.id} ${run.job}${lane ? ` [${lane.name}]` : ""}`;
+
+/** Waits for the lane runs still going on (the runner is stopping). */
+export async function drain(deps: WorkerDeps) {
+  await Promise.allSettled([...(deps.state?.running?.values() ?? [])].map((r) => r.done));
+}
+
+/**
+ * Looks at the queue once and runs at most one job in the foreground ("ran"). With `parallel`, it also
+ * starts the due runs of lanes that have none going on ("started").
+ */
+export async function tick(deps: WorkerDeps): Promise<"ran" | "started" | "idle"> {
   const now = (deps.now ?? (() => new Date()))();
   const { store } = deps;
   deps.state ??= { geminiPausedUntil: null };
-  const paused = deps.state.geminiPausedUntil;
+  const state = deps.state;
+  const running = (state.running ??= new Map());
+  const paused = state.geminiPausedUntil;
   // The owner's switches on /settings (4.2): a provider off is never used, a job off is skipped.
   const settings = await store.aiSettings();
   const geminiAvailable =
@@ -52,8 +95,19 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
   const spentPct = p.weekResetsAt
     ? await store.spentPct(new Date(p.weekResetsAt.getTime() - WEEK_MS))
     : { interactive: 0, scheduled: 0 };
+  // Claude runs still going on are not in the ledger yet: each counts at its job's measured cost, so
+  // lanes side by side never spend more of a share than the governor allows.
+  const inFlight = async (job: string) => {
+    const r = routeFor(settings, job);
+    if (r) spentPct[shareOf(r.class)] += (await store.estimatePct(job)) ?? 0;
+  };
+  for (const r of running.values()) if (r.provider === "claude") await inFlight(r.job);
+  let started = false;
 
   for (const run of await store.candidates(now, 20)) {
+    const lane = laneOf(run.input);
+    // One run at a time per lane, and never more lane runs than lanes allowed.
+    if (lane && (running.has(lane.name) || running.size >= MAX_LANE_RUNS)) continue;
     const spec = JOBS[run.job];
     const route = routeFor(settings, run.job);
     if (!spec || !route) {
@@ -62,6 +116,19 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
         error: `the runner has no job "${run.job}"`,
         finishedAt: now,
       });
+      continue;
+    }
+    // A provider set aside pauses its own lanes only; the other provider's lanes go on.
+    const aside =
+      lane?.provider === "gemini"
+        ? paused
+        : lane?.provider === "claude"
+          ? state.claudePausedUntil
+          : null;
+    if (aside && aside > now) {
+      const note = `${lane!.provider === "gemini" ? "Gemini" : "Claude"} is set aside until ${aside.toISOString()}; this lane waits`;
+      deps.log?.(`${label(run, lane)}: wait (${note})`);
+      await store.update(run.id, { note, notBefore: aside });
       continue;
     }
     const setting = settings.jobs[run.job];
@@ -77,9 +144,10 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
       preferGemini: deps.preferGemini ?? false,
       jobOff: setting?.off ?? false,
       claudeOff: !settings.providers.claude,
+      pin: lane?.provider,
       limits,
     });
-    deps.log?.(`${run.id} ${run.job}: ${d.action} (${d.note})`);
+    deps.log?.(`${label(run, lane)}: ${d.action} (${d.note})`);
 
     if (d.action === "wait") {
       await store.update(run.id, {
@@ -115,11 +183,22 @@ export async function tick(deps: WorkerDeps): Promise<"ran" | "idle"> {
         fiveHourPctBefore: p.fiveHourPct,
       });
       if (!claimed) continue;
-      await execute(deps, run, spec, d);
+      if (lane && deps.parallel) {
+        const done = execute(deps, run, spec, d, lane)
+          .catch((err) =>
+            deps.log?.(`${label(run, lane)}: ${err instanceof Error ? err.message : String(err)}`),
+          )
+          .finally(() => running.delete(lane.name));
+        running.set(lane.name, { provider: d.route.provider, job: run.job, done });
+        if (d.route.provider === "claude") await inFlight(run.job);
+        started = true;
+        continue;
+      }
+      await execute(deps, run, spec, d, lane);
       return "ran";
     }
   }
-  return "idle";
+  return started ? "started" : "idle";
 }
 
 async function execute(
@@ -127,9 +206,11 @@ async function execute(
   run: QueuedRun,
   spec: JobSpec,
   d: Extract<Decision, { action: "run" }>,
+  lane: RunLane | null = null,
 ) {
   const now = deps.now ?? (() => new Date());
   const gemini = d.route.provider === "gemini";
+  const name = label(run, lane);
   const useMcp = spec.mcpTools.length > 0;
   let result: ProviderResult;
   // False when the run never reached the AI (no MCP token, the executor down): it says nothing of sign-in.
@@ -138,7 +219,10 @@ async function execute(
     if (useMcp && !deps.mcp) {
       throw new Error("RUNNER_MCP_TOKEN is not set: this job needs the MCP server");
     }
-    const { prompt, schema } = await loadJob(spec, run.input);
+    // The lane is the runner's business, not the AI's.
+    const input = lane ? { ...(run.input as Record<string, unknown>) } : run.input;
+    if (lane) delete (input as Record<string, unknown>).lane;
+    const { prompt, schema } = await loadJob(spec, input);
     const req: ExecRequest = {
       runId: run.id,
       provider: d.route.provider,
@@ -179,6 +263,14 @@ async function execute(
     finishedAt,
   };
 
+  const state = deps.state!;
+  if (result.rateLimited && lane?.provider === "claude") {
+    // The other Claude lane would hit the same limit: both wait for it, Gemini's lanes go on.
+    const until = result.limits?.rejectedUntil ?? new Date(finishedAt.getTime() + 60 * 60_000);
+    if (!state.claudePausedUntil || state.claudePausedUntil < until) {
+      state.claudePausedUntil = until;
+    }
+  }
   if (result.rateLimited && run.attempts + 1 < MAX_ATTEMPTS) {
     const until = result.limits?.rejectedUntil ?? new Date(finishedAt.getTime() + 60 * 60_000);
     await deps.store.update(run.id, {
@@ -188,7 +280,7 @@ async function execute(
       notBefore: until,
       note: `stopped by a plan limit; tries again after ${until.toISOString()}`,
     });
-    deps.log?.(`${run.id} ${run.job}: rate limited, queued again for ${until.toISOString()}`);
+    deps.log?.(`${name}: rate limited, queued again for ${until.toISOString()}`);
     return;
   }
 
@@ -196,8 +288,11 @@ async function execute(
   if (gemini && !result.ok) {
     const kind = result.failure ?? "other";
     const until = new Date(finishedAt.getTime() + GEMINI_PAUSE_MS[kind]);
-    deps.state!.geminiPausedUntil = until;
-    await safeStatus(deps, { gemini: { pausedUntil: until.toISOString() } });
+    // Two Gemini lanes can fail together: the later end of the pause stands.
+    if (!state.geminiPausedUntil || state.geminiPausedUntil < until) {
+      state.geminiPausedUntil = until;
+      await safeStatus(deps, { gemini: { pausedUntil: until.toISOString() } });
+    }
     const why = {
       auth: "agy is not signed in",
       quota: "out of Gemini quota",
@@ -205,16 +300,19 @@ async function execute(
     }[kind];
     // The Claude retry overwrites the run's error, so the log keeps Gemini's.
     deps.log?.(
-      `${run.id} ${run.job}: ${why}; Gemini set aside until ${until.toISOString()}. ` +
+      `${name}: ${why}; Gemini set aside until ${until.toISOString()}. ` +
         `Error: ${(result.error ?? "none given").slice(0, 500)}`,
     );
     if (run.attempts + 1 < MAX_ATTEMPTS) {
+      // A Gemini lane stays on Gemini: its run waits for the pause to end.
       await deps.store.update(run.id, {
         ...patch,
         finishedAt: null,
         outcome: "QUEUED",
-        notBefore: null,
-        note: `${why}; Gemini set aside until ${until.toISOString()}, so this run goes to Claude`,
+        notBefore: lane ? until : null,
+        note: lane
+          ? `${why}; Gemini set aside until ${until.toISOString()}, so this lane waits for it`
+          : `${why}; Gemini set aside until ${until.toISOString()}, so this run goes to Claude`,
       });
       return;
     }
@@ -226,7 +324,7 @@ async function execute(
     outcome: result.ok ? "OK" : "FAILED",
     result: output as RunPatch["result"],
   });
-  deps.log?.(`${run.id} ${run.job}: ${result.ok ? "ok" : `failed: ${result.error}`}`);
+  deps.log?.(`${name}: ${result.ok ? "ok" : `failed: ${result.error}`}`);
 }
 
 /** The status is for the settings page: a failure to write it never stops a run. */

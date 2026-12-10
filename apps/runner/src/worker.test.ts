@@ -19,9 +19,9 @@ import {
   type RateLimits,
 } from "./provider";
 import type { QueuedRun, RunPatch, Store } from "./store";
-import { agyPaths, localExecutor, prepareWorkdir } from "./exec";
+import { agyPaths, localExecutor, prepareWorkdir, type ExecRequest } from "./exec";
 import { JOBS } from "./jobs";
-import { MAX_ATTEMPTS, tick, type WorkerDeps } from "./worker";
+import { MAX_ATTEMPTS, drain, tick, type WorkerDeps } from "./worker";
 
 const now = new Date(2026, 11, 7, 18, 0);
 const H = 3_600_000;
@@ -462,6 +462,252 @@ describe("tick with the owner's limits and approvals (4.3)", () => {
     await tick(deps);
     expect(seen!).toMatchObject({ model: "claude-sonnet-5-5", effort: "medium" });
     expect(run).toMatchObject({ model: "claude-sonnet-5-5", effort: "medium" });
+  });
+});
+
+describe("translation lanes (5.6.2)", () => {
+  /** A provider whose runs wait until the test lets each one end. */
+  const held = (result: () => ProviderResult) => {
+    const calls: ProviderRequest[] = [];
+    const ends: (() => void)[] = [];
+    const provider: Provider = (req) =>
+      new Promise((resolve) => {
+        calls.push(req);
+        ends.push(() => resolve(result()));
+      });
+    /** Waits until `n` runs in all have reached the provider, then ends those going on. */
+    const endAll = async (n: number) => {
+      await waitFor(() => calls.length >= n);
+      ends.splice(0).forEach((e) => e());
+    };
+    return { provider, calls, endAll };
+  };
+  const waitFor = async (cond: () => boolean) => {
+    for (let i = 0; i < 300 && !cond(); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(cond()).toBe(true);
+  };
+  const ok = () => ({ ...okResult(), structured: { translations: [] }, limits: null });
+  const laneRun = (add: ReturnType<typeof memoryStore>["add"], name: string) =>
+    add("translate", {
+      input: {
+        lang: "fr",
+        packId: "p",
+        game: "atmons",
+        entries: [{ key: `k-${name}`, text: "Hello" }],
+        lane: { name, provider: name.split("-")[0] },
+      },
+    });
+  const lanes = ["gemini-1", "gemini-2", "claude-1", "claude-2"];
+
+  it("starts one run per lane side by side, each on its own provider, even with Gemini first", async () => {
+    const gemini = held(ok);
+    const claude = held(ok);
+    const { deps, add } = setup(fresh, claude.provider, gemini.provider);
+    deps.preferGemini = true;
+    deps.parallel = true;
+    const log: string[] = [];
+    deps.log = (m) => log.push(m);
+    const runs = lanes.map((l) => laneRun(add, l));
+    const other = add("ping");
+
+    // The lanes start in the background; the one other job runs in the foreground beside them.
+    const ticked = tick(deps);
+    await waitFor(() => gemini.calls.length === 2 && claude.calls.length === 2);
+    expect(claude.calls.map((c) => c.model)).toEqual(["claude-haiku-5-5", "claude-haiku-5-5"]);
+    expect(runs.map((r) => [r.outcome, r.provider])).toEqual([
+      ["RUNNING", "gemini"],
+      ["RUNNING", "gemini"],
+      ["RUNNING", "claude"],
+      ["RUNNING", "claude"],
+    ]);
+    // The lane is the runner's: it is not in the prompt. Log lines name it.
+    expect(claude.calls[0]!.prompt).toContain("k-claude-1");
+    expect(claude.calls[0]!.prompt).not.toContain('"lane"');
+    expect(log.some((l) => l.startsWith(`${runs[2]!.id} translate [claude-1]: run (`))).toBe(true);
+
+    // The ping (Gemini first, with an MCP server) waits for agy until the Gemini lanes end.
+    expect(other.outcome).toBe("RUNNING");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(gemini.calls).toHaveLength(2);
+    await gemini.endAll(2);
+    await gemini.endAll(3);
+    expect(await ticked).toBe("ran");
+    expect(other).toMatchObject({ outcome: "OK", provider: "gemini" });
+    await claude.endAll(2);
+    await drain(deps);
+    expect(runs.every((r) => r.outcome === "OK")).toBe(true);
+    expect(log.some((l) => l === `${runs[3]!.id} translate [claude-2]: ok`)).toBe(true);
+    expect(deps.state!.running!.size).toBe(0);
+  });
+
+  it("runs one at a time per lane", async () => {
+    const claude = held(ok);
+    const { deps, add } = setup(fresh, claude.provider);
+    deps.parallel = true;
+    const first = laneRun(add, "claude-1");
+    const second = laneRun(add, "claude-1");
+    expect(await tick(deps)).toBe("started");
+    expect(await tick(deps)).toBe("idle");
+    expect([first.outcome, second.outcome]).toEqual(["RUNNING", "QUEUED"]);
+    await claude.endAll(1);
+    await drain(deps);
+    expect(await tick(deps)).toBe("started");
+    expect(second.outcome).toBe("RUNNING");
+    await claude.endAll(2);
+    await drain(deps);
+  });
+
+  it("sets Gemini's lanes aside after a Gemini failure while the Claude lanes go on", async () => {
+    const gemini = held(() => ({ ...emptyResult("RESOURCE_EXHAUSTED: quota"), failure: "quota" }));
+    const claude = held(ok);
+    const { deps, add } = setup(fresh, claude.provider, gemini.provider);
+    deps.parallel = true;
+    const g1 = laneRun(add, "gemini-1");
+    const c1 = laneRun(add, "claude-1");
+    expect(await tick(deps)).toBe("started");
+    await gemini.endAll(1);
+    await waitFor(() => g1.outcome === "QUEUED");
+
+    // The Gemini lane's run waits for Gemini; it does not go to Claude.
+    const until = new Date(now.getTime() + H);
+    expect(deps.state!.geminiPausedUntil).toEqual(until);
+    expect(g1).toMatchObject({ outcome: "QUEUED", notBefore: until, attempts: 1 });
+    expect(g1.note).toContain("this lane waits for it");
+
+    // Next batches: Gemini's lane waits, Claude's runs.
+    await claude.endAll(1);
+    await drain(deps);
+    const g2 = laneRun(add, "gemini-2");
+    const c2 = laneRun(add, "claude-2");
+    expect(await tick(deps)).toBe("started");
+    expect(g2).toMatchObject({ outcome: "QUEUED", notBefore: until });
+    expect(g2.note).toContain("Gemini is set aside");
+    expect(c2.outcome).toBe("RUNNING");
+    await claude.endAll(2);
+    await drain(deps);
+    expect(gemini.calls).toHaveLength(1);
+    expect(c1.outcome).toBe("OK");
+    expect(c2.outcome).toBe("OK");
+  });
+
+  it("sets Claude's lanes aside at a plan limit while the Gemini lanes go on", async () => {
+    const reset = new Date(now.getTime() + 2 * H);
+    const claude = held(() => ({
+      ...emptyResult("limit"),
+      rateLimited: true,
+      limits: { ...limits, rejectedUntil: reset },
+    }));
+    const gemini = held(ok);
+    const { deps, add } = setup(fresh, claude.provider, gemini.provider);
+    deps.parallel = true;
+    laneRun(add, "claude-1");
+    await tick(deps);
+    await claude.endAll(1);
+    await drain(deps);
+    expect(deps.state!.claudePausedUntil).toEqual(reset);
+
+    const c2 = laneRun(add, "claude-2");
+    const g1 = laneRun(add, "gemini-1");
+    await tick(deps);
+    expect(c2).toMatchObject({ outcome: "QUEUED", notBefore: reset });
+    expect(g1).toMatchObject({ outcome: "RUNNING", provider: "gemini" });
+    await gemini.endAll(1);
+    await drain(deps);
+    expect(g1.outcome).toBe("OK");
+  });
+
+  it("counts Claude lane runs going on against the budget share", async () => {
+    const claude = held(ok);
+    const { deps, add, store, settings } = setup(fresh, claude.provider);
+    deps.parallel = true;
+    // Each translation measured at 2.5% of the week; the owner's scheduled share is 2%.
+    store.estimatePct = async () => 2.5;
+    settings.usage = { ...settings.usage, scheduledPct: 2 };
+    const c1 = laneRun(add, "claude-1");
+    const c2 = laneRun(add, "claude-2");
+    await tick(deps);
+    expect(c1.outcome).toBe("RUNNING");
+    // Nothing in the ledger yet, but the run going on counts: the share is used, so the lane waits.
+    expect(c2.outcome).toBe("QUEUED");
+    expect(c2.note).toContain("scheduled share");
+    await claude.endAll(1);
+    await drain(deps);
+  });
+});
+
+describe("agy's files with several Gemini runs at once", () => {
+  const read = async (p: string) => JSON.parse(await readFile(p, "utf8"));
+  const req = (runId: string, mcp = false): ExecRequest => ({
+    runId,
+    provider: "gemini",
+    model: null,
+    effort: "low",
+    prompt: "x",
+    schema: null,
+    mcpTools: mcp ? ["get_profile"] : [],
+    builtinTools: [],
+    maxTurns: 3,
+    maxBudgetUsd: 0.5,
+    timeoutMs: 60_000,
+    mcp: mcp ? { url: "http://127.0.0.1:3801/mcp", token: "qlt_secret" } : null,
+  });
+
+  it("shares one setup between runs without tools, keeps the gate until the last ends, and keeps an MCP run apart", async () => {
+    const paths = agyPaths(geminiDir());
+    const ends = new Map<string, () => void>();
+    const seen: { run: string; gate: boolean; mcp: boolean }[] = [];
+    const gemini: Provider = async (r) => {
+      const hooks = await read(paths.hooks);
+      const mcp = await read(paths.mcpConfig).catch(() => ({}));
+      seen.push({
+        run: r.runId,
+        gate: !!hooks["questline-gate"],
+        mcp: !!mcp.mcpServers?.questline,
+      });
+      await new Promise<void>((resolve) => ends.set(r.runId, resolve));
+      return { ...okResult(), limits: null };
+    };
+    const exec = localExecutor({
+      providers: { claude: async () => okResult(), gemini },
+      workdir,
+      geminiDir: geminiDir(),
+    });
+    const settle = () => new Promise((r) => setTimeout(r, 30));
+
+    const a = exec(req("a"));
+    await settle();
+    const b = exec(req("b"));
+    await settle();
+    const withMcp = exec(req("m", true));
+    await settle();
+    // a and b share agy; the MCP run waits, and holds back any new run that would share.
+    const c = exec(req("c"));
+    await settle();
+    expect(seen.map((s) => s.run)).toEqual(["a", "b"]);
+
+    ends.get("a")!();
+    await a;
+    // b still runs: the gate is still there.
+    expect((await read(paths.hooks))["questline-gate"]).toBeTruthy();
+    ends.get("b")!();
+    await b;
+    await settle();
+    expect(seen.map((s) => s.run)).toEqual(["a", "b", "m"]);
+    ends.get("m")!();
+    await withMcp;
+    await settle();
+    ends.get("c")!();
+    await c;
+
+    expect(seen).toEqual([
+      { run: "a", gate: true, mcp: false },
+      { run: "b", gate: true, mcp: false },
+      { run: "m", gate: true, mcp: true },
+      { run: "c", gate: true, mcp: false },
+    ]);
+    // All undone at the end.
+    expect((await read(paths.hooks))["questline-gate"]).toBeUndefined();
+    expect((await read(paths.mcpConfig)).mcpServers?.questline).toBeUndefined();
   });
 });
 

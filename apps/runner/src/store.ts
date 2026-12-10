@@ -96,6 +96,7 @@ export function prismaStore(db: Db, accountId: string): Store {
       ...p,
       result: p.result === null ? undefined : p.result,
     }) as Prisma.AiRunUpdateManyMutationInput;
+  let statusWrites: Promise<void> = Promise.resolve();
 
   return {
     latestUsage: () =>
@@ -216,20 +217,27 @@ export function prismaStore(db: Db, accountId: string): Store {
         ).ai,
       ),
 
-    recordStatus: async (patch) => {
-      await as(async (tx) => {
-        const a = await tx.account.findUniqueOrThrow({
-          where: { id: accountId },
-          select: { aiStatus: true },
-        });
-        const next = mergeAiStatus(readAiStatus(a.aiStatus), patch);
-        await tx.account.update({
-          where: { id: accountId },
-          data: { aiStatus: next as unknown as Prisma.InputJsonValue },
-        });
-      });
+    // Read, merge, write: one at a time, since lane runs finish side by side (5.6.2).
+    recordStatus: (patch) => {
+      const write = statusWrites.then(() => mergeStatus(patch));
+      statusWrites = write.catch(() => {});
+      return write;
     },
   };
+
+  async function mergeStatus(patch: AiStatusPatch) {
+    await as(async (tx) => {
+      const a = await tx.account.findUniqueOrThrow({
+        where: { id: accountId },
+        select: { aiStatus: true },
+      });
+      const next = mergeAiStatus(readAiStatus(a.aiStatus), patch);
+      await tx.account.update({
+        where: { id: accountId },
+        data: { aiStatus: next as unknown as Prisma.InputJsonValue },
+      });
+    });
+  }
 }
 
 /** Queues a job at its route's priority, with the route it plans to take. Returns the run's id. */

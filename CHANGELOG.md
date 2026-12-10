@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.6.2
+
+A change to task 5.5 (translations), made after 5.6.1, so a patch of the newest version. The plan does not change.
+
+- **Translation lanes.** With `RUNNER_TRANSLATE_LANES=gemini:2,claude:2` (owner's choice: both providers, at most two lanes each and four in all), the runner translates the quest book in several batches side by side instead of one, to get through the ~8,800 French texts faster. Unset, nothing changes: one batch at a time, Gemini first.
+- **Each lane keeps to its provider.** A Gemini lane runs only on Gemini and a Claude lane only on Claude (the job's route: Haiku at low, or the model set on `/settings`), whatever `RUNNER_PREFER` says. When Gemini is set aside (sign-in, quota, error), its lanes wait for it and the Claude lanes go on; when a Claude lane hits a plan limit, the Claude lanes wait for the reset and the Gemini lanes go on. A failed run holds back its own provider's lanes for 30 minutes, as before.
+- **No text in two batches.** A new batch leaves out every text that a queued or running batch holds; finished batches are saved first, through the same checks, and saving stays safe to repeat.
+- **The governor still decides.** Claude lanes wait in lean or paused mode, above the 5-hour ceiling and once Questline's scheduled share of the week is used; Claude runs still going on count at their measured cost, so two lanes cannot pass the share together. Gemini lanes follow Gemini-first's rules, as translations did.
+- **Runner and executor.** Lane runs go on in the background, one per lane, beside at most one other job, which still runs as before. The AI executor takes up to five runs at once (it refused a second one), each with its own request and abort, still as the `questline-ai` user. Gemini runs that need the same `agy` setup (no tools, as translations) share it: the first sets it up, the last undoes it, and the gate that keeps `agy` off the shell and files stays while either runs; any other Gemini run waits for them. Status writes no longer overlap. On a stop, the runner lets lane runs finish.
+- Log lines name the lane (`translate [gemini-1]`). Documented in `deploy/README.md` ("Minecraft quest book") and `questline.env.example`; `set-env.sh` checks the value.
+
 ## 5.6.1
 
 A fix to task 5.5 (translations), made after 5.6.0, so a patch of the newest version.

@@ -214,6 +214,52 @@ describe("decide with Gemini first", () => {
   });
 });
 
+describe("decide for a translation lane (pinned provider)", () => {
+  const lean = reading({ weekPct: 55, resetsInDays: 4 });
+
+  it("keeps a Gemini lane on Gemini, and makes it wait rather than go to Claude", () => {
+    expect(decide(input("translate", { pin: "gemini" }))).toMatchObject({
+      action: "run",
+      route: { provider: "gemini", effort: "low" },
+      note: "Gemini lane",
+    });
+    // Like Gemini first today: Claude's lean mode does not stop it.
+    expect(decide(input("translate", { pin: "gemini", r: lean })).action).toBe("run");
+    expect(decide(input("translate", { pin: "gemini", geminiAvailable: false }))).toMatchObject({
+      action: "wait",
+      until: null,
+    });
+    expect(decide(input("translate", { pin: "gemini", jobOff: true })).action).toBe("rules");
+  });
+
+  it("keeps a Claude lane on Claude under every Claude rule, even with Gemini first", () => {
+    const c = { pin: "claude" as const, preferGemini: true };
+    expect(decide(input("translate", c))).toMatchObject({
+      action: "run",
+      route: { provider: "claude", model: MODELS.haiku, effort: "low" },
+    });
+    // Lean: translate's route waits. The 5-hour ceiling and a spent share stop it too.
+    expect(decide(input("translate", { ...c, r: lean })).action).toBe("wait");
+    const full = reading({ fiveHourPct: 90 });
+    expect(decide(input("translate", { ...c, r: full }))).toMatchObject({
+      action: "wait",
+      until: full.fiveHourResetsAt,
+    });
+    expect(
+      decide(input("translate", { ...c, spentPct: { interactive: 0, scheduled: 15 } })).action,
+    ).toBe("wait");
+    // Claude off in settings: the lane waits; it does not move to Gemini or skip the batch.
+    expect(decide(input("translate", { ...c, claudeOff: true }))).toMatchObject({
+      action: "wait",
+      note: "Claude lane: Claude is off in settings",
+    });
+    // A route that would go to Gemini in this mode waits instead.
+    expect(
+      decide(input("ai_comment", { pin: "claude", r: reading({ weekPct: 90 }) })),
+    ).toMatchObject({ action: "wait" });
+  });
+});
+
 describe("nextNight", () => {
   it("is null inside the window and the next 03:00 outside it", () => {
     expect(nextNight(new Date(2026, 11, 8, 4, 0))).toBeNull();
