@@ -370,7 +370,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "Sugar cane for paper and sugar without lifting a finger: observers watch the cane grow and fire pistons that break it, and hoppers under the water collect it into a chest.",
-    match: ["paper", "farming"],
+    match: ["food and farming"],
     machines: parts(
       ["minecraft:sugar_cane", 6],
       ["minecraft:piston", 6],
@@ -457,7 +457,7 @@ export const CLASSICS: Classic[] = [
     kind: "farm",
     summary:
       "Iron without mining: three villagers with beds and workstations, scared by a zombie they can see, call iron golems that fall into lava and drop their iron into a hopper.",
-    match: ["golem", "villager", "mining"],
+    match: ["villager", "mining"],
     machines: parts(
       ["minecraft:red_bed", 3],
       ["minecraft:composter", 3],
