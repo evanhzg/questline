@@ -232,6 +232,14 @@ The mod (5.3, `mods/questline-link`, NeoForge 1.21.1, Java 21) goes on the Minec
 
 On each login the player's team's whole book is sent once, so quests finished while Questline was away are caught up. Answers to `/ql ask` come from the AI runner, which works for the owner only: a friend's questions wait on their account. On a client with the mod, H shows or hides the HUD (Controls > Questline Link).
 
+### Your situation and the recipe export (5.9)
+
+Run the migration (`0022_minecraft_situation`); every update does it. Then put the new jar (5.9.0 or later) on the server.
+
+- **What is sent about a linked player:** their inventory (with armour, offhand and ender chest), the dimension and chunk they are in (never the exact position), Cobblemon's Pokédex (seen and caught) and the recipes in their recipe book. It goes at login, every 5 minutes when it changed, at once on a dimension change, and on `/ql sync`. It lands on the account the player linked, and shows on `/atmons` under In game, with advancements per mod. Unlinked players send nothing.
+- **Who decides:** the server, with `shareInventory`, `shareDimension`, `sharePokedex` and `shareRecipes` in `questline_link-server.toml` (all on by default), and each player, with `/ql share` (shows each kind) and `/ql share <kind> off` (kept in `world/questline_link/share.json`). A kind turned off is cleared on Questline, not kept.
+- **The recipe export:** at start (30 seconds in), the mod reads every recipe and item tag as the server loads them, after the pack's KubeJS scripts, and sends them when they changed since the last export (`exportRecipesOnChange`, on by default; the last one's digest is in `world/questline_link/export-fingerprint.txt`). An operator can send them any time with `/ql export`. Only a server token of the owner's account may send them. They go in gzip parts of up to 2,000 entries, so the proxy's 1 MB body limit is enough. Within a minute or so the runner writes them as the pack's recipe graph (`PackRecipe`, `PackTag`), gives each item the recipe the server really loads (the builds library then says "as the server loads it"), drops the recipes the scripts removed, and works the builds' costs out again. The runner's log line starts with `recipe export`.
+
 ## Gemini
 
 With Gemini set up, **every job runs on Gemini first**, on your Google AI Pro plan, so your Claude usage stays yours. Claude takes over only when a Gemini run fails. Gemini is then set aside for 6 hours if `agy` is not signed in, 1 hour if its quota ran out, or 15 minutes for any other error. Meanwhile the run, and any job that follows, goes to Claude under the usual quota rules. `runner.sh status` shows which provider ran each job.

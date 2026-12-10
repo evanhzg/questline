@@ -104,6 +104,8 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       sharesOut,
       sharesIn,
       minecraftLinks,
+      minecraftSituations,
+      recipeExports,
     ] = await Promise.all([
       tx.device.findMany(by),
       tx.progress.findMany(by),
@@ -127,6 +129,9 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       tx.share.findMany({ where: { ownerId: accountId } }),
       tx.share.findMany({ where: { friendId: accountId } }),
       tx.minecraftLink.findMany(by),
+      tx.minecraftSituation.findMany(by),
+      // The parts' recipes are the server's game data, not yours: only what was received and when.
+      tx.recipeExport.findMany({ ...by, omit: { data: true } }),
     ]);
     return {
       exportedAt: now.toISOString(),
@@ -155,6 +160,8 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       sharesOut,
       sharesIn,
       minecraftLinks,
+      minecraftSituations,
+      recipeExports,
     };
   });
 }
@@ -190,6 +197,8 @@ export async function deleteAccount(db: Db, accountId: string, confirm: string):
     await tx.reading.deleteMany(by);
     // Links made by this account's players, then this account's servers (friends' links on them go too).
     await tx.minecraftLink.deleteMany(by);
+    await tx.minecraftSituation.deleteMany(by);
+    await tx.recipeExport.deleteMany(by);
     await tx.linkCode.deleteMany(by);
     await tx.device.deleteMany(by);
     await tx.progress.deleteMany(by);

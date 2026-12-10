@@ -51,5 +51,35 @@
   "commands.questline_link.where.head": "%s in the quest book:",
   "commands.questline_link.where.task": "- %s (%s): asks for it",
   "commands.questline_link.where.reward": "- %s (%s): gives it",
-  "commands.questline_link.where.done": "%s, done"
+  "commands.questline_link.where.done": "%s, done",
+
+  "commands.questline_link.help.sync": "/ql sync: send Questline what you share now (it is also sent at login, every 5 minutes when it changed, and when you change dimension)",
+  "commands.questline_link.help.share": "/ql share [kind on|off]: see or change what this server sends Questline about you",
+  "commands.questline_link.help.export": "/ql export: send the server's recipes and item tags to Questline (operators)",
+
+  "commands.questline_link.sync.ok": "Sent to Questline. See it on the website, under All the Mons.",
+  "commands.questline_link.sync.nothing": "Nothing to send: this server shares nothing about you, or you turned every kind off (/ql share).",
+  "commands.questline_link.sync.failed": "Questline did not take it. The server owner can look at the server log.",
+
+  "commands.questline_link.share.head": "What this server sends Questline about you:",
+  "commands.questline_link.share.line": "- %s: %s",
+  "commands.questline_link.share.on": "on",
+  "commands.questline_link.share.off": "off (you turned it off)",
+  "commands.questline_link.share.server_off": "off on this server",
+  "commands.questline_link.share.missing": "not available (Cobblemon is not installed)",
+  "commands.questline_link.share.hint": "Change one with /ql share <kind> on or off: inventory, dimension, pokedex, recipes.",
+  "commands.questline_link.share.kind.inventory": "Inventory (with armour, offhand and ender chest)",
+  "commands.questline_link.share.kind.dimension": "Dimension and chunk",
+  "commands.questline_link.share.kind.pokedex": "Pokédex",
+  "commands.questline_link.share.kind.recipes": "Recipe book",
+  "commands.questline_link.share.set_on": "%s: sent again.",
+  "commands.questline_link.share.set_off": "%s: no longer sent, and Questline forgets what it had.",
+  "commands.questline_link.share.server_off_note": "This server does not send it anyway: the owner turned it off.",
+  "commands.questline_link.share.not_saved": "Your choice could not be saved, so it lasts until the server restarts.",
+
+  "commands.questline_link.export.started": "Reading the server's recipes...",
+  "commands.questline_link.export.sending": "Sending %s recipes and %s item tags in %s parts...",
+  "commands.questline_link.export.ok": "Recipe export sent: %s recipes, %s item tags. Questline uses them within a few minutes.",
+  "commands.questline_link.export.failed": "The recipe export failed (%s). See the server log.",
+  "commands.questline_link.export.busy": "A recipe export is already under way."
 }

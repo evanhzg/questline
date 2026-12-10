@@ -61,7 +61,13 @@ export type BuildPart = {
   name: string;
   count: number;
   /** One recipe for it from the pack's files, when there is one. */
-  recipe?: { type: string; makes: number; ingredients: NamedIngredient[] };
+  recipe?: {
+    type: string;
+    makes: number;
+    ingredients: NamedIngredient[];
+    /** As the server loads it (Questline Link's export, 5.9), not read from the pack's files. */
+    exported?: boolean;
+  };
   /** The pack's scripts name it: its recipe may differ in game. */
   scripted?: boolean;
 };
@@ -273,10 +279,12 @@ export function enrichBuild(
               type: f.recipe.type,
               makes: f.recipe.count,
               ingredients: f.recipe.ingredients.map((i) => named(i, facts)),
+              ...(f.recipe.source === "export" ? { exported: true } : {}),
             },
           }
         : {}),
-      ...(f?.scripted ? { scripted: true } : {}),
+      // A recipe from the server's export already has the pack's script changes in it.
+      ...(f?.scripted && f.recipe?.source !== "export" ? { scripted: true } : {}),
     };
   };
   const machines = draft.machines.map(part);

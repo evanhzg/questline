@@ -2,6 +2,7 @@ package questline.link;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandBuildContext;
@@ -14,11 +15,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code /ql}: link, next, done, skip, ask, where, help. Every player may use it; it acts for the
- * player who types it, never for another one.
+ * {@code /ql}: link, next, done, skip, ask, where, sync, share, help. Every player may use it; it acts
+ * for the player who types it, never for another one. {@code /ql export} is for operators.
  */
 final class QlCommand {
-    private static final String[] HELP = {"link", "next", "done", "skip", "ask", "where"};
+    private static final String[] HELP = {"link", "next", "done", "skip", "ask", "where", "sync", "share"};
 
     private QlCommand() {}
 
@@ -38,7 +39,25 @@ final class QlCommand {
                 .then(Commands.literal("where")
                         .executes(c -> whereHeld(link, player(c)))
                         .then(Commands.argument("item", ItemArgument.item(ctx))
-                                .executes(c -> where(link, player(c), ItemArgument.getItem(c, "item").getItem())))));
+                                .executes(c -> where(link, player(c), ItemArgument.getItem(c, "item").getItem()))))
+                .then(Commands.literal("sync").executes(c -> link.syncNow(player(c))))
+                .then(share(link))
+                // The server's recipes for Questline's builds library: operators only.
+                .then(Commands.literal("export")
+                        .requires(s -> s.hasPermission(2))
+                        .executes(c -> link.exportNow(c.getSource()))));
+    }
+
+    /** {@code /ql share}, and {@code /ql share <kind> on|off} for each kind. */
+    private static LiteralArgumentBuilder<CommandSourceStack> share(LinkServer link) {
+        LiteralArgumentBuilder<CommandSourceStack> b = Commands.literal("share")
+                .executes(c -> link.shareList(player(c)));
+        for (String kind : Situation.KINDS) {
+            b.then(Commands.literal(kind)
+                    .then(Commands.literal("on").executes(c -> link.shareSet(player(c), kind, true)))
+                    .then(Commands.literal("off").executes(c -> link.shareSet(player(c), kind, false))));
+        }
+        return b;
     }
 
     private static ServerPlayer player(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -49,6 +68,7 @@ final class QlCommand {
         ServerPlayer p = player(c);
         link.say(p, "help.title");
         for (String h : HELP) link.say(p, "help." + h);
+        if (c.getSource().hasPermission(2)) link.say(p, "help.export");
         return 1;
     }
 

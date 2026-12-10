@@ -23,6 +23,7 @@ import { notifyTick } from "./notify";
 import { parseLanes, translateTick } from "./translate";
 import { walkthroughTick } from "./walkthrough";
 import { buildsTick } from "./builds";
+import { applyExports } from "./recipes";
 import { prismaNotify } from "./notify-send";
 import { executorInfo, remoteExecutor } from "./remote";
 import { hasRunFor, ownerAccountId, prismaStore, queueRun } from "./store";
@@ -187,6 +188,12 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await walkthroughTick(db, packDb, accountId, walkthroughNotes, new Date(), log);
     } catch (err) {
       log(`walkthrough notes failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      // The server's recipe export (5.9), once every part is in. No AI.
+      await applyExports(db, packDb, accountId, log);
+    } catch (err) {
+      log(`recipe export failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       // The builds library (5.8): drafts while RUNNER_BUILDS is on; the owner's answers are always published.

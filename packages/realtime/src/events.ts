@@ -14,6 +14,8 @@ export interface ServerToClientEvents {
     day?: string;
   }) => void;
   "proposal.changed": (p: { proposalId: string }) => void;
+  /** Questline Link reported a linked player's situation (5.9). */
+  "situation.changed": (p: { player: string }) => void;
   "ai.budget": (p: { fiveHourPct: number; weekPct: number; mode: AiBudgetMode }) => void;
 }
 

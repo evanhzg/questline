@@ -60,7 +60,7 @@ class LangFilesTest {
     @Test
     void everyKeyTheCodeUsesExists() throws IOException {
         Set<String> used = new TreeSet<>();
-        Pattern say = Pattern.compile("say\\([a-z]+, \"([a-z_.]+)\"[,)]");
+        Pattern say = Pattern.compile("(?:say|tell)\\([a-z]+, \"([a-z_.]+)\"[,)]");
         Pattern cmd = Pattern.compile("\\bcmd\\(\"([a-z_.]+)\"\\)");
         Pattern hud = Pattern.compile("\\bhud\\(\"([a-z_.]+)\"\\)");
         Path src = Path.of("src/main/java");
@@ -73,8 +73,9 @@ class LangFilesTest {
             }
         }
         // Built from parts in the code: /ql help's lines, done and skip, the HUD switch.
-        for (String h : List.of("link", "next", "done", "skip", "ask", "where"))
+        for (String h : List.of("link", "next", "done", "skip", "ask", "where", "sync", "share", "export"))
             used.add("commands.questline_link.help." + h);
+        for (String k : Situation.KINDS) used.add("commands.questline_link.share.kind." + k);
         for (String how : List.of("done", "skip"))
             for (String end : List.of("ok", "none")) used.add("commands.questline_link." + how + "." + end);
         used.add("hud.questline_link.on");

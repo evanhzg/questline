@@ -1,14 +1,21 @@
 package questline.link;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -20,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -38,6 +46,10 @@ public final class LinkServer {
     /** An answer to /ql ask is looked for every 15 s, for 10 minutes. */
     private static final long ASK_POLL_SECONDS = 15;
     private static final int ASK_POLLS = 40;
+    /** A linked player's situation is looked at every 5 minutes and sent when it changed (5.9). */
+    private static final long SITUATION_MINUTES = 5;
+    /** The recipe export at start waits for the server to settle. */
+    private static final long EXPORT_DELAY_SECONDS = 30;
 
     private final Api api;
     private final Lang lang;
@@ -49,6 +61,15 @@ public final class LinkServer {
     private final Set<UUID> busy = ConcurrentHashMap.newKeySet();
     /** Players told once, since the server started, that they are not linked. */
     private final Set<UUID> hinted = ConcurrentHashMap.newKeySet();
+    /** Per player, the digest of each situation kind Questline last took (5.9). */
+    private final Map<UUID, Map<String, String>> situationSent = new ConcurrentHashMap<>();
+    /** Players with a situation report under way. */
+    private final Set<UUID> syncing = ConcurrentHashMap.newKeySet();
+    /** Players Questline answered "not linked" for since they logged in: not sent again until /ql. */
+    private final Set<UUID> unlinked = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean exporting = new AtomicBoolean();
+    private volatile ShareStore shares = new ShareStore(null);
+    private volatile Path dataDir;
     private volatile MinecraftServer server;
     private ScheduledExecutorService timer;
 
@@ -69,8 +90,17 @@ public final class LinkServer {
             return t;
         });
         timer.scheduleWithFixedDelay(this::flushQuietly, FLUSH_SECONDS, FLUSH_SECONDS, TimeUnit.SECONDS);
-        if (!api.configured())
+        dataDir = s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().resolve("questline_link");
+        shares = new ShareStore(dataDir.resolve("share.json")).load();
+        timer.scheduleWithFixedDelay(() -> s.execute(this::syncAll), SITUATION_MINUTES, SITUATION_MINUTES,
+                TimeUnit.MINUTES);
+        if (!api.configured()) {
             LOG.info("Questline Link: no url or token in serverconfig/questline_link-server.toml; nothing is sent.");
+        } else if (LinkConfig.exportRecipes()) {
+            timer.schedule(() -> s.execute(() -> {
+                if (exporting.compareAndSet(false, true)) export(null, false);
+            }), EXPORT_DELAY_SECONDS, TimeUnit.SECONDS);
+        }
     }
 
     public void stop() {
@@ -79,6 +109,9 @@ public final class LinkServer {
         last.clear();
         busy.clear();
         hinted.clear();
+        situationSent.clear();
+        syncing.clear();
+        unlinked.clear();
         server = null;
     }
 
@@ -133,9 +166,11 @@ public final class LinkServer {
         sync.thenCompose(r -> api.post("/api/minecraft/command", Api.commandBody("next", id, null)))
                 .thenAccept(r -> onPlayer(id, pl -> {
                     if (r.status() == 403) {
+                        unlinked.add(id);
                         if (hinted.add(id)) say(pl, "not_linked");
                     } else if (r.ok()) {
                         remember(pl, Api.nextAnswer(r.body()));
+                        sync(pl, true, null);
                     }
                 }));
     }
@@ -143,6 +178,13 @@ public final class LinkServer {
     public void logout(ServerPlayer p) {
         last.remove(p.getUUID());
         busy.remove(p.getUUID());
+        situationSent.remove(p.getUUID());
+        unlinked.remove(p.getUUID());
+    }
+
+    /** A linked player changed dimension: where they are is sent at once (5.9). */
+    public void changedDimension(ServerPlayer p) {
+        if (api.configured() && !unlinked.contains(p.getUUID())) sync(p, false, null);
     }
 
     private void flushQuietly() {
@@ -195,7 +237,238 @@ public final class LinkServer {
         PacketDistributor.sendToPlayer(p, payload);
     }
 
+    // Situation (5.9) -----------------------------------------------------------------------------
+
+    /** The server shares this kind, the player did not turn it off, and it can be read here. */
+    boolean shared(ServerPlayer p, String kind) {
+        return LinkConfig.shares(kind) && !shares.isOff(p.getUUID(), kind)
+                && (!Situation.POKEDEX.equals(kind) || CobblemonBridge.installed());
+    }
+
+    private void syncAll() {
+        MinecraftServer s = server;
+        if (s == null || !api.configured()) return;
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) {
+            if (!unlinked.contains(p.getUUID())) sync(p, false, null);
+        }
+    }
+
+    /**
+     * On the server thread: reads what the player shares and sends the kinds that changed since
+     * Questline last took them (all of them when {@code force}), with the kinds turned off. False when
+     * a report for the player is already under way. {@code after} gets Questline's answer, or null when
+     * nothing changed.
+     */
+    private boolean sync(ServerPlayer p, boolean force, Consumer<Api.Reply> after) {
+        if (!api.configured()) return false;
+        UUID id = p.getUUID();
+        if (!syncing.add(id)) return false;
+        Situation.Delta d;
+        try {
+            Situation.Snapshot snap = SituationReader.read(p, shared(p, Situation.INVENTORY),
+                    shared(p, Situation.DIMENSION), shared(p, Situation.POKEDEX), shared(p, Situation.RECIPES));
+            Map<String, JsonElement> kinds = Situation.kinds(snap);
+            d = Situation.delta(kinds, situationSent.getOrDefault(id, Map.of()), force);
+        } catch (RuntimeException e) {
+            syncing.remove(id);
+            LOG.warn("Questline Link: reading a player's situation failed", e);
+            return false;
+        }
+        if (d.isEmpty()) {
+            syncing.remove(id);
+            if (after != null) after.accept(null);
+            return true;
+        }
+        api.postGzip("/api/minecraft/situation", Situation.body(id, p.getGameProfile().getName(), d))
+                .thenAccept(r -> {
+                    syncing.remove(id);
+                    if (r.ok()) {
+                        situationSent.computeIfAbsent(id, k -> new ConcurrentHashMap<>()).putAll(d.digests());
+                    } else if (r.status() == 403) {
+                        unlinked.add(id);
+                    } else if (!r.unreachable()) {
+                        LOG.warn("Questline Link: situation refused ({})", r.status());
+                    }
+                    if (after != null) after.accept(r);
+                });
+        return true;
+    }
+
+    // Recipe export (5.9) ---------------------------------------------------------------------------
+
+    /** A message for whoever ran a command: a player in their language, the console in English. */
+    MutableComponent msgFor(CommandSourceStack src, String key, Object... args) {
+        ServerPlayer p = src.getPlayer();
+        String locale = p == null ? "en_us" : p.clientInformation().language();
+        return Component.translatableWithFallback(cmd(key), lang.text(locale, cmd(key)), args);
+    }
+
+    /** Tells whoever ran a command, from any thread; nobody when the export started by itself. */
+    void tell(CommandSourceStack src, String key, Object... args) {
+        MinecraftServer s = server;
+        if (src == null || s == null) return;
+        s.execute(() -> src.sendSuccess(() -> msgFor(src, key, args), false));
+    }
+
+    /**
+     * On the server thread: reads every recipe and item tag, then sends them in parts on a thread of
+     * their own. Not sent when {@code force} is false and they equal the last export sent from this
+     * world. The caller set {@link #exporting}; it is cleared when done.
+     */
+    private void export(CommandSourceStack src, boolean force) {
+        MinecraftServer s = server;
+        if (s == null) {
+            exporting.set(false);
+            return;
+        }
+        RecipeReader.Read read;
+        try {
+            read = RecipeReader.read(s);
+        } catch (RuntimeException e) {
+            exporting.set(false);
+            LOG.warn("Questline Link: reading the recipes failed", e);
+            tell(src, "export.failed", "read");
+            return;
+        }
+        Thread t = new Thread(() -> {
+            try {
+                sendExport(src, force, read);
+            } catch (RuntimeException e) {
+                LOG.warn("Questline Link: the recipe export failed", e);
+                tell(src, "export.failed", "error");
+            } finally {
+                exporting.set(false);
+            }
+        }, "Questline Link export");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void sendExport(CommandSourceStack src, boolean force, RecipeReader.Read read) {
+        List<RecipeExport.Recipe> recipes = RecipeExport.clean(read.recipes());
+        List<RecipeExport.Tag> tags = RecipeExport.cleanTags(read.tags());
+        String fp = RecipeExport.fingerprint(recipes, tags);
+        if (!force && fp.equals(lastFingerprint())) {
+            LOG.info("Questline Link: the recipes are unchanged since the last export; not sent");
+            return;
+        }
+        String exportId = UUID.randomUUID().toString().replace("-", "");
+        List<JsonObject> parts = RecipeExport.parts(exportId, fp, recipes, tags);
+        tell(src, "export.sending", recipes.size(), tags.size(), parts.size());
+        LOG.info("Questline Link: sending {} recipes and {} tags in {} parts", recipes.size(), tags.size(),
+                parts.size());
+        for (JsonObject part : parts) {
+            Api.Reply r = null;
+            for (int attempt = 0; attempt < 3; attempt++) {
+                r = api.postGzip("/api/minecraft/recipes", part).join();
+                if (!r.unreachable()) break;
+                try {
+                    Thread.sleep(5_000L * (attempt + 1));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+            if (r == null || !r.ok()) {
+                int status = r == null ? 0 : r.status();
+                LOG.warn("Questline Link: a recipe export part was refused ({})", status);
+                tell(src, "export.failed", String.valueOf(status));
+                return;
+            }
+        }
+        saveFingerprint(fp);
+        tell(src, "export.ok", recipes.size(), tags.size());
+        LOG.info("Questline Link: recipe export sent");
+    }
+
+    private Path fingerprintFile() {
+        Path d = dataDir;
+        return d == null ? null : d.resolve("export-fingerprint.txt");
+    }
+
+    private String lastFingerprint() {
+        Path f = fingerprintFile();
+        try {
+            return f == null ? "" : Files.readString(f, StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private void saveFingerprint(String fp) {
+        Path f = fingerprintFile();
+        if (f == null) return;
+        try {
+            Files.createDirectories(f.getParent());
+            Files.writeString(f, fp, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOG.warn("Questline Link: could not keep the export's fingerprint", e);
+        }
+    }
+
     // Commands ------------------------------------------------------------------------------------
+
+    /** {@code /ql sync}: sends everything the player shares now. */
+    int syncNow(ServerPlayer p) {
+        if (!api.configured()) {
+            say(p, "not_configured");
+            return 0;
+        }
+        UUID id = p.getUUID();
+        boolean any = Situation.KINDS.stream().anyMatch(k -> shared(p, k));
+        boolean sent = sync(p, true, r -> onPlayer(id, pl -> {
+            if (r == null || r.ok()) say(pl, any ? "sync.ok" : "sync.nothing");
+            else if (r.unreachable()) say(pl, "unreachable");
+            else if (r.status() == 401) say(pl, "refused");
+            else if (r.status() == 403) say(pl, "not_linked");
+            else say(pl, "sync.failed");
+        }));
+        if (!sent) say(p, "busy");
+        return sent ? 1 : 0;
+    }
+
+    /** {@code /ql share}: what is sent about the player, kind by kind. */
+    int shareList(ServerPlayer p) {
+        say(p, "share.head");
+        for (String k : Situation.KINDS) {
+            String state = !LinkConfig.shares(k) ? cmd("share.server_off")
+                    : Situation.POKEDEX.equals(k) && !CobblemonBridge.installed() ? cmd("share.missing")
+                    : shares.isOff(p.getUUID(), k) ? cmd("share.off")
+                    : cmd("share.on");
+            say(p, "share.line", kindName(p, k), msg(p, state));
+        }
+        say(p, "share.hint");
+        return 1;
+    }
+
+    /** {@code /ql share <kind> on|off}: turned off, what Questline holds of it is cleared. */
+    int shareSet(ServerPlayer p, String kind, boolean on) {
+        if (!shares.set(p.getUUID(), kind, on)) say(p, "share.not_saved");
+        if (on) say(p, "share.set_on", kindName(p, kind));
+        else say(p, "share.set_off", kindName(p, kind));
+        if (on && !LinkConfig.shares(kind)) say(p, "share.server_off_note");
+        if (api.configured() && !unlinked.contains(p.getUUID())) sync(p, false, null);
+        return 1;
+    }
+
+    private MutableComponent kindName(ServerPlayer p, String kind) {
+        return msg(p, cmd("share.kind." + kind));
+    }
+
+    /** {@code /ql export}, for operators: reads and sends every recipe and tag now. */
+    int exportNow(CommandSourceStack src) {
+        if (!api.configured()) {
+            tell(src, "not_configured");
+            return 0;
+        }
+        if (!exporting.compareAndSet(false, true)) {
+            tell(src, "export.busy");
+            return 0;
+        }
+        tell(src, "export.started");
+        export(src, true);
+        return 1;
+    }
 
     /**
      * Sends a call for the player, unless one is under way, and handles the answers every command
@@ -230,6 +503,8 @@ public final class LinkServer {
             if (pl == null) return;
             if (r.ok()) {
                 say(pl, "link.ok");
+                unlinked.remove(id);
+                sync(pl, true, null);
                 QuestSource.TeamDone t = quests.teamDone(pl);
                 if (t != null && !t.done().isEmpty()) outbox.addQuests(t.team(), t.done(), List.of(id));
                 refresh(id);

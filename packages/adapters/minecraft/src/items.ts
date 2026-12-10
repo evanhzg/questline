@@ -16,6 +16,8 @@ export type ItemRecipe = {
   /** How many it makes. */
   count: number;
   ingredients: Ingredient[];
+  /** "export": as the server loads it, from Questline Link (5.9). Unset: read from the pack's files. */
+  source?: "export";
 };
 
 export type PackItem = {

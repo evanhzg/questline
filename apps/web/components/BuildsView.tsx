@@ -81,7 +81,11 @@ function BuildCard({ build, where }: { build: Build; where?: StepRef }) {
                 ))}
               </ul>
               <small className="wt-source">
-                One recipe down, from the pack&apos;s recipe files
+                One recipe down,{" "}
+                {build.machines.some((m) => m.recipe) &&
+                build.machines.every((m) => !m.recipe || m.recipe.exported)
+                  ? "as the server loads it"
+                  : "from the pack's recipe files"}
                 {build.costGaps.noRecipe.length
                   ? `; no recipe found for ${build.costGaps.noRecipe.join(", ")}`
                   : ""}

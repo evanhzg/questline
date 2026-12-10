@@ -9,6 +9,20 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.9.0
+
+Task 5.9: Questline Link reports your situation, in depth. Also: 5.13 on the roadmap now has a builder storage block (owner, 2026-12-10).
+
+- **What the mod sends about a linked player** (owner's choice: all four): their inventory with armour, offhand and ender chest (item and count), the dimension and chunk they are in (never the exact position), Cobblemon's Pokédex (species seen and caught, read through Cobblemon's own API, and left out when Cobblemon is missing) and the recipes in their recipe book. It goes to `POST /api/minecraft/situation`, gzip, and lands on the account the player linked on that server (`MinecraftSituation`, migration 0022, row-level security). Unlinked players send nothing.
+- **When** (owner's choice): at login, every 5 minutes when something changed (only the kinds that changed are sent), at once on a dimension change, and on `/ql sync`.
+- **Who decides** (owner's choice: both): the server, with `shareInventory`, `shareDimension`, `sharePokedex` and `shareRecipes` in its config, and each player, with `/ql share` (shows each kind) and `/ql share <kind> on|off`, kept in the world folder. A kind turned off is cleared on Questline, not kept.
+- **In game, on `/atmons`.** Each linked player's place, what they carry (most first, by the pack's item names), Pokédex counts, recipe book size, and advancements per mod as the tech milestones.
+- **The recipe graph** (owner's choice: operator command and on pack change). `/ql export`, for operators, and an export 30 seconds after start whenever the recipes changed since the last one, send every recipe and item tag as the server loads them, after the pack's KubeJS scripts, in gzip parts small enough for the proxy. Only the owner's servers may send them. The runner joins a complete export and writes it as the pack's shared recipe graph (`PackRecipe`, `PackTag`), gives each item the recipe the server really loads (a crafting-table recipe first, then the item's own mod, then the fewest inputs, with tags shown by name), drops the recipes the scripts removed, and works the builds' costs out again; the builds page then says "as the server loads it".
+- **Gzip bodies.** Every API route now takes a gzip request body (`Content-Encoding: gzip`), unpacked to at most 64 MB.
+- Your data export and account deletion include the situation and the export records.
+- **Roadmap: 5.13.** Besides placing ghosts, the remote links a builder storage block to a ghost: once the storage holds every block the ghost needs, it builds it, block by block, fast and animated, using up what it holds, and only where the player may build.
+- Tests: the mod's bodies, change detection, share file, input merging, parts and gzip (Java); the situation and export inputs, gzip reading, recipe choice and tags (TypeScript); the routes' storage and the runner's apply step (Postgres, in CI). Not yet run on the real server.
+
 ## 5.8.0
 
 Task 5.8: the builds and automation library.

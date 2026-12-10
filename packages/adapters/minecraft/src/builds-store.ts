@@ -183,21 +183,10 @@ export async function carryBuilds(
   for (const r of old) {
     const b = r.content as unknown as Build;
     if (have.has(b.key)) continue;
-    const draft: BuildDraft = {
-      key: b.key,
-      title: b.title,
-      kind: b.kind,
-      summary: b.summary,
-      chapter: b.chapter,
-      step: b.step,
-      machines: b.machines.map((m) => ({ item: m.item, count: m.count })),
-      materials: b.materials.map((m) => ({ item: m.item, count: m.count })),
-      steps: b.steps,
-    };
     const res = await publishBuilds(
       db,
       packId,
-      [draft],
+      [asDraft(b)],
       r.proposalId,
       b.accepted ? new Date(b.accepted) : r.createdAt,
     );
@@ -205,4 +194,43 @@ export async function carryBuilds(
     dropped.push(...res.skipped);
   }
   return { carried, dropped };
+}
+
+/** A library build back as the draft it was accepted from. */
+function asDraft(b: Build): BuildDraft {
+  return {
+    key: b.key,
+    title: b.title,
+    kind: b.kind,
+    summary: b.summary,
+    chapter: b.chapter,
+    step: b.step,
+    machines: b.machines.map((m) => ({ item: m.item, count: m.count })),
+    materials: b.materials.map((m) => ({ item: m.item, count: m.count })),
+    steps: b.steps,
+  };
+}
+
+/**
+ * Works out every build's names and costs again from the pack's items, after its recipes changed (the
+ * server's export, 5.9). A build whose step is gone stays as it was. Returns how many were written.
+ */
+export async function refreshBuilds(db: Db, packId: string): Promise<number> {
+  const rows = await db.packBuild.findMany({
+    where: { packId },
+    select: { content: true, proposalId: true, createdAt: true },
+  });
+  let written = 0;
+  for (const r of rows) {
+    const b = r.content as unknown as Build;
+    const res = await publishBuilds(
+      db,
+      packId,
+      [asDraft(b)],
+      r.proposalId,
+      b.accepted ? new Date(b.accepted) : r.createdAt,
+    );
+    written += res.written.length;
+  }
+  return written;
 }
