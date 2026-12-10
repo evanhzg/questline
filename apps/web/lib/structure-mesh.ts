@@ -138,7 +138,8 @@ function faceQuad(d: Dir, box: number[]): { p: Vec[]; uv: [number, number][] } {
 export function blockColor(block: string): string {
   let h = 0;
   for (const c of block) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `hsl(${h % 360} 30% ${45 + ((h >> 9) % 20)}%)`;
+  // With commas: three.js reads only that form, and draws anything else white.
+  return `hsl(${h % 360}, 30%, ${45 + ((h >> 9) % 20)}%)`;
 }
 
 const FULL = [0, 0, 0, 16, 16, 16];

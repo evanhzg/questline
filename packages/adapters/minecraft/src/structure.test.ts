@@ -194,6 +194,30 @@ describe("checkStructure", () => {
     ).toMatch(/second block/);
     expect(bad({ ...base, blocks: [[0, 0, 0, 1]] })).toBe("no blocks but air");
   });
+
+  it("keeps an item stand-in and a credit, and turns down bad ones", () => {
+    const credit = {
+      by: "a1qs",
+      work: "Mekanism Ponders",
+      licence: "LGPL-3.0",
+      url: "https://github.com/a1qs/x",
+    };
+    const s = ok({
+      ...base,
+      palette: [{ block: "ae2:cable_bus", item: "ae2:fluix_glass_cable" }],
+      blocks: [[0, 0, 0, 0]],
+      credit,
+    });
+    expect(s.credit).toEqual(credit);
+    expect(s.palette[0]).toEqual({ block: "ae2:cable_bus", item: "ae2:fluix_glass_cable" });
+    const bad = (raw: unknown) => {
+      const r = checkStructure({ ...base, blocks: [[0, 0, 0, 0]], ...(raw as object) });
+      return "error" in r ? r.error : null;
+    };
+    expect(bad({ credit: { ...credit, url: "javascript:alert(1)" } })).toBe("credit: url");
+    expect(bad({ credit: { ...credit, by: "<b>x</b>" } })).toBe("credit: by");
+    expect(bad({ palette: [{ block: "a:b", item: "Not An Item" }] })).toMatch(/not an item id/);
+  });
 });
 
 describe("materials", () => {

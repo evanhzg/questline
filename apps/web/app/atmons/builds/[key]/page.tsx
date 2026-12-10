@@ -53,7 +53,27 @@ export default async function BuildPage({ params }: { params: Promise<{ key: str
       <div className="build-3d">
         <div>
           {view ? (
-            <StructureViewer view={view} packId={pack.id} title={build.title} />
+            <>
+              <StructureViewer view={view} packId={pack.id} title={build.title} />
+              <small className="wt-source">
+                {view.source === "library" && view.structure.credit ? (
+                  <>
+                    A real build from{" "}
+                    <a href={view.structure.credit.url} rel="noopener noreferrer" target="_blank">
+                      {view.structure.credit.work}
+                    </a>{" "}
+                    by {view.structure.credit.by} ({view.structure.credit.licence}). Your parts list
+                    may differ.
+                  </>
+                ) : view.source === "generated" ? (
+                  "Drawn by Questline from the build's parts: a guide to the layout, not a copy of a real build."
+                ) : view.source === "capture" ? (
+                  "Captured in game."
+                ) : (
+                  "From a structure file."
+                )}
+              </small>
+            </>
           ) : (
             <p className="summary">
               No 3D model of this build yet.

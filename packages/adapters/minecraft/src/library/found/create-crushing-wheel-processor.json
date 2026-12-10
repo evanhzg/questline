@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "size": [7, 7, 4],
+  "palette": [
+    { "block": "create:large_cogwheel", "props": { "axis": "z" } },
+    { "block": "create:cogwheel", "props": { "axis": "z" } },
+    { "block": "create:shaft", "props": { "axis": "z" } },
+    {
+      "block": "create:belt",
+      "props": { "casing": "false", "facing": "east", "part": "start", "slope": "horizontal" }
+    },
+    {
+      "block": "create:belt",
+      "props": { "casing": "false", "facing": "east", "part": "middle", "slope": "horizontal" }
+    },
+    {
+      "block": "create:belt",
+      "props": { "casing": "false", "facing": "east", "part": "end", "slope": "horizontal" }
+    },
+    { "block": "minecraft:chest" },
+    { "block": "create:crushing_wheel", "props": { "axis": "z" } },
+    { "block": "create:crushing_wheel_controller", "props": { "valid": "true" } },
+    {
+      "block": "create:andesite_funnel",
+      "props": {
+        "extracting": "true",
+        "facing": "down",
+        "powered": "false",
+        "waterlogged": "false"
+      }
+    }
+  ],
+  "blocks": [
+    [0, 0, 0, 0],
+    [1, 1, 0, 1],
+    [1, 1, 1, 2],
+    [1, 1, 2, 3],
+    [2, 1, 2, 4],
+    [3, 1, 2, 4],
+    [4, 1, 2, 4],
+    [5, 1, 2, 5],
+    [6, 1, 2, 6],
+    [2, 2, 2, 7],
+    [3, 2, 2, 8],
+    [4, 2, 2, 7],
+    [2, 2, 3, 2],
+    [4, 2, 3, 2],
+    [2, 4, 2, 7],
+    [3, 4, 2, 8],
+    [4, 4, 2, 7],
+    [2, 4, 3, 2],
+    [4, 4, 3, 2],
+    [3, 5, 2, 9],
+    [3, 6, 2, 6]
+  ],
+  "credit": {
+    "by": "mint2222222",
+    "work": "Create Guide",
+    "licence": "MIT",
+    "url": "https://github.com/mint2222222/create-guide"
+  }
+}

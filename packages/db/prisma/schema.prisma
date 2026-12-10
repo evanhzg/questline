@@ -395,7 +395,8 @@ model PackStructure {
   pack      KnowledgePack @relation(fields: [packId], references: [id])
   key       String
   content   Json
-  /// "upload" (a structure file on the website) or "capture" (/ql capture in game).
+  /// "upload" (a structure file on the website) or "capture" (/ql capture in game); the library's own
+  /// (5.11.2, library:import): "library" (a credited open-source build) or "generated" (drawn by Questline).
   source    String
   updatedAt DateTime      @default(now()) @updatedAt
 

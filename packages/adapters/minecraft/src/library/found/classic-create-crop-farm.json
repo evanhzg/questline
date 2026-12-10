@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "size": [7, 2, 7],
+  "palette": [
+    { "block": "minecraft:farmland", "props": { "moisture": "7" } },
+    { "block": "minecraft:water" },
+    { "block": "create:large_cogwheel", "props": { "axis": "x" } },
+    { "block": "minecraft:wheat", "props": { "age": "7" } },
+    {
+      "block": "create:mechanical_harvester",
+      "props": { "facing": "north", "waterlogged": "false" }
+    },
+    { "block": "create:andesite_casing" },
+    {
+      "block": "create:mechanical_piston",
+      "props": { "axis_along_first": "true", "facing": "north", "state": "retracted" }
+    },
+    { "block": "create:cogwheel", "props": { "axis": "x" } },
+    { "block": "create:piston_extension_pole", "props": { "facing": "north" } }
+  ],
+  "blocks": [
+    [1, 0, 0, 0],
+    [2, 0, 0, 0],
+    [3, 0, 0, 0],
+    [4, 0, 0, 0],
+    [5, 0, 0, 0],
+    [6, 0, 0, 1],
+    [0, 0, 1, 1],
+    [1, 0, 1, 0],
+    [2, 0, 1, 0],
+    [3, 0, 1, 0],
+    [4, 0, 1, 0],
+    [5, 0, 1, 0],
+    [4, 0, 5, 2],
+    [1, 1, 0, 3],
+    [2, 1, 0, 3],
+    [3, 1, 0, 3],
+    [4, 1, 0, 3],
+    [5, 1, 0, 3],
+    [1, 1, 1, 3],
+    [2, 1, 1, 3],
+    [3, 1, 1, 3],
+    [4, 1, 1, 3],
+    [5, 1, 1, 3],
+    [1, 1, 2, 4],
+    [2, 1, 2, 4],
+    [3, 1, 2, 4],
+    [4, 1, 2, 4],
+    [5, 1, 2, 4],
+    [1, 1, 3, 5],
+    [2, 1, 3, 5],
+    [3, 1, 3, 5],
+    [4, 1, 3, 5],
+    [5, 1, 3, 5],
+    [3, 1, 4, 6],
+    [4, 1, 4, 7],
+    [3, 1, 5, 8],
+    [3, 1, 6, 8]
+  ],
+  "credit": {
+    "by": "mint2222222",
+    "work": "Create Guide",
+    "licence": "MIT",
+    "url": "https://github.com/mint2222222/create-guide"
+  }
+}

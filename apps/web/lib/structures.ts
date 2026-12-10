@@ -17,7 +17,11 @@ import {
   type Structure,
 } from "@questline/minecraft";
 import { itemNames } from "@questline/minecraft/builds-store";
-import { blockLooks, loadStructure } from "@questline/minecraft/structures-store";
+import {
+  blockLooks,
+  loadStructure,
+  type StructureSource,
+} from "@questline/minecraft/structures-store";
 import { mayExport } from "./situation";
 
 /** A structure file is small: a 64³ build packs well under this. nginx takes 1 MB. */
@@ -87,6 +91,8 @@ export async function recordStructure(
   if (!build) return { ok: false, error: `no build "${input.build}" in the library`, status: 404 };
   const checked = checkStructure(input.raw);
   if ("error" in checked) return { ok: false, error: checked.error, status: 400 };
+  // A credit is the library's own (5.11.2): an owner's file is theirs.
+  const { credit: _credit, ...structure } = checked.structure;
   const row = await asAccount(db, accountId, (tx) =>
     tx.structureUpload.create({
       data: {
@@ -95,7 +101,7 @@ export async function recordStructure(
         buildKey: input.build,
         source: input.source,
         label: input.label,
-        content: checked.structure as unknown as object,
+        content: structure as unknown as object,
       },
       select: { id: true },
     }),
@@ -120,7 +126,7 @@ export type StructureMaterial = { item: string; name: string; count: number };
 /** What the viewer needs: the structure, how its blocks look, and what to gather. */
 export type StructureView = {
   structure: Structure;
-  source: "upload" | "capture";
+  source: StructureSource;
   updatedAt: string;
   looks: Record<string, BlockLook>;
   materials: StructureMaterial[];
@@ -136,8 +142,10 @@ export async function loadStructureView(
   const s = await loadStructure(db, packId, key);
   if (!s) return null;
   const blocks = s.structure.palette.map((p) => p.block);
+  // What each palette entry is called: the item it stands for, else the item that places it.
+  const shownAs = s.structure.palette.map((p) => p.item ?? itemOf(p.block) ?? p.block);
   const mats = materials(s.structure);
-  const items = [...new Set([...mats.map((m) => m.item), ...blocks.map((b) => itemOf(b) ?? b)])];
+  const items = [...new Set([...mats.map((m) => m.item), ...shownAs])];
   const [looks, names] = await Promise.all([
     blockLooks(db, packId, blocks),
     itemNames(db, packId, items),
@@ -149,6 +157,6 @@ export async function loadStructureView(
     updatedAt: s.updatedAt.toISOString(),
     looks,
     materials: mats.map((m) => ({ ...m, name: name(m.item) })),
-    names: blocks.map((b) => name(itemOf(b) ?? b)),
+    names: shownAs.map(name),
   };
 }

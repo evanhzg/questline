@@ -2,7 +2,14 @@
 // from the pack's files; the runner writes the builds the owner accepted. Both are shared game data,
 // written with the owner connection only (the app role may read them).
 import { Prisma, type Db } from "@questline/db";
-import { enrichBuild, type Build, type BuildDraft, type BuildKind, type ItemFacts } from "./builds";
+import {
+  enrichBuild,
+  type Build,
+  type BuildDraft,
+  type BuildKind,
+  type BuildOrigin,
+  type ItemFacts,
+} from "./builds";
 import type { ItemIndex, ItemRecipe } from "./items";
 import type { WalkthroughChapter } from "./walkthrough";
 
@@ -104,6 +111,7 @@ export async function publishBuilds(
   drafts: BuildDraft[],
   proposalId: string | null,
   accepted: Date,
+  origin: BuildOrigin = "ai",
 ): Promise<{ written: string[]; skipped: string[] }> {
   const chapters = await db.packWalkthrough.findMany({
     where: { packId, chapter: { in: [...new Set(drafts.map((d) => d.chapter))] } },
@@ -134,7 +142,7 @@ export async function publishBuilds(
       skipped.push(d.key);
       continue;
     }
-    const build = enrichBuild(d, (id) => facts.get(id), accepted);
+    const build = enrichBuild(d, (id) => facts.get(id), accepted, origin);
     const data = {
       kind: d.kind,
       chapter: d.chapter,
@@ -189,6 +197,7 @@ export async function carryBuilds(
       [asDraft(b)],
       r.proposalId,
       b.accepted ? new Date(b.accepted) : r.createdAt,
+      b.source ?? "ai",
     );
     carried += res.written.length;
     dropped.push(...res.skipped);
@@ -229,6 +238,7 @@ export async function refreshBuilds(db: Db, packId: string): Promise<number> {
       [asDraft(b)],
       r.proposalId,
       b.accepted ? new Date(b.accepted) : r.createdAt,
+      b.source ?? "ai",
     );
     written += res.written.length;
   }

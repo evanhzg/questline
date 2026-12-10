@@ -5,6 +5,7 @@
 //   size     [x, y, z], at most STRUCTURE_LIMITS.side each
 //   palette  the block states used: { block, props? }
 //   blocks   one entry per block that is not air: [x, y, z, palette index], bottom layer first
+//   credit   optional: who made it, for one from someone else's open-source project
 //
 // x runs east, y up, z south, from the structure's lowest north-west corner, as in Minecraft.
 import type { Nbt } from "./nbt";
@@ -12,7 +13,12 @@ import type { Nbt } from "./nbt";
 export const STRUCTURE_FORMAT = 1;
 export const STRUCTURE_LIMITS = { side: 64, blocks: 32_768, palette: 1024, props: 16, value: 64 };
 
-export type BlockState = { block: string; props?: Record<string, string> };
+export type BlockState = {
+  block: string;
+  props?: Record<string, string>;
+  /** The item it stands for, when not the block's own: an AE2 cable drawn as the cable block. */
+  item?: string;
+};
 
 export type Structure = {
   format: typeof STRUCTURE_FORMAT;
@@ -20,7 +26,32 @@ export type Structure = {
   palette: BlockState[];
   /** [x, y, z, palette index], sorted by y, then z, then x. */
   blocks: [number, number, number, number][];
+  /** Who made it, for a structure taken from an open-source project (the library's, 5.11.2). */
+  credit?: StructureCredit;
 };
+
+export type StructureCredit = {
+  /** The author: "a1qs". */
+  by: string;
+  /** Their project: "Mekanism Ponders". */
+  work: string;
+  /** "LGPL-3.0". */
+  licence: string;
+  /** Where it comes from, https. */
+  url: string;
+};
+
+const CREDIT_TEXT = /^[^<>\n]{1,80}$/;
+const CREDIT_URL = /^https:\/\/[a-z0-9.-]+\/[^\s<>"]{0,200}$/i;
+
+function checkCredit(c: unknown): StructureCredit | string {
+  const r = c as Partial<Record<keyof StructureCredit, unknown>> | null;
+  if (!r || typeof r !== "object") return "credit: not an object";
+  for (const k of ["by", "work", "licence"] as const)
+    if (typeof r[k] !== "string" || !CREDIT_TEXT.test(r[k])) return `credit: ${k}`;
+  if (typeof r.url !== "string" || !CREDIT_URL.test(r.url)) return "credit: url";
+  return { by: r.by as string, work: r.work as string, licence: r.licence as string, url: r.url };
+}
 
 const BLOCK_ID = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
 const PROP = /^[a-z0-9_]+$/;
@@ -34,7 +65,7 @@ export const EMPTY_BLOCKS = new Set([
 ]);
 
 const stateKey = (s: BlockState) =>
-  `${s.block}[${Object.entries(s.props ?? {})
+  `${s.block}${s.item ? `=${s.item}` : ""}[${Object.entries(s.props ?? {})
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([k, v]) => `${k}=${v}`)
     .join(",")}]`;
@@ -70,10 +101,16 @@ export function checkStructure(raw: unknown): { structure: Structure } | { error
     for (const [k, v] of entries)
       if (!PROP.test(k) || typeof v !== "string" || !PROP.test(v) || v.length > L.value)
         return { error: `palette ${i}: prop ${k}` };
-    palette.push(
-      entries.length ? { block: s.block, props: Object.fromEntries(entries) } : { block: s.block },
-    );
+    if (s.item !== undefined && (typeof s.item !== "string" || !BLOCK_ID.test(s.item)))
+      return { error: `palette ${i}: not an item id` };
+    palette.push({
+      block: s.block,
+      ...(entries.length ? { props: Object.fromEntries(entries) } : {}),
+      ...(s.item ? { item: s.item } : {}),
+    });
   }
+  const credit = r.credit === undefined ? undefined : checkCredit(r.credit);
+  if (typeof credit === "string") return { error: credit };
   if (!Array.isArray(r.blocks)) return { error: "no blocks" };
   if (r.blocks.length > sx! * sy! * sz!) return { error: "more blocks than the size holds" };
 
@@ -122,6 +159,7 @@ export function checkStructure(raw: unknown): { structure: Structure } | { error
       size: [max[0]! - min[0]! + 1, max[1]! - min[1]! + 1, max[2]! - min[2]! + 1],
       palette: used,
       blocks,
+      ...(credit ? { credit } : {}),
     },
   };
 }
@@ -211,8 +249,9 @@ export function materials(
   for (const b of s.blocks) {
     const state = s.palette[b[3]]!;
     const p = state.props ?? {};
-    if (p.half === "upper" || p.part === "head") continue;
-    const item = itemOf(state.block);
+    // The second half of a two-block thing (doors, beds, tall plants, Cobblemon's pasture).
+    if (p.half === "upper" || p.part === "head" || p.part === "top") continue;
+    const item = state.item ?? itemOf(state.block);
     if (!item) continue;
     // A slab block holding two slabs takes two.
     const n = p.type === "double" && state.block.endsWith("_slab") ? 2 : 1;

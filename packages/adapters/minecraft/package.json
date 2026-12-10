@@ -9,7 +9,9 @@
     "test": "vitest run",
     "quests:import": "tsx src/import-cli.ts",
     "quests:watch": "tsx src/watch-cli.ts",
-    "quests:walkthrough": "tsx src/walkthrough-cli.ts"
+    "quests:walkthrough": "tsx src/walkthrough-cli.ts",
+    "blocks:import": "tsx src/blocks-cli.ts",
+    "library:import": "tsx src/library-cli.ts"
   },
   "dependencies": {
     "@questline/db": "workspace:*"
