@@ -9,6 +9,10 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.8.1
+
+- The Windows agent loads Antigravity's gate from a relative path too: the "Agent release" workflow's start check passes one, and failed, so `agent-v7.8.0` was never published and the site's Download for Windows link led nowhere. Released as `agent-v7.8.1`, which the link now names.
+
 ## 7.8.0
 
 Task 7.5, finished late: a friend's AI on their own plan, on their PC. With 7.5.0 (their API key), each friend now picks how their AI runs, and the owner's plans run only the owner's jobs.
