@@ -37,7 +37,7 @@ Updated 2026-12-10. The full list of steps is in [`docs/ROADMAP.md`](docs/ROADMA
 | P4 Settings and customisation | Week 9 | 5 of 5 | ⚪ Not yet: you change how the site looks and which AI does each job, with no server edit |
 | P5 Minecraft | Weeks 10 to 15 | 17 of 17 | ⚪ Not yet: you follow a walkthrough tailored to your save, with interactive 3D builds you can place as ghosts in game |
 | P6 CS2 | Weeks 16 to 17 | 0 of 4 | ⚪ Not yet: matches arrive on their own after each game, and the first weekly report names two focus areas |
-| **P7 Autonomy and evolution** | Weeks 18 to 19 | 3 of 6 | ⚪ Not yet: one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan |
+| **P7 Autonomy and evolution** | Weeks 18 to 19 | 4 of 6 | ⚪ Not yet: one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan |
 | P8 Adapter SDK and projects | Week 20 on | 0 of 5 | ⚪ Not yet: a new game is added from a manifest alone, and a project is tracked from GitHub evidence |
 | P9 Stretch | Later | 0 of 4 | No gate |
 <!-- roadmap:end -->

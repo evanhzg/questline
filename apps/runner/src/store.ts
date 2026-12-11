@@ -54,6 +54,8 @@ export interface RunPatch {
   result?: Prisma.InputJsonValue | null;
   error?: string | null;
   sessionRef?: string | null;
+  /** "key": a friend's API key paid (7.5). */
+  paidBy?: string | null;
 }
 
 export interface Store {

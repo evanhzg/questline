@@ -13,6 +13,7 @@ import {
   type SignalKind,
 } from "./evolution";
 import { readPrefs } from "./prefs";
+import { measureStepPace, type PaceBlock } from "./recalibrate";
 import { checkSettings, readSettings, type PlanSettings } from "./settings";
 import { accountZone, packPlan, type PackSummary } from "./store";
 
@@ -224,6 +225,11 @@ export async function scanEvolutionSignals(
 
     const settings = readSettings(account.planner);
     const prefs = readPrefs(account.prefs);
+    const { byArea } = measureStepPace({
+      now,
+      blocks: blocks as unknown as PaceBlock[],
+      sessions,
+    });
     const signals = detectEvolutionSignals({
       now,
       timezone: tz,
@@ -232,6 +238,7 @@ export async function scanEvolutionSignals(
       sessions,
       blocks: blocks as BlockRecord[],
       openTasks,
+      paceByArea: byArea,
       hiddenGames: prefs.hiddenGames,
     });
 

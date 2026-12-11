@@ -76,7 +76,13 @@ model Account {
   activisionName String?
   mcUuid         String?
   aiMode         AiMode   @default(RULES_ONLY)
+  /// A friend's Anthropic API key (7.5), sealed with the key runner's public key (@questline/ai/keys):
+  /// the website cannot open it. Never exported, never sent back to a page.
   aiKeyEncrypted String?
+  /// What the page shows of the key: its last four characters.
+  aiKeyHint      String?
+  /// The friend's monthly cap on their key, in US dollars. Null: the default (@questline/ai/own).
+  aiCapUsd       Int?
   /// IANA time zone the planner reads windows in, for example "Europe/Paris". Null: the server's.
   timezone       String?
   /// How the packer spreads tasks (3.4.1): play hours and days, daily limits, breaks, mode.
@@ -655,6 +661,8 @@ model AiRun {
   model             String
   effort            String
   mode              String? // the governor's mode when it decided: "normal" | "lean" | "paused"
+  /// Who paid (7.5): null for the owner's plans, "key" for a friend's API key run by the key runner.
+  paidBy            String?
   note              String? // why the governor chose this route, or why the run waits
   notBefore         DateTime? // a queued run is not looked at before this time
   approvedAt        DateTime?

@@ -134,6 +134,17 @@ describe("ClaudeStream", () => {
     expect(s.abort).toMatch(/API key/);
   });
 
+  it("stops a friend's key run that would use anything but their key (7.5)", () => {
+    const key = (source: string) => {
+      const s = new ClaudeStream("key");
+      s.line(JSON.stringify({ ...init, apiKeySource: source }));
+      return s.abort;
+    };
+    expect(key("ANTHROPIC_API_KEY")).toBeNull();
+    expect(key("none")).toMatch(/would not use the friend's API key/);
+    expect(key("/login managed key")).toMatch(/would not use/);
+  });
+
   it("fails when claude exits without a result or is stopped", () => {
     expect(feed(init).finish({ ...done, code: 1, stderr: "not logged in" }).error).toContain(
       "not logged in",
