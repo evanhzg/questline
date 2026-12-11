@@ -113,7 +113,7 @@ export async function acceptProposal(
 ): Promise<string[] | "invalid" | null> {
   return asAccount(db, accountId, async (tx) => {
     const row = await tx.proposal.findFirst({ where: { id, accountId, status: "PENDING" } });
-    if (!row) return null;
+    if (!row || isBuildsProposal(row.ops) || isEvolutionProposal(row.ops)) return null;
     const ops = storedOps.safeParse(row.ops);
     if (!ops.success) return "invalid";
     const { changes } = ops.data;
