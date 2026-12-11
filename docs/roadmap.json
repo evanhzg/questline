@@ -645,8 +645,9 @@
           "kind": "step",
           "id": "7.4",
           "title": "Ledger dashboard",
-          "status": "planned",
-          "note": "Gemini 4 Hydrogen medium, 1 session, after 7.1 and 7.3",
+          "status": "done",
+          "release": "7.7.0",
+          "note": "/ledger page (7/30/90-day toggle): acceptance & usage per accepted change per job, acceptance & level per area, estimate accuracy (+ pace snapshots), and rejected/undone/edited/partial proposals with reasons",
           "agent": "Gemini",
           "model": "Gemini 4 Hydrogen (Medium)",
           "effort": "medium"
