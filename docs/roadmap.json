@@ -615,42 +615,60 @@
           "id": "7.1",
           "title": "Autonomy levels L2 and L3",
           "status": "planned",
-          "note": ""
+          "note": "Claude, Opus 5.5 high, 1 session; first, since the gate needs an area at L2 for two weeks",
+          "agent": "Claude",
+          "model": "Opus 5.5",
+          "effort": "high"
         },
         {
           "kind": "step",
           "id": "7.2",
           "title": "Evolution signals",
           "status": "planned",
-          "note": ""
+          "note": "Gemini 4 Hydrogen high, 1 to 2 sessions, after 7.3; each response cites its evidence",
+          "agent": "Gemini",
+          "model": "Gemini 4 Hydrogen (High)",
+          "effort": "high"
         },
         {
           "kind": "step",
           "id": "7.3",
           "title": "Weekly estimate recalibration",
           "status": "planned",
-          "note": ""
+          "note": "Gemini 4 Hydrogen high, 1 session; rules only, applied through proposals",
+          "agent": "Gemini",
+          "model": "Gemini 4 Hydrogen (High)",
+          "effort": "high"
         },
         {
           "kind": "step",
           "id": "7.4",
           "title": "Ledger dashboard",
           "status": "planned",
-          "note": ""
+          "note": "Gemini 4 Hydrogen medium, 1 session, after 7.1 and 7.3",
+          "agent": "Gemini",
+          "model": "Gemini 4 Hydrogen (Medium)",
+          "effort": "medium"
         },
         {
           "kind": "step",
           "id": "7.5",
           "title": "Friends' own AI (their plan on their PC, or their API key)",
           "status": "planned",
-          "note": ""
+          "note": "Claude, Opus 5.5 high, 2 sessions: their API key first, then their plan on their PC; after 7.6",
+          "agent": "Claude",
+          "model": "Opus 5.5",
+          "effort": "high"
         },
         {
           "kind": "step",
           "id": "7.6",
           "title": "Questline in the Claude app: MCP connector with OAuth sign-in",
           "status": "planned",
-          "note": "Moved from P0 by the Phase 0 review"
+          "note": "Moved from P0 by the Phase 0 review. Claude, Opus 5.5 high, 1 session, after 7.1, with a Gemini 4 Carbon research note first",
+          "agent": "Claude",
+          "model": "Opus 5.5",
+          "effort": "high"
         },
         {
           "kind": "line",
