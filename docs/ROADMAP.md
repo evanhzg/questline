@@ -111,7 +111,7 @@ Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrou
 Weeks 16 to 17. Stats, demos and a weekly coach for CS2. 1 of 4 steps done.
 
 - [x] **6.1** FACEIT, Leetify and Valve ingest (v7.12.0) (Each member's FACEIT matches with their line and Elo, read every hour; Leetify's ratings and last matches live under its rules; Recent matches on /coach and FACEIT in Settings. Steam's match codes left out (owner's choice))
-- [ ] **6.2** Demo pipeline
+- [~] **6.2** Demo pipeline (Session 1 done (7.13.0): the desktop agent reads each demo (FACEIT's from Downloads, Premier's from CS2's replays folder) and sends the round events; the server keeps them with your line. Next: per-round tables and figures by map and side)
 - [ ] **6.3** Metrics dashboard
 - [ ] **6.4** Weekly coaching loop
 

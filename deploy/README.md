@@ -191,6 +191,14 @@ bash deploy/set-env.sh LEETIFY_API_KEY <key from leetify.com/app/developer>
 
 Then `deploy.sh`. The web log says `CS2 match check every 60 min`. Each member's FACEIT is found from their Steam ID on its own; Check now in Settings > Account looks at once. `CS2_POLL_MINUTES` changes the pace, `CS2_MEMBERS=owner` reads only the owner. Leetify's rules: no stored history, an 8-hour cache at most, its mark shown; Questline keeps its figures in memory for 6 hours.
 
+Demos (6.2) are read by each member's desktop agent (`desktop/README.md`, CS2 demos), never by the server: only their round events come in (`POST /api/cs2/demos`, migration `0032_cs2_demos`). FACEIT gives demo links only to a token with its Downloads API scope, on application (fce.gg/downloads-api-application, about 30 days). Once you have one:
+
+```bash
+bash deploy/set-env.sh FACEIT_DOWNLOADS_TOKEN <the Downloads API token>
+```
+
+Then the agent fetches each member's FACEIT demos of the last 14 days on its own; until then members download them from the match room.
+
 ## Minecraft quest book
 
 `/atmons` shows the All the Mons quest book (5.1). It is not in the repo: it is read from the pack's own files, `config/ftbquests/quests` (chapters, chapter groups and the English names in `lang/en_us.snbt`), and loaded into the database as `atmons-quests@<pack version>`. Files only: nothing reads the game while it runs. `deploy.sh` does not do it; run it once, then again after each pack update.

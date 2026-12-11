@@ -1,6 +1,6 @@
-# Desktop agent: screen reading
+# Desktop agent: screen reading and CS2 demos
 
-Reads MW4 camo screens on your gaming PC and sends what they say to Questline, where you tick and apply it on the camo page. It becomes a module of the Retakes Tools app later; for now it runs on its own with Node.
+Reads MW4 camo screens and CS2 demos on your gaming PC. For screens, it sends what they say to Questline, where you tick and apply it on the camo page. It becomes a module of the Retakes Tools app later; for now it runs on its own with Node.
 
 It only reads pixels the screen already shows: a screenshot from Steam, or a copy of the game window when you press the hotkey. It never opens, reads or injects into the game process. Only the text goes to Questline; the image stays on your PC.
 
@@ -30,6 +30,17 @@ A Windows notification says what was read; clicking it opens the camo page.
 
 `pnpm --filter @questline/desktop read <image>` reads one file and prints the result without sending it (add `--send` to send it).
 
+## CS2 demos
+
+While `start` runs, the agent reads each new CS2 match's demo on this PC with demoparser2 and sends Questline the round events: kills and deaths with where they happened, damage, grenades, flashes, the bomb, trades, and where every player stood every 5 seconds. The demo itself never leaves the PC. A Windows notification gives your line (for example "anubis win 13-4: 21-12, ADR 95, KAST 76%"), and the match shows a demo tag on `/coach`.
+
+- **FACEIT**: in the match room, download the demo. The agent finds it in Downloads (`1-<match id>-1-1.dem.gz` or `.dem.zst`), unpacks a copy, reads it and deletes the copy; your download stays where it is. Once Questline has FACEIT's Downloads API (`FACEIT_DOWNLOADS_TOKEN` on the server), the agent also fetches your FACEIT demos itself, every 10 minutes.
+- **Premier and Competitive**: in CS2, Watch > Your Matches > Download. The game saves `match730_*.dem` in its replays folder, in whichever Steam library holds CS2, and the agent reads it from there. Steam's own links need a game-coordinator login, which Questline does not use.
+
+Only demos from the last 90 days are read, each once. A FACEIT match Questline has not listed yet is tried again every 15 minutes for two days. A demo you did not play in is left out. The agent keeps what it handled in `~/.questline/demos.json`; delete a line to read that demo again. A 30-round demo takes about 5 seconds and 0.5 GB of memory to read.
+
+`pnpm --filter @questline/desktop demo <file>` reads one demo and prints each player's line (K-D, ADR, KAST, HS %, opening duels, trades, clutches, utility damage, enemies flashed) without sending it; add `--send` to send it. These are the game's own numbers: on a real FACEIT match, kills, deaths, ADR and headshots matched the game's scoreboard for all ten players. Enemies flashed counts blinds of a second or more, so it can differ from the scoreboard by one or two.
+
 ## Your AI on your PC
 
 For friends of the owner: your AI jobs (answers, your daily plan) can run on your own Claude or Google AI plan, on this PC. The owner's plans never run them.
@@ -53,7 +64,9 @@ From this repository instead (Node 22, `pnpm install`): set `QUESTLINE_URL` and 
 | `QUESTLINE_TESSERACT`   | `C:\Program Files\Tesseract-OCR\tesseract.exe` | Tesseract's program                                    |
 | `QUESTLINE_SCREENSHOTS` | none                                           | More folders to watch, separated by `;`                |
 | `QUESTLINE_STEAM_APPS`  | every game                                     | Steam app ids to watch; other games are ignored anyway |
-| `QUESTLINE_HOME`        | `~/.questline`                                 | Captures (last 30) and the OCR log                     |
+| `QUESTLINE_HOME`        | `~/.questline`                                 | Captures (last 30), the OCR log and the demos read     |
+| `QUESTLINE_CS2_DEMOS`   | on                                             | `0` stops reading CS2 demos                            |
+| `QUESTLINE_DEMOS`       | none                                           | More demo folders to watch, separated by `;`           |
 
 ## Tuning on real screens
 

@@ -153,6 +153,56 @@ export function faceitLine(round: Record<string, unknown>, playerId: string): Fa
   };
 }
 
+// ---------- FACEIT demos (6.2) ----------
+
+/** A match's demo files on FACEIT's storage (`demo_url` of the match); empty when none yet. */
+export async function faceitDemoUrls(
+  key: string,
+  matchId: string,
+  f: Fetch = fetch,
+): Promise<string[]> {
+  const res = await get(f, `${FACEIT}/matches/${encodeURIComponent(matchId)}`, {
+    Authorization: `Bearer ${key}`,
+  });
+  if (res.status === 404) return [];
+  if (res.status === 401 || res.status === 403)
+    throw new SourceError("FACEIT refused the server key.", false);
+  if (!res.ok) throw new SourceError(`FACEIT answered ${res.status}.`);
+  const m = (await res.json()) as { demo_url?: unknown };
+  return Array.isArray(m.demo_url)
+    ? m.demo_url.filter((u): u is string => typeof u === "string" && u.startsWith("https://"))
+    : [];
+}
+
+const FACEIT_DOWNLOADS = "https://open.faceit.com/download/v2/demos/download";
+
+/**
+ * A signed link to download one demo, from FACEIT's Downloads API. It needs its own token with the
+ * Downloads API scope, which FACEIT gives on application (fce.gg/downloads-api-application).
+ */
+export async function faceitDemoLink(
+  token: string,
+  resourceUrl: string,
+  f: Fetch = fetch,
+): Promise<string | null> {
+  const res = await f(FACEIT_DOWNLOADS, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ resource_url: resourceUrl }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    redirect: "error",
+  }).catch((e) => {
+    throw new SourceError(`network: ${e instanceof Error ? e.message : String(e)}`);
+  });
+  if (res.status === 404) return null;
+  if (res.status === 401 || res.status === 403)
+    throw new SourceError("FACEIT refused the downloads token.", false);
+  if (!res.ok) throw new SourceError(`FACEIT's downloads answered ${res.status}.`);
+  const url = ((await res.json()) as { payload?: { download_url?: unknown } }).payload
+    ?.download_url;
+  return typeof url === "string" && url.startsWith("https://") ? url : null;
+}
+
 // ---------- Leetify ----------
 
 const LEETIFY = "https://api-public.cs-prod.leetify.com";
