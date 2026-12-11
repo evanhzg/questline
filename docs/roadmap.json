@@ -690,7 +690,7 @@
           "id": "7.8",
           "title": "Profile pages and account settings",
           "status": "done",
-          "note": "Steam name and picture, a display name and a unique @handle, /u/<handle> profiles seen by friends only with a per-friend preview, Settings > Account regrouped; built by Claude at the owner's request",
+          "note": "Steam name and picture, a display name and a unique @handle, /u/<handle> profiles open to every member, shares to friends only, with a per-friend preview, Settings > Account regrouped; built by Claude at the owner's request",
           "agent": "Claude",
           "model": "Opus 5.5",
           "effort": "high",

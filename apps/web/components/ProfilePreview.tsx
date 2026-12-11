@@ -11,7 +11,8 @@ export function ProfilePreview({
 }) {
   const [pick, setPick] = useState(previews[0]?.id ?? "");
   const p = previews.find((x) => x.id === pick);
-  if (!previews.length) return <p className="empty">No friends yet: only you see this page.</p>;
+  if (!previews.length)
+    return <p className="empty">No friends yet: members see your name, picture and handle.</p>;
   return (
     <>
       <div className="chips" role="tablist" aria-label="Seen by">

@@ -35,3 +35,21 @@ CREATE FUNCTION friend_accounts() RETURNS TABLE (
     WHERE app_setting('account_id') IN (f."aId", f."bId")
       AND (f."status" = 'friends' OR f."blockedBy" = app_setting('account_id'))
   $$;
+
+-- Profiles are open to every member (owner's choice, 2026-12-11): a member's name, handle, picture and
+-- when they joined, found by handle. Nothing else of the account; none when either has blocked the other.
+CREATE FUNCTION member_profile(h text) RETURNS TABLE (
+  "id" text, "displayName" text, "handle" text, "avatarUrl" text, "createdAt" timestamp(3)
+)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT a."id", a."displayName", a."handle", a."avatarUrl", a."createdAt"
+    FROM "Account" a
+    WHERE a."handle" = lower(h)
+      AND app_setting('account_id') IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM "Friendship" f
+        WHERE f."status" = 'blocked'
+          AND least(a."id", app_setting('account_id')) = f."aId"
+          AND greatest(a."id", app_setting('account_id')) = f."bId"
+      )
+  $$;

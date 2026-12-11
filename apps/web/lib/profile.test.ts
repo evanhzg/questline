@@ -111,7 +111,7 @@ describe.skipIf(!process.env.DATABASE_URL)("profiles against Postgres", () => {
     );
   });
 
-  it("shows a profile to its member and their friends only", async () => {
+  it("shows a profile to every member, and shares to friends only", async () => {
     await setShare(db, ids.ann, ids.ben, "game:gta6", true);
 
     const mine = await profileView(db, ids.ann, `${tag}_annie`);
@@ -125,8 +125,20 @@ describe.skipIf(!process.env.DATABASE_URL)("profiles against Postgres", () => {
       friend: { displayName: "Rabscuttle", handle: `${tag}_annie` },
       cards: [{ scope: "game:gta6" }],
     });
-    // Not a friend: the same as no such handle.
-    expect(await profileView(db, ids.dan, `${tag}_annie`)).toBeNull();
+    // Any member sees the name, handle and picture, never the shares.
+    const other = await profileView(db, ids.dan, `${tag}_annie`);
+    expect(other).toMatchObject({
+      kind: "member",
+      member: { displayName: "Rabscuttle", handle: `${tag}_annie` },
+    });
+    expect(JSON.stringify(other)).not.toContain("gta6");
     expect(await profileView(db, ids.dan, `${tag}_nobody`)).toBeNull();
+    // A block hides it, both ways.
+    const [aId, bId] = [ids.ann, ids.dan].sort();
+    await admin.friendship.create({
+      data: { aId: aId!, bId: bId!, via: "existing", status: "blocked", blockedBy: ids.ann },
+    });
+    expect(await profileView(db, ids.dan, `${tag}_annie`)).toBeNull();
+    expect(await profileView(db, ids.ann, `${tag}_dan`)).toBeNull();
   });
 });

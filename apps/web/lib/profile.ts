@@ -1,9 +1,9 @@
 // Profiles and renaming (7.8). A member's display name (Steam's until they type one), their @handle
 // (the profile's address, /u/<handle>), and their Steam picture.
 //
-// A profile is seen by its member and their friends only. A friend sees the name, picture, handle and
-// what the member shares with them, through friend_accounts() and share cards (7.7): nothing else of
-// the account.
+// Every member can open a profile (owner's choice): the name, picture, handle and when they joined,
+// through member_profile(). A friend also sees what the member shares with them, through
+// friend_accounts() and share cards (7.7). Nothing else of the account, and nothing across a block.
 import { asAccount, type Db } from "@questline/db";
 import { friendRows, isOnline } from "./friends";
 
@@ -210,6 +210,11 @@ export type ProfileView =
       friend: Identity & { online: boolean; since: string };
       /** What they share with you. */
       cards: ProfileCard[];
+    }
+  | {
+      /** Any other member: name, handle, picture and when they joined, nothing they track. */
+      kind: "member";
+      member: Identity & { memberSince: string };
     };
 
 /** The profile at /u/<handle>, as this account may see it; null when it may not. */
@@ -239,7 +244,23 @@ export async function profileView(db: Db, me: string, handle: string): Promise<P
       };
     }
     const f = friends.find((r) => r.handle === handle.toLowerCase());
-    if (!f) return null;
+    if (!f) {
+      // Profiles are open to every member; member_profile() gives nothing else of the account, and
+      // nothing across a block.
+      const [m] = await tx.$queryRaw<(Identity & { createdAt: Date })[]>`
+        SELECT * FROM member_profile(${handle})`;
+      if (!m) return null;
+      return {
+        kind: "member",
+        member: {
+          id: m.id,
+          displayName: m.displayName,
+          handle: m.handle,
+          avatarUrl: m.avatarUrl,
+          memberSince: m.createdAt.toISOString(),
+        },
+      };
+    }
     // Row-level security returns only the cards this friend shares with this account.
     const cards = await tx.shareCard.findMany({ where: { accountId: f.id } });
     return {
