@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 
 declare const AGENT_VERSION: string;
@@ -91,7 +91,7 @@ async function main() {
   // own path twice at the start of argv; the gate reads its arguments from argv[2].
   const gateAt = process.argv.findIndex((a, i) => i > 0 && a.endsWith("agy-gate.cjs"));
   if (gateAt > 0) {
-    const gate = process.argv[gateAt]!;
+    const gate = resolve(process.argv[gateAt]!);
     process.argv.splice(1, gateAt, gate);
     createRequire(gate)(gate);
     return;
