@@ -656,8 +656,9 @@
           "kind": "step",
           "id": "7.5",
           "title": "Friends' own AI (their plan on their PC, or their API key)",
-          "status": "doing",
-          "note": "Claude, Opus 5.5 high, 2 sessions: their API key is live (7.5.0); their plan on their PC next",
+          "status": "done",
+          "release": "7.8.0",
+          "note": "Their API key (7.5.0, key runner with --bare and a monthly cap), then their plan on their PC (desktop agent's AI runner); the owner's plans run only the owner's jobs",
           "agent": "Claude",
           "model": "Opus 5.5",
           "effort": "high"

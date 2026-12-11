@@ -1,6 +1,6 @@
 {
   "name": "@questline/runner",
-  "version": "7.6.0",
+  "version": "7.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -24,5 +24,12 @@
     "@types/web-push": "^3.6.4",
     "tsx": "^4.20.0",
     "vitest": "^3.2.0"
+  },
+  "exports": {
+    "./claude": "./src/claude.ts",
+    "./exec": "./src/exec.ts",
+    "./jobs": "./src/jobs.ts",
+    "./provider": "./src/provider.ts",
+    "./agy": "./src/agy.ts"
   }
 }

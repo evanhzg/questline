@@ -1,6 +1,6 @@
 {
   "name": "@questline/desktop",
-  "version": "1.4.0",
+  "version": "7.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,14 +9,19 @@
     "read": "tsx src/main.ts read",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "tsc -p tsconfig.json --noEmit"
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "ai": "tsx src/main.ts ai",
+    "build:exe": "node scripts/build-exe.mjs"
   },
   "dependencies": {
     "@questline/mw4": "workspace:*",
+    "@questline/runner": "workspace:*",
     "tsx": "^4.20.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "esbuild": "0.28.2",
+    "postject": "1.0.0-alpha.6",
     "vitest": "^3.2.0"
   }
 }

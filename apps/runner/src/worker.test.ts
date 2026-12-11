@@ -685,7 +685,12 @@ describe("agy's files with several Gemini runs at once", () => {
     // a and b share agy; the MCP run waits, and holds back any new run that would share.
     const c = exec(req("c"));
     await settle();
-    expect(seen.map((s) => s.run)).toEqual(["a", "b"]);
+    // a and b start together: either may reach agy first.
+    const inOrder = <T extends { run: string }>(list: T[]) => [
+      ...list.slice(0, 2).sort((x, y) => x.run.localeCompare(y.run)),
+      ...list.slice(2),
+    ];
+    expect(inOrder(seen).map((s) => s.run)).toEqual(["a", "b"]);
 
     ends.get("a")!();
     await a;
@@ -698,14 +703,14 @@ describe("agy's files with several Gemini runs at once", () => {
     const started = (run: string) =>
       vi.waitFor(() => expect(ends.has(run)).toBe(true), { timeout: 2000, interval: 10 });
     await started("m");
-    expect(seen.map((s) => s.run)).toEqual(["a", "b", "m"]);
+    expect(inOrder(seen).map((s) => s.run)).toEqual(["a", "b", "m"]);
     ends.get("m")!();
     await withMcp;
     await started("c");
     ends.get("c")!();
     await c;
 
-    expect(seen).toEqual([
+    expect(inOrder(seen)).toEqual([
       { run: "a", gate: true, mcp: false },
       { run: "b", gate: true, mcp: false },
       { run: "m", gate: true, mcp: true },

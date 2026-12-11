@@ -9,7 +9,7 @@ import { chmod, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promise
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Effort } from "@questline/ai";
-import { AGENTS_DIR } from "./jobs";
+import { agentsDir } from "./jobs";
 import { emptyResult, type Provider, type ProviderResult } from "./provider";
 
 /** Everything needed to run one job. It holds no database access: the AI reaches Questline over MCP. */
@@ -36,7 +36,7 @@ export type Executor = (req: ExecRequest, signal?: AbortSignal) => Promise<Provi
 export async function prepareWorkdir(workdir: string) {
   await mkdir(workdir, { recursive: true, mode: 0o700 });
   await chmod(workdir, 0o700);
-  await copyFile(join(AGENTS_DIR, "CLAUDE.md"), join(workdir, "CLAUDE.md"));
+  await copyFile(join(agentsDir(), "CLAUDE.md"), join(workdir, "CLAUDE.md"));
 }
 
 /**
@@ -53,7 +53,7 @@ export const agyPaths = (geminiDir = join(homedir(), ".gemini")) => ({
   settings: join(geminiDir, "antigravity-cli", "settings.json"),
   toolDescriptions: join(geminiDir, "antigravity-cli", "mcp", "questline"),
 });
-const GATE = join(AGENTS_DIR, "agy-gate.cjs");
+const gate = () => join(agentsDir(), "agy-gate.cjs");
 const GRANT = "mcp(questline/";
 
 type Json = Record<string, any>;
@@ -82,6 +82,8 @@ async function editAgyJson(path: string, edit: (j: Json) => void, undo = false) 
 }
 
 const sh = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+/** Windows (the friend's PC agent): double quotes, which no Windows path contains. */
+const quote = (s: string) => (process.platform === "win32" ? `"${s}"` : sh(s));
 
 /** Sets agy up for one run: MCP server, grants and gate. */
 async function setUpAgy(
@@ -104,8 +106,8 @@ async function setUpAgy(
     j.permissions = { ...j.permissions, allow: [...allow, ...tools.map((t) => `${GRANT}${t})`)] };
   });
   // The gate is installed even for jobs without tools: it is what keeps agy off the shell and files.
-  const command = [process.execPath, GATE, tools.join(",") || "-", paths.toolDescriptions]
-    .map(sh)
+  const command = [process.execPath, gate(), tools.join(",") || "-", paths.toolDescriptions]
+    .map(quote)
     .join(" ");
   await editAgyJson(paths.hooks, (j) => {
     j["questline-gate"] = {
@@ -227,7 +229,7 @@ export function localExecutor(o: LocalExecutorOptions): Executor {
         );
         leased = true;
         // Claude reads the house rules from CLAUDE.md in its folder; agy gets them in the prompt.
-        prompt = `${await readFile(join(AGENTS_DIR, "CLAUDE.md"), "utf8")}\n---\n\n${prompt}`;
+        prompt = `${await readFile(join(agentsDir(), "CLAUDE.md"), "utf8")}\n---\n\n${prompt}`;
       } else if (useMcp) {
         const config = { mcpServers: { questline: { type: "http", url: req.mcp!.url, headers } } };
         await writeFile(mcpConfigPath, JSON.stringify(config), { mode: 0o600 });
