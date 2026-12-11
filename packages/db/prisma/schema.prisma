@@ -100,6 +100,9 @@ model Account {
   /// The owner's AI subscriptions (4.4): plan name, renewal date and cycle, limits note, per provider.
   /// Typed in on /settings; read through @questline/ai (readAiPlans).
   aiPlans        Json     @default("{}")
+  /// Autonomy (7.1): a level L0 to L3 per area (planner, game:<key>, project:<name>), the L3 change
+  /// budget and dismissed promotion suggestions. Read through @questline/planner/autonomy.
+  autonomy       Json     @default("{}")
   isOwner        Boolean  @default(false)
   createdAt      DateTime @default(now())
 
@@ -569,6 +572,12 @@ model Task {
   planFromMin  Int?
   planToMin    Int?
   createdBy    Actor      @default(USER)
+  /// Locked (7.1): the AI's changes to this task always wait for review, whatever the area's level.
+  locked       Boolean    @default(false)
+  /// A subtask's parent (7.1). Deleting the parent keeps its subtasks as plain tasks.
+  parentId     String?
+  parent       Task?      @relation("Subtasks", fields: [parentId], references: [id], onDelete: SetNull)
+  subtasks     Task[]     @relation("Subtasks")
   evidence     Json? // event that completed it
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -626,8 +635,12 @@ model Proposal {
   ops       Json
   status    ProposalStatus @default(PENDING)
   autonomy  Int            @default(0) // L0 to L3 level applied
+  /// The area the changes belong to (7.1): "planner", "game:<key>" or "project:<name>".
+  area      String?
   createdAt DateTime       @default(now())
   decidedAt DateTime?
+
+  @@index([accountId, area, createdAt])
 }
 
 model AiRun {

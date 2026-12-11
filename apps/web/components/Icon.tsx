@@ -29,6 +29,9 @@ const PATHS = {
     "M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 7c0-3 2-4.5 5-4.5s5 1.5 5 4.5m0-7a2.7 2.7 0 0 0 0-5.4M14 12.2c2.2.4 3.5 1.8 3.5 4.3",
   settings: "M3 6h8m4 0h2M3 14h2m4 0h8M13 4v4M7 12v4",
   more: "M4 10h.5m5.25 0h.5m5.25 0h.5",
+  // A padlock, closed and open: a quest the AI may not change on its own (7.1).
+  lock: "M5.5 9h9v8h-9Zm2 0V6.5a2.5 2.5 0 0 1 5 0V9",
+  unlock: "M5.5 9h9v8h-9Zm2 0V6.5a2.5 2.5 0 0 1 5 0",
   // An arrow into a tray: the mod's download.
   download: "M10 3v9m-3.5-3.5L10 12l3.5-3.5M3.5 13.5v3h13v-3",
 } as const;

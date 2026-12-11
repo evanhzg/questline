@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { noticeHref } from "@questline/planner/notify";
 
 interface Notice {
   id: string;
@@ -57,8 +58,8 @@ export function Notices() {
           <span>
             <b>{n.title}</b>
             <small>{n.body}</small>
-            <a href={n.kind === "end" ? "/planner" : "/now"}>
-              {n.kind === "end" ? "Check in" : "Open Now"}
+            <a href={noticeHref(n.kind)}>
+              {n.kind === "end" ? "Check in" : n.kind === "digest" ? "See changes" : "Open Now"}
             </a>
           </span>
           <button
