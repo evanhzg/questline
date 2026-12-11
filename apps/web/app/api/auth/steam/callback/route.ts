@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { returnPath } from "@/lib/return-path";
 import { signSession, verifySteamAssertion } from "@questline/auth";
 import { db } from "@/lib/db";
 import { env, ownerSteamId } from "@/lib/env";
@@ -35,11 +36,9 @@ export async function GET(req: Request) {
   });
   if (!accountId) return back("invite");
 
-  // Back to the consent screen the sign-in started from (7.6), else the start page.
-  const next = decodeURIComponent(cookie("ql_next") ?? "");
-  const res = NextResponse.redirect(
-    `${appUrl}${next.startsWith("/oauth/authorize?") ? next : "/start"}`,
-  );
+  // Back to the consent screen (7.6) or friend link (7.7) the sign-in started from, else the start page.
+  const next = returnPath(decodeURIComponent(cookie("ql_next") ?? ""));
+  const res = NextResponse.redirect(`${appUrl}${next ?? "/start"}`);
   res.cookies.set(SESSION_COOKIE, signSession(accountId, env("SESSION_SECRET")), {
     httpOnly: true,
     sameSite: "lax",

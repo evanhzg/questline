@@ -1,4 +1,5 @@
 import { Gta6Tracker } from "@/components/Gta6Tracker";
+import { FriendsOnGame } from "@/components/FriendsOnGame";
 import { PageHead } from "@/components/PageHead";
 import { Shell } from "@/components/Shell";
 import { db } from "@/lib/db";
@@ -20,6 +21,7 @@ export default async function Gta6({ searchParams }: { searchParams: Promise<{ t
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="Module · GTA 6" title="Road to" accent="100%" />
+      <FriendsOnGame accountId={accountId} gameKey="gta6" />
       {loaded ? (
         <Gta6Tracker
           initial={state}

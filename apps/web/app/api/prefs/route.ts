@@ -27,6 +27,7 @@ const input = z
     clock: z.enum(CLOCKS),
     dateOrder: z.enum(DATE_ORDERS),
     language: z.enum(LANGUAGES.map((l) => l.key) as [string, ...string[]]),
+    showOnline: z.boolean(),
     timezone: z.string().max(64).nullable(),
   })
   .partial()

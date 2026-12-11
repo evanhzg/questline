@@ -2,12 +2,13 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { steamLoginUrl } from "@questline/auth";
 import { env } from "@/lib/env";
+import { returnPath } from "@/lib/return-path";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Starts the Steam sign-in. An invite code from the link is kept in a short-lived cookie, and so is the
- * consent screen to come back to (7.6): only an /oauth/authorize address, never another site.
+ * page to come back to: the consent screen (7.6) or a friend link (7.7), never another site.
  */
 export async function GET(req: Request) {
   const appUrl = env("APP_URL");
@@ -26,6 +27,6 @@ export async function GET(req: Request) {
   };
   res.cookies.set("ql_state", state, opts);
   if (invite) res.cookies.set("ql_invite", invite, opts);
-  if (next && next.startsWith("/oauth/authorize?")) res.cookies.set("ql_next", next, opts);
+  if (returnPath(next)) res.cookies.set("ql_next", next!, opts);
   return res;
 }

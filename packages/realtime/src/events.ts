@@ -17,6 +17,8 @@ export interface ServerToClientEvents {
   /** Questline Link reported a linked player's situation (5.9). */
   "situation.changed": (p: { player: string }) => void;
   "ai.budget": (p: { fiveHourPct: number; weekPct: number; mode: AiBudgetMode }) => void;
+  /** A friend came online or left, shared something or stopped, or the friendship changed (7.7). */
+  "friends.changed": (p: { friendId: string }) => void;
 }
 
 export type AiBudgetMode = "normal" | "lean" | "paused";

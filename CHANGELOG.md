@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.10.0
+
+Task 7.7, finished late: friends, redesigned and wired in. Friends were invite links and a preview page; now they are real, and you choose, item by item, what each friend sees. Choices on the owner's card (2026-12-11) follow the recommended options: friends through invites and friend links, members who joined before become the owner's friends, friends see a name, a face and an online dot, and a shared game shows its headline figures.
+
+- **Friends** (`Friendship`, migration `0029_friends`): an invite now makes its sender and the new member friends; a **friend link** (one use, 7 days, shown once) joins two members already on Questline; nobody sees a list of all members. Remove ends sharing both ways; **Block** also hides you from them, only you can lift it, and no link joins you again. Members who joined before 7.7 (all through the owner's invites) became the owner's friends, sharing nothing.
+- **Sharing, item by item, off by default**: your free time, each game, and any open quest as a goal, per friend, one tap each. Friends never read your progress: each member's own session writes a **share card** (`ShareCard`) with the figures of what they share, rewritten 30 s after their data changes and on Home and `/friends`. The database decides who reads what: a friend reads a card only while it is shared with them and they are friends; a share can only go to a friend; nobody writes another's cards or shares; a friend's account is read only through `friend_accounts()`, which gives their name and, unless they hide it, when they were last on.
+- **Presence**: a friend's dot is green while they have Questline open (the live connection), and **Show me online** turns yours off. Pages redraw live when a friend comes online, shares something or stops.
+- **`/friends`, redesigned** in place of the preview: a card per friend with what they share (a game's figures and meter, a 24-hour free-time bar, a goal with its steps), what you share with them as chips, Friend link and Invite, Remove and Block, and your blocked list.
+- **Across the app**: a game page shows the friends who share that game with you, their figures beside yours (COD, GTA 6, every Minecraft pack); Home shows who is online and what friends shared since you last looked. A friend link opened signed out comes back to it after Steam.
+- **Checks.** Database tests through the app's restricted role: each account sees only its own friends; shares go only to friends, straight to the table too; a friend reads only the cards shared with them; nobody writes another's cards or shares; links are one use and never your own; hiding presence; removing ends sharing both ways; blocking cannot be undone by the blocked one and no link rejoins; a deleted account takes its friendships, links and cards. The invite sign-up makes friends; the migration's backfill was run on a database with members from before it. Presence in the live gateway. In a browser on a production build: sharing, live presence between two signed-in friends, what each one sees, the game-page row and Home's news. Typecheck, lint, every test against Postgres 17 and the build pass.
+
 ## 7.9.1
 
 Plan: two more Phase 7 tasks, at the owner's request (2026-12-11); Phase 7 now runs weeks 18 to 20.

@@ -42,6 +42,12 @@ export async function signInAccount(
         isOwner: decision === "create-owner",
       },
     });
+    // 7.7: an invite makes its sender and the new member friends. Nothing is shared yet.
+    if (decision === "create-from-invite" && invite) {
+      const [aId, bId] = [invite.issuerId, created.id].sort();
+      // createMany: no read-back, which the sign-in (no account yet) may not do.
+      await tx.friendship.createMany({ data: { aId: aId!, bId: bId!, via: "invite" } });
+    }
     return created.id;
   });
 }

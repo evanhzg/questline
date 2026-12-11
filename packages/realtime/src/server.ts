@@ -18,12 +18,19 @@ export interface RealtimeOptions {
   origins?: string[];
   /** For several processes: a Socket.IO adapter, such as the Redis one. */
   adapter?: ServerOptions["adapter"];
+  /**
+   * Called when an account's first screen connects to this process (online) and when its last one
+   * leaves (offline), for friends' presence (7.7).
+   */
+  onPresence?: (accountId: string, online: boolean) => void;
 }
 
 export interface Realtime {
   io: Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
   /** Sends an event to every open screen of one account, and to nobody else. */
   publish: <E extends EventName>(accountId: string, event: E, payload: EventPayload<E>) => void;
+  /** Whether the account has a screen connected to this process now. */
+  online: (accountId: string) => boolean;
   close: () => Promise<void>;
 }
 
@@ -52,9 +59,20 @@ export function createRealtime(options: RealtimeOptions): Realtime {
     }
   });
 
+  const screens = new Map<string, number>();
   io.on("connection", (socket) => {
+    const id = socket.data.accountId;
     // The only room a socket can be in is its own account's; clients cannot join others.
-    void socket.join(accountRoom(socket.data.accountId));
+    void socket.join(accountRoom(id));
+    const n = (screens.get(id) ?? 0) + 1;
+    screens.set(id, n);
+    if (n === 1) options.onPresence?.(id, true);
+    socket.on("disconnect", () => {
+      const left = (screens.get(id) ?? 1) - 1;
+      if (left > 0) return void screens.set(id, left);
+      screens.delete(id);
+      options.onPresence?.(id, false);
+    });
   });
 
   return {
@@ -65,6 +83,7 @@ export function createRealtime(options: RealtimeOptions): Realtime {
         io.to(accountRoom(accountId)) as unknown as { emit: (e: string, p: unknown) => boolean }
       ).emit(event, payload);
     },
+    online: (accountId) => screens.has(accountId),
     close: () => new Promise<void>((resolve) => void io.close(() => resolve())),
   };
 }

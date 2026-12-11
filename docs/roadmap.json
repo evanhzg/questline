@@ -678,11 +678,12 @@
           "kind": "step",
           "id": "7.7",
           "title": "Friends, redesigned and wired in",
-          "status": "planned",
-          "note": "Claude, Opus 5.5 high, 2 sessions: real friends from invites (requests, remove, block), sharing per friend (availability, a goal, a game's progress) read through row-level security, presence over Socket.IO, a redesigned /friends page, and friends' shared progress on the game pages and Home",
+          "status": "done",
+          "note": "Friends from invites and one-use friend links, remove and block; sharing per friend and per item (free time, a game, a goal) read through row-level security as share cards; live presence; a redesigned /friends; friends on game pages and Home",
           "agent": "Claude",
           "model": "Opus 5.5",
-          "effort": "high"
+          "effort": "high",
+          "release": "7.10.0"
         },
         {
           "kind": "step",
