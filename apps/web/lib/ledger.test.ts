@@ -209,6 +209,8 @@ describe.skipIf(!process.env.DATABASE_URL)("ledger against Postgres", () => {
         costUsdEstimate: 0.05,
         inputTokens: 500,
         outputTokens: 200,
+        // Inside the window that ends at the test's fixed `now`, whatever the real clock says.
+        queuedAt: new Date(now.getTime() - 3_600_000),
       },
     });
     await admin.proposal.create({
@@ -218,6 +220,7 @@ describe.skipIf(!process.env.DATABASE_URL)("ledger against Postgres", () => {
         area: "planner",
         status: "REJECTED",
         autonomy: 1,
+        createdAt: new Date(now.getTime() - 3_600_000),
         decidedAt: now,
         ops: {
           kind: "changes",
