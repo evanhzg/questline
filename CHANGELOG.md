@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.12.0
+
+Task 6.1, finished late: FACEIT, Leetify and Valve ingest, the first CS2 task. Phase 6 estimated with it (owner's request, 2026-12-11): 6.1 and 6.2 by Claude (Opus 5.5 high, 4 to 6% and 6 to 8% of the week), 6.3 by Gemini, 6.4 by Claude (3 to 4%).
+
+- **Matches arrive on their own.** Every 10 minutes the web server looks for each member's new matches, each as that member under row-level security (`cs2_due_accounts()` names whose turn it is and nothing else). FACEIT: found from the Steam ID, each new match with the member's own line (kills, deaths, assists, K/D, ADR, HS %, MVPs, rounds, score own side first, win or loss) and the Elo after it; Elo over time in the metrics. Steam: from the match history authentication code and a share code pasted once, every new Premier and Competitive match, its code decoded for 6.2's demo. A failing source is noted on the link and the other goes on (migration `0031_cs2`: `Cs2Link`, `Cs2Match`).
+- **Leetify, by its rules**: aim, utility, positioning, clutch, opening and Premier rank shown live on `/coach`, cached 6 hours in memory (its limit is 8), never stored, its numbers as given, with "Data Provided by Leetify" and View on Leetify.
+- **`/coach`**: matches read, win rate and FACEIT Elo, Recent matches (live: a new match refreshes the page), Leetify's ratings, then the weekly report preview until 6.4.
+- **Settings > Account > Linked accounts**: FACEIT as found, Check now (once a minute), and the Steam codes, checked with Steam before they are kept; the authentication code is kept encrypted and never sent back. Both in the data export, without the code.
+- **Off without keys**: the server reads `FACEIT_API_KEY`, `STEAM_WEB_API_KEY` and `LEETIFY_API_KEY`; with none, nothing is called. `CS2_POLL_MINUTES` and `CS2_MEMBERS=owner` change the pace and who is read.
+- **Checks.** Unit tests on recorded answers of the three APIs (FACEIT player, history and match line; Steam's next code, none, wrong code; Leetify's ratings and its cache) and share codes (a known code decoded, round trips). Database tests through the app's role: new FACEIT matches read once with the Elo, Steam codes followed and refused when wrong, the code encrypted at rest, matches private to their member, whose turn it is, a failing source noted. In a browser on a production build: `/coach` with seeded matches and the Steam codes in Settings. Not yet run against the real APIs: that waits for the keys.
+
 ## 7.11.0
 
 Task 7.8, finished late: profile pages and account settings. Built by Claude (Opus 5.5) at the owner's request instead of Gemini. Choices on the owner's card (2026-12-11) are the Steam name and picture, profiles open to every member, and a handle that can change any time.

@@ -19,6 +19,8 @@ export interface ServerToClientEvents {
   "ai.budget": (p: { fiveHourPct: number; weekPct: number; mode: AiBudgetMode }) => void;
   /** A friend came online or left, shared something or stopped, or the friendship changed (7.7). */
   "friends.changed": (p: { friendId: string }) => void;
+  /** New CS2 matches were read for this account (6.1). */
+  "cs2.changed": (p: { added: number }) => void;
 }
 
 export type AiBudgetMode = "normal" | "lean" | "paused";

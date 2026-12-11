@@ -5325,3 +5325,28 @@ a.who:hover b {
   font-style: normal;
   color: var(--faint);
 }
+
+/* ---------- CS2 (6.1) ---------- */
+.cs2-matches .what a {
+  color: inherit;
+  text-decoration: none;
+}
+.cs2-matches .what .mono {
+  margin-right: 8px;
+  color: var(--muted);
+}
+.cs2-matches .what small {
+  display: block;
+}
+.leetify {
+  margin: 8px 0 24px;
+}
+.leetify-mark {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--faint);
+}
+.cs2-steam .row input {
+  width: 150px;
+}

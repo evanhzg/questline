@@ -246,6 +246,8 @@ The CS2 module reuses what your hub already collects, adds round-level detail fr
 | Game State Integration | Live map, mode, score and session length | The GSI config the hub and HUD already use |
 | RE5 plugin | Retakes, duels and practice stats from your servers | Its database, read-only |
 
+Built in 6.1 (2026-12-11): the hub is not used; Questline calls FACEIT, Steam and Leetify itself, every 10 minutes per member. Leetify's developer rules allow an 8-hour cache at most and no history built from its data, so its figures are shown live and never kept; trends come from FACEIT, Steam's codes and demos. Steam's codes carry no date: a match found by its code is dated when it was found.
+
 Metrics:
 
 - Per match: rating, ADR, K/D, headshot %, KAST, opening duels, trades, clutches, utility damage, flash assists.

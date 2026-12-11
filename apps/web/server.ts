@@ -33,6 +33,11 @@ const g = globalThis as unknown as {
 g.__qlPublish = publish;
 g.__qlPresence = { online: realtime.online };
 
+// CS2 (6.1): each member's new matches, read on their own after each game.
+const { db } = await import("./lib/db");
+const { startCs2Poller } = await import("./lib/cs2/poller");
+startCs2Poller(db, (accountId, added) => publish(accountId, "cs2.changed", { added }));
+
 // Local only by default: nginx fronts the app in production. Set HOST=0.0.0.0 to expose it directly.
 const host = process.env.HOST ?? "127.0.0.1";
 http.listen(port, host, () => console.log(`Questline on http://${host}:${port}`));

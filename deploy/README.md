@@ -180,6 +180,18 @@ bash deploy/set-env.sh VAPID_PRIVATE_KEY <the private key>
 
 Then `deploy.sh`. On `/settings` > Notifications, press Use this device on each phone or PC (on an iPhone, add Questline to the home screen first), and Add test quests to try it: the runner sends the notices, so `questline-runner` must be running. The keys stay in `/etc/questline/questline.env`, never in the repo.
 
+## CS2
+
+Each member's CS2 matches (6.1) are read by the web server every 10 minutes, as that member. Three keys, each optional; with neither FACEIT nor Steam, nothing is called:
+
+```bash
+bash deploy/set-env.sh FACEIT_API_KEY <server key from developers.faceit.com, an app's server-side API key>
+bash deploy/set-env.sh STEAM_WEB_API_KEY <key from steamcommunity.com/dev/apikey>
+bash deploy/set-env.sh LEETIFY_API_KEY <key from leetify.com/app/developer>
+```
+
+Then `deploy.sh`. The web log says `CS2 match check every 10 min`. Each member's FACEIT is found from their Steam ID on its own; for Premier and Competitive, each pastes their match history authentication code and latest share code in Settings > Account (Steam shows both on its match history help page). `CS2_POLL_MINUTES` changes the pace, `CS2_MEMBERS=owner` reads only the owner. Leetify's rules: no stored history, an 8-hour cache at most, its mark shown; Questline keeps its figures in memory for 6 hours.
+
 ## Minecraft quest book
 
 `/atmons` shows the All the Mons quest book (5.1). It is not in the repo: it is read from the pack's own files, `config/ftbquests/quests` (chapters, chapter groups and the English names in `lang/en_us.snbt`), and loaded into the database as `atmons-quests@<pack version>`. Files only: nothing reads the game while it runs. `deploy.sh` does not do it; run it once, then again after each pack update.

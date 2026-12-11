@@ -572,29 +572,42 @@
           "kind": "step",
           "id": "6.1",
           "title": "FACEIT, Leetify and Valve ingest",
-          "status": "planned",
-          "note": ""
+          "status": "done",
+          "note": "Each member's FACEIT matches with their line and Elo, Steam's Premier and Competitive codes from a code pasted once, Leetify's ratings live under its rules, every 10 minutes; Recent matches on /coach and linked accounts in Settings",
+          "agent": "Claude",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "release": "7.12.0"
         },
         {
           "kind": "step",
           "id": "6.2",
           "title": "Demo pipeline",
           "status": "planned",
-          "note": ""
+          "note": "",
+          "agent": "Claude",
+          "model": "Opus 5.5",
+          "effort": "high"
         },
         {
           "kind": "step",
           "id": "6.3",
           "title": "Metrics dashboard",
           "status": "planned",
-          "note": ""
+          "note": "",
+          "agent": "Gemini",
+          "model": "Gemini 4 Hydrogen (High)",
+          "effort": "high"
         },
         {
           "kind": "step",
           "id": "6.4",
           "title": "Weekly coaching loop",
           "status": "planned",
-          "note": ""
+          "note": "",
+          "agent": "Claude",
+          "model": "Opus 5.5",
+          "effort": "high"
         },
         {
           "kind": "line",
