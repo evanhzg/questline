@@ -28,6 +28,7 @@ describe("one look", () => {
     id: "r1",
     job: "ping",
     input: {},
+    provider: "claude" as const,
     model: "claude-haiku-5-5",
     effort: "low",
     mcp: { url: "https://q.test/mcp", token: "qlt_x" },
@@ -36,8 +37,13 @@ describe("one look", () => {
     const log: string[] = [];
     const finished: { runId: string; body: Record<string, unknown> }[] = [];
     const executed: unknown[] = [];
+    const claimed: string[][] = [];
     const deps: AiDeps = {
-      claim: async () => claim,
+      available: ["claude", "gemini"],
+      claim: async (p) => {
+        claimed.push(p);
+        return claim;
+      },
       finish: async (runId, body) => void finished.push({ runId, body: body as never }),
       execute: async (req) => {
         executed.push(req);
@@ -52,7 +58,7 @@ describe("one look", () => {
       say: (m) => void log.push(m),
       now: () => now,
     };
-    return { deps, log, finished, executed };
+    return { deps, log, finished, executed, claimed };
   };
 
   it("runs the job with the run's MCP token and reports it", async () => {
@@ -69,10 +75,14 @@ describe("one look", () => {
       runId: "r1",
       body: { ok: true, result: { ok: true }, weekPct: 75 },
     });
-    // The week is now at 75%: the next look waits instead of asking.
+    // The week is now at 75%: Claude Code rests, and only Antigravity is offered.
     expect(state.limits?.weekPct).toBe(75);
+    await aiTick(f.deps, state);
+    expect(f.claimed[1]).toEqual(["gemini"]);
+    // With Antigravity out of quota too, the agent waits without asking.
+    state.geminiRestUntil = later;
     expect(await aiTick(f.deps, state)).toBe(POLL_MS * 4);
-    expect(f.executed).toHaveLength(1);
+    expect(f.claimed).toHaveLength(2);
   });
 
   it("says a refusal once and asks again later", async () => {

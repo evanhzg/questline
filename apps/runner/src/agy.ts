@@ -65,15 +65,34 @@ export function parseAgyOutput(raw: string): {
 const QUOTA = /quota|resource.?exhausted|rate.?limit|\b429\b|prepaid balance|spend.?cap/i;
 const AUTH = /authenticat|sign.?in|log.?in|unauthenticated|credential/i;
 
+/** agy's arguments, for Windows, where it starts directly: `script` (a pseudo-terminal) is Linux's. */
+export function agyArgs(req: ProviderRequest, model?: string): string[] {
+  return [
+    "-p",
+    req.prompt,
+    "--output-format",
+    "json",
+    "--effort",
+    req.effort,
+    "--print-timeout",
+    `${Math.ceil(req.timeoutMs / 1000)}s`,
+    "--disable-slash-commands",
+    "--sandbox",
+    ...(model ? ["--model", model] : []),
+    ...(req.schema ? ["--json-schema", req.schema] : []),
+  ];
+}
+
 export function agyProvider(bin: string, model?: string): Provider {
   return async (req) => {
     let out = "";
+    const windows = process.platform === "win32";
     const run = await runProcess(
-      "script",
-      ["-q", "-e", "-c", SCRIPT, "/dev/null"],
+      windows ? bin : "script",
+      windows ? agyArgs(req, req.model ?? model) : ["-q", "-e", "-c", SCRIPT, "/dev/null"],
       {
         cwd: req.cwd,
-        env: agyEnv(bin, req, req.model ?? model),
+        env: windows ? childEnv() : agyEnv(bin, req, req.model ?? model),
         timeoutMs: req.timeoutMs + 90_000,
         signal: req.signal,
       },

@@ -3,7 +3,7 @@ import { ROUTES, priorityOf } from "@questline/ai";
 import { ANTHROPIC_KEY, keyHint, sealKey } from "@questline/ai/keys";
 import { CAP_MAX_USD, CAP_MIN_USD, capOf, monthStart } from "@questline/ai/own";
 import { asAccount, type Db } from "@questline/db";
-import { expirePcRuns, PC_ONLINE_MS, PC_WAIT_HOURS } from "./pcRuns";
+import { expirePcRuns, PC_ONLINE_MS } from "./pcRuns";
 
 /**
  * A friend's own AI (7.5): rules only, or their Anthropic API key. The key is sealed here with the key
@@ -22,7 +22,7 @@ export interface OwnAiView {
   /** False until the server has the key runner's public key: keys cannot be saved yet. */
   ready: boolean;
   /** "My plan, on my PC": whether the desktop agent asked lately, and jobs waiting for it. */
-  pc: { online: boolean; lastSeen: string | null; waiting: number; waitHours: number };
+  pc: { online: boolean; lastSeen: string | null; waiting: number };
   /** The last run on the key, for the test button. */
   last: { job: string; outcome: string; error: string | null; at: string } | null;
 }
@@ -71,7 +71,6 @@ export async function loadOwnAi(db: Db, accountId: string, now = new Date()): Pr
         online: seen !== null && now.getTime() - seen.getTime() < PC_ONLINE_MS,
         lastSeen: seen?.toISOString() ?? null,
         waiting,
-        waitHours: PC_WAIT_HOURS,
       },
       last: last
         ? {

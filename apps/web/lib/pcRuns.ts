@@ -14,8 +14,9 @@ import { hashToken } from "./usage";
 
 /** The jobs a friend's own AI runs, on their key or on their PC: their questions and plans only. */
 export const PC_JOBS = KEY_JOBS;
-/** Queued jobs that waited this long for the PC are cancelled (owner's choice). */
-export const PC_WAIT_HOURS = 24;
+/** The AI apps a PC can run: Claude Code, and Antigravity for Gemini plans (owner's choice). */
+export const PC_PROVIDERS = ["claude", "gemini"] as const;
+export type PcProvider = (typeof PC_PROVIDERS)[number];
 /** A run's MCP token lives at most this long if the agent never reports back. */
 const RUN_TOKEN_HOURS = 2;
 /** The label marks a run's MCP token, so it is found and deleted when the run ends. */
@@ -29,28 +30,20 @@ export interface PcRunClaim {
   id: string;
   job: string;
   input: unknown;
-  model: string;
+  provider: PcProvider;
+  /** Null for Gemini: Antigravity picks its model. */
+  model: string | null;
   effort: string;
   mcp: { url: string; token: string };
 }
 
 type Tx = Prisma.TransactionClient;
 
-/** Cancels the account's jobs that waited too long for the PC. Returns how many. */
+/**
+ * Jobs wait for the PC with no time limit (owner's choice). What is cleaned up: the MCP tokens of runs
+ * whose agent never came back.
+ */
 export async function expirePcRuns(tx: Tx, accountId: string, now = new Date()) {
-  const { count } = await tx.aiRun.updateMany({
-    where: {
-      accountId,
-      outcome: "QUEUED",
-      queuedAt: { lt: new Date(now.getTime() - PC_WAIT_HOURS * 3_600_000) },
-    },
-    data: {
-      outcome: "CANCELLED",
-      error: `Your PC was not on for ${PC_WAIT_HOURS} hours.`,
-      finishedAt: now,
-    },
-  });
-  // Tokens of runs whose agent never came back.
   await tx.device.deleteMany({
     where: {
       accountId,
@@ -59,7 +52,23 @@ export async function expirePcRuns(tx: Tx, accountId: string, now = new Date()) 
       createdAt: { lt: new Date(now.getTime() - RUN_TOKEN_HOURS * 3_600_000) },
     },
   });
-  return count;
+}
+
+/**
+ * The AI app and model for a job on this PC: the job's own Claude route when Claude Code can run now,
+ * else Antigravity at the same effort. The agent leaves out an app whose plan is busy.
+ */
+export function pcRoute(job: string, providers: readonly PcProvider[]) {
+  const r = ROUTES[job]?.normal;
+  const effort = r && r.provider !== "rules" && r.provider !== "wait" ? r.effort : "medium";
+  if (providers.includes("claude"))
+    return {
+      provider: "claude" as const,
+      model: r?.provider === "claude" ? r.model : "claude-sonnet-5-5",
+      effort,
+    };
+  if (providers.includes("gemini")) return { provider: "gemini" as const, model: null, effort };
+  return null;
 }
 
 /**
@@ -70,6 +79,7 @@ export async function claimPcRun(
   db: Db,
   accountId: string,
   mcpUrl: string,
+  providers: readonly PcProvider[] = ["claude"],
   now = new Date(),
 ): Promise<PcRunClaim | null> {
   return asAccount(db, accountId, async (tx) => {
@@ -92,16 +102,15 @@ export async function claimPcRun(
       select: { id: true, job: true, input: true },
     });
     if (!run) return null;
-    const route = ROUTES[run.job]?.normal;
-    const model = route?.provider === "claude" ? route.model : "claude-sonnet-5-5";
-    const effort = route?.provider === "claude" ? route.effort : "medium";
+    const route = pcRoute(run.job, providers);
+    if (!route) return null;
     const { count } = await tx.aiRun.updateMany({
       where: { id: run.id, accountId, outcome: "QUEUED" },
       data: {
         outcome: "RUNNING",
-        provider: "claude",
-        model,
-        effort,
+        provider: route.provider,
+        model: route.model ?? "agy",
+        effort: route.effort,
         paidBy: "pc",
         startedAt: now,
         attempts: { increment: 1 },
@@ -112,7 +121,7 @@ export async function claimPcRun(
     await tx.device.create({
       data: { accountId, kind: "AI_CLIENT", label: runLabel(run.id), tokenHash: hashToken(token) },
     });
-    return { ...run, model, effort, mcp: { url: mcpUrl, token } };
+    return { ...run, ...route, mcp: { url: mcpUrl, token } };
   });
 }
 

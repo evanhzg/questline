@@ -10,15 +10,18 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "tsc -p tsconfig.json --noEmit",
-    "ai": "tsx src/main.ts ai"
+    "ai": "tsx src/main.ts ai",
+    "build:exe": "node scripts/build-exe.mjs"
   },
   "dependencies": {
     "@questline/mw4": "workspace:*",
-    "tsx": "^4.20.0",
-    "@questline/runner": "workspace:*"
+    "@questline/runner": "workspace:*",
+    "tsx": "^4.20.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "esbuild": "0.28.2",
+    "postject": "1.0.0-alpha.6",
     "vitest": "^3.2.0"
   }
 }

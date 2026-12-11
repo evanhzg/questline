@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CAP_MAX_USD, CAP_MIN_USD } from "@questline/ai/own";
 import type { OwnAiView } from "@/lib/ownAi";
+import { agentExeUrl, agentVersion } from "@/lib/agent-download";
 
 const OUTCOME: Record<string, string> = {
   QUEUED: "Waiting for the key runner",
@@ -21,6 +22,7 @@ export function OwnAiSettings({ initial }: { initial: OwnAiView }) {
   const [cap, setCap] = useState(String(initial.capUsd));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
 
   const call = async (url: string, method: string, body?: object) => {
     setBusy(true);
@@ -45,6 +47,10 @@ export function OwnAiSettings({ initial }: { initial: OwnAiView }) {
     setCap(String((out as unknown as OwnAiView).capUsd));
     setKey("");
     setNote(done);
+  };
+  const connect = async () => {
+    const out = await call("/api/own-ai/pc", "POST");
+    if (out) setCode(out.code as string);
   };
   const test = async () => {
     if (!(await call("/api/own-ai/test", "POST"))) return;
@@ -108,9 +114,17 @@ export function OwnAiSettings({ initial }: { initial: OwnAiView }) {
               {view.pc.waiting > 0 && ` · ${view.pc.waiting} waiting`}
             </b>
             <small>
-              On your PC, signed in to Claude Code: <code>pnpm --filter @questline/desktop ai</code>
-              , with a desktop token from Account below. Jobs wait {view.pc.waitHours} hours for it.
+              The agent runs your jobs with Claude Code or Antigravity, signed in on your PC. Jobs
+              wait until it is on.
             </small>
+          </span>
+          <span className="row">
+            <a className="btn ghost" href={agentExeUrl(agentVersion())}>
+              Download for Windows
+            </a>
+            <button className="btn" disabled={busy} onClick={() => void connect()}>
+              Connect my PC
+            </button>
           </span>
         </div>
       ) : (
@@ -198,6 +212,25 @@ export function OwnAiSettings({ initial }: { initial: OwnAiView }) {
           <button className="btn ghost" disabled={busy} onClick={() => void test()}>
             {view.mode === "OWN_PLAN_DESKTOP" ? "Test my PC" : "Test my key"}
           </button>
+        </div>
+      )}
+      {code && (
+        <div className="setting" role="status">
+          <span>
+            <b>Connection code</b>
+            <small>Paste it into the agent when it asks. Shown once.</small>
+          </span>
+          <span className="invite">
+            <input
+              readOnly
+              aria-label="Connection code"
+              value={code}
+              onFocus={(e) => e.target.select()}
+            />
+            <button className="btn" onClick={() => void navigator.clipboard?.writeText(code)}>
+              Copy
+            </button>
+          </span>
         </div>
       )}
       {note && (

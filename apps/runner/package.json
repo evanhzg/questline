@@ -29,6 +29,7 @@
     "./claude": "./src/claude.ts",
     "./exec": "./src/exec.ts",
     "./jobs": "./src/jobs.ts",
-    "./provider": "./src/provider.ts"
+    "./provider": "./src/provider.ts",
+    "./agy": "./src/agy.ts"
   }
 }

@@ -167,7 +167,12 @@ else if (cmd === "ai") {
     );
     process.exit(1);
   }
-  await aiLoop(httpAiDeps(cfg.url, cfg.token, cfg.home, process.env.QUESTLINE_CLAUDE || "claude"));
+  await aiLoop(
+    httpAiDeps(cfg.url, cfg.token, cfg.home, {
+      claude: process.env.QUESTLINE_CLAUDE || "claude",
+      agy: process.env.QUESTLINE_AGY || "agy",
+    }),
+  );
 } else {
   console.error("Usage: questline-desktop start | read <file...> [--send] | check | ai");
   process.exit(1);

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@questline/db";
-import { claimPcRun, finishPcRun, PC_WAIT_HOURS } from "./pcRuns";
+import { claimPcRun, finishPcRun, pcRoute } from "./pcRuns";
 import { loadOwnAi, saveOwnAi, testOwnKey } from "./ownAi";
 import { hashToken } from "./usage";
 
@@ -91,12 +91,8 @@ describe.skipIf(!process.env.DATABASE_URL)("a friend's AI on their PC against Po
     expect(await finishPcRun(db, ids.pc, theirs.id, { ok: false })).toBe(false);
   });
 
-  it("cancels jobs that waited too long for the PC, and shows the PC's state", async () => {
-    const old = await queue(
-      ids.other,
-      "ask",
-      new Date(Date.now() - (PC_WAIT_HOURS + 1) * 3_600_000),
-    );
+  it("keeps jobs waiting for the PC with no limit, and shows the PC's state", async () => {
+    const old = await queue(ids.other, "ask", new Date(Date.now() - 30 * 24 * 3_600_000));
     await admin.device.create({
       data: {
         accountId: ids.other,
@@ -106,9 +102,18 @@ describe.skipIf(!process.env.DATABASE_URL)("a friend's AI on their PC against Po
       },
     });
     const view = await loadOwnAi(db, ids.other);
-    expect(await run(old.id)).toMatchObject({ outcome: "CANCELLED" });
+    expect((await run(old.id)).outcome).toBe("QUEUED");
     expect(view.mode).toBe("OWN_PLAN_DESKTOP");
-    expect(view.pc).toMatchObject({ online: true, waiting: 1 });
+    expect(view.pc).toMatchObject({ online: true, waiting: 2 });
+  });
+
+  it("runs on Antigravity when the PC has no Claude Code free, and waits with neither", async () => {
+    expect(pcRoute("ask", ["claude", "gemini"])).toMatchObject({ provider: "claude" });
+    expect(pcRoute("ask", ["gemini"])).toEqual({ provider: "gemini", model: null, effort: "low" });
+    expect(pcRoute("ask", [])).toBeNull();
+    const id = (await claimPcRun(db, ids.other, url, ["gemini"]))!.id;
+    expect(await run(id)).toMatchObject({ outcome: "RUNNING", provider: "gemini", model: "agy" });
+    expect(await claimPcRun(db, ids.other, url, [])).toBeNull();
   });
 
   it("switches a friend to their PC and queues a test for it", async () => {

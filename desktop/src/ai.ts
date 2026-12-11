@@ -1,10 +1,13 @@
 // Questline desktop agent, AI part (task 7.5): a friend's AI jobs on their own plan, on their PC.
 // The agent asks Questline for the friend's queued jobs with its desktop-agent token, runs each one with
-// the Claude Code signed in on this PC (their plan; it refuses to run on an API key), and posts the
-// result. The AI reaches Questline over MCP with a token made for that run, on the friend's account only.
-// Their own use comes first: no job starts while their plan is above 80% of the 5-hour window or 70% of
-// the week, as last seen from Claude Code.
+// Claude Code or Antigravity signed in on this PC (their plans; Claude Code refuses to run on an API
+// key), and posts the result. The AI reaches Questline over MCP with a token made for that run, on the
+// friend's account only. Their own use comes first: Claude Code takes no job while their plan is above
+// 80% of the 5-hour window or 70% of the week, as last seen; Antigravity none for an hour after it said
+// its quota was used up.
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { agyProvider } from "@questline/runner/agy";
 import { claudeProvider } from "@questline/runner/claude";
 import { localExecutor, type ExecRequest } from "@questline/runner/exec";
 import { JOBS, loadJob } from "@questline/runner/jobs";
@@ -13,6 +16,10 @@ import { emptyResult, type ProviderResult, type RateLimits } from "@questline/ru
 export const FIVE_HOUR_MAX = 80;
 export const WEEK_MAX = 70;
 export const POLL_MS = 15_000;
+/** Antigravity reports no usage: after a quota refusal it rests this long. */
+export const GEMINI_REST_MS = 3_600_000;
+
+export type PcProvider = "claude" | "gemini";
 /** After a refusal (wrong mode on /settings, bad token), ask again less often. */
 export const REFUSED_POLL_MS = 120_000;
 
@@ -20,7 +27,8 @@ export interface PcRun {
   id: string;
   job: string;
   input: unknown;
-  model: string;
+  provider: PcProvider;
+  model: string | null;
   effort: string;
   mcp: { url: string; token: string };
 }
@@ -38,7 +46,9 @@ export function waitReason(limits: RateLimits | null, now: Date): string | null 
 }
 
 export interface AiDeps {
-  claim(): Promise<{ run: PcRun | null } | { error: string }>;
+  /** The AI apps installed on this PC. */
+  available: PcProvider[];
+  claim(providers: PcProvider[]): Promise<{ run: PcRun | null } | { error: string }>;
   finish(runId: string, body: object): Promise<void>;
   execute(req: ExecRequest): Promise<ProviderResult>;
   say(msg: string): void;
@@ -49,6 +59,24 @@ export interface AiDeps {
 export interface AiState {
   limits: RateLimits | null;
   refused: string | null;
+  /** Antigravity said its quota was used up: no Gemini job before then. */
+  geminiRestUntil?: Date | null;
+}
+
+/** The apps that may take a job now, and why the others wait. */
+export function usable(available: PcProvider[], state: AiState, now: Date) {
+  const waits: string[] = [];
+  const ok = available.filter((p) => {
+    const why =
+      p === "claude"
+        ? waitReason(state.limits, now)
+        : state.geminiRestUntil && state.geminiRestUntil > now
+          ? `Antigravity is out of quota until ${state.geminiRestUntil.toLocaleTimeString()}`
+          : null;
+    if (why) waits.push(p === "claude" ? `Claude Code: ${why}` : why);
+    return !why;
+  });
+  return { ok, waits };
 }
 
 /**
@@ -57,12 +85,12 @@ export interface AiState {
  */
 export async function aiTick(deps: AiDeps, state: AiState): Promise<number> {
   const now = (deps.now ?? (() => new Date()))();
-  const busy = waitReason(state.limits, now);
-  if (busy) {
-    deps.say(`waiting: ${busy}`);
+  const { ok, waits } = usable(deps.available, state, now);
+  if (!ok.length) {
+    deps.say(`waiting: ${waits.join("; ") || "no Claude Code or Antigravity on this PC"}`);
     return POLL_MS * 4;
   }
-  const got = await deps.claim();
+  const got = await deps.claim(ok);
   if ("error" in got) {
     if (got.error !== state.refused) deps.say(`Questline says: ${got.error}`);
     state.refused = got.error;
@@ -81,7 +109,7 @@ export async function aiTick(deps: AiDeps, state: AiState): Promise<number> {
       const { prompt, schema } = await loadJob(spec, run.input);
       result = await deps.execute({
         runId: run.id,
-        provider: "claude",
+        provider: run.provider,
         model: run.model,
         effort: run.effort as ExecRequest["effort"],
         prompt,
@@ -97,14 +125,18 @@ export async function aiTick(deps: AiDeps, state: AiState): Promise<number> {
       result = emptyResult(e instanceof Error ? e.message : String(e));
     }
   }
-  if (result.limits) state.limits = result.limits;
+  if (run.provider === "claude" && result.limits) state.limits = result.limits;
+  if (run.provider === "gemini" && result.failure === "quota")
+    state.geminiRestUntil = new Date(now.getTime() + GEMINI_REST_MS);
   await deps.finish(run.id, {
     ok: result.ok,
     result: result.structured ?? (result.text !== null ? { text: result.text } : undefined),
     error: result.ok
       ? null
       : result.failure === "auth"
-        ? "Claude Code is not signed in to your plan on your PC (claude auth login)."
+        ? run.provider === "claude"
+          ? "Claude Code is not signed in to your plan on your PC (claude auth login)."
+          : "Antigravity is not signed in on your PC (run agy once)."
         : (result.error ?? "failed").slice(0, 2000),
     inputTokens: result.inputTokens,
     outputTokens: result.outputTokens,
@@ -117,16 +149,42 @@ export async function aiTick(deps: AiDeps, state: AiState): Promise<number> {
     fiveHourPct: result.limits?.fiveHourPct ?? null,
     weekPct: result.limits?.weekPct ?? null,
   });
-  deps.say(`${run.job}: ${result.ok ? "done" : `failed (${result.error ?? "no reason"})`}`);
+  deps.say(
+    `${run.job} on ${run.provider === "claude" ? "Claude Code" : "Antigravity"}: ` +
+      (result.ok ? "done" : `failed (${result.error ?? "no reason"})`),
+  );
   return 0;
 }
 
-/** The agent's links to Questline and to Claude Code on this PC. */
-export function httpAiDeps(url: string, token: string, home: string, bin = "claude"): AiDeps {
+/** True when the program answers `--version`: installed and on the path. */
+export const installed = (bin: string) =>
+  spawnSync(bin, ["--version"], { timeout: 15_000, stdio: "ignore", windowsHide: true }).status ===
+  0;
+
+export interface Bins {
+  claude: string;
+  agy: string;
+}
+
+/** The agent's links to Questline and to the AI apps on this PC. */
+export function httpAiDeps(
+  url: string,
+  token: string,
+  home: string,
+  bins: Bins = { claude: "claude", agy: "agy" },
+): AiDeps {
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  const available = (["claude", "gemini"] as const).filter((p) =>
+    installed(p === "claude" ? bins.claude : bins.agy),
+  );
   return {
-    claim: async () => {
-      const res = await fetch(`${url}/api/agent/ai/claim`, { method: "POST", headers });
+    available,
+    claim: async (providers) => {
+      const res = await fetch(`${url}/api/agent/ai/claim`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ providers }),
+      });
       const body = (await res.json().catch(() => ({}))) as { run?: PcRun | null; error?: string };
       if (res.status === 401) return { error: "the device token is not valid (QUESTLINE_TOKEN)" };
       if (!res.ok) return { error: body.error ?? `HTTP ${res.status}` };
@@ -140,9 +198,12 @@ export function httpAiDeps(url: string, token: string, home: string, bin = "clau
       });
       if (!res.ok) throw new Error(`could not report the run: HTTP ${res.status}`);
     },
-    // Their plan: the stream guard stops any run that would use an API key instead.
+    // Their plans: Claude's stream guard stops any run that would use an API key instead.
     execute: localExecutor({
-      providers: { claude: claudeProvider(bin, { auth: "plan" }), gemini: null },
+      providers: {
+        claude: claudeProvider(bins.claude, { auth: "plan" }),
+        gemini: available.includes("gemini") ? agyProvider(bins.agy) : null,
+      },
       workdir: join(home, "ai"),
     }),
     say: (msg) => console.log(`${new Date().toLocaleTimeString()}  ${msg}`),
@@ -154,7 +215,12 @@ export async function aiLoop(deps: AiDeps) {
   const state: AiState = { limits: null, refused: null };
   let stopping = false;
   for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => (stopping = true));
-  deps.say("AI runner started: your jobs, on your plan");
+  const names = deps.available.map((p) => (p === "claude" ? "Claude Code" : "Antigravity"));
+  deps.say(
+    names.length
+      ? `AI runner started: your jobs, on ${names.join(" and ")}`
+      : "No Claude Code or Antigravity found on this PC: install one and sign in, then start again.",
+  );
   while (!stopping) {
     let wait = POLL_MS;
     try {
