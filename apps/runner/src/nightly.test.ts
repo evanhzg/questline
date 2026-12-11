@@ -83,4 +83,23 @@ describe("nightly re-plan", () => {
     await nightly(deps, { doneFor: null }, new Date("2026-12-11T02:05:00Z"));
     expect(queued).toEqual(["2026-12-10"]);
   });
+
+  it("scans for evolution signals once per date and keeps going if the scan errors", async () => {
+    const { deps, state } = setup();
+    const scanned: Date[] = [];
+    deps.scanEvolution = async (at) => {
+      scanned.push(at);
+      return { detected: 1, created: 1, skippedCooldown: 0, proposalIds: ["p1"] };
+    };
+    const at = new Date("2026-12-10T02:05:00Z");
+    await nightly(deps, state, at);
+    expect(scanned).toEqual([at]);
+
+    deps.scanEvolution = async () => {
+      throw new Error("temporary failure");
+    };
+    const nextNight = new Date("2026-12-11T02:05:00Z");
+    expect(await nightly(deps, state, nextNight)).not.toBeNull();
+    expect(state.doneFor).toBe("2026-12-11");
+  });
 });

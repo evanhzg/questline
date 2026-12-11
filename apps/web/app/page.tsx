@@ -10,9 +10,12 @@ import { signedIn } from "@/lib/page";
 import { pendingProposals } from "@/lib/proposals";
 import { currentPhase, doneCount, roadmap, steps } from "@/lib/roadmap";
 import { asAccount } from "@questline/db";
+import { pendingEvolution } from "@questline/planner/evolution-store";
 import { loadNow } from "@questline/planner/now";
 import { accountZone } from "@questline/planner/store";
 import { loadPrefs } from "@/lib/prefs";
+import { toEvolutionView } from "@/lib/evolution";
+import { EvolutionSignals } from "@/components/EvolutionSignals";
 import { NowCard } from "@/components/NowCard";
 import { listTasks } from "@/lib/tasks";
 import { HomeProposals, Today } from "@/components/HomeLive";
@@ -46,16 +49,18 @@ export default async function Home({
   searchParams: Promise<{ module?: string }>;
 }) {
   const { accountId, socketToken } = await signedIn();
-  const [tasks, proposals, camoPack, camos, gta, nowState, zone, { prefs }] = await Promise.all([
-    listTasks(db(), accountId),
-    pendingProposals(db(), accountId),
-    packLoaded(db()),
-    camoState(db(), accountId),
-    gta6State(db(), accountId),
-    asAccount(db(), accountId, (tx) => loadNow(tx, accountId, new Date())),
-    accountZone(db(), accountId),
-    loadPrefs(db(), accountId),
-  ]);
+  const [tasks, proposals, evolution, camoPack, camos, gta, nowState, zone, { prefs }] =
+    await Promise.all([
+      listTasks(db(), accountId),
+      pendingProposals(db(), accountId),
+      pendingEvolution(db(), accountId),
+      packLoaded(db()),
+      camoState(db(), accountId),
+      gta6State(db(), accountId),
+      asAccount(db(), accountId, (tx) => loadNow(tx, accountId, new Date())),
+      accountZone(db(), accountId),
+      loadPrefs(db(), accountId),
+    ]);
   const showMw4 = !prefs.hiddenGames.includes("mw4");
   const showGta6 = !prefs.hiddenGames.includes("gta6");
   const visibleMc = MC_PACKS.filter((p) => !prefs.hiddenGames.includes(p.key));
@@ -133,6 +138,7 @@ export default async function Home({
       </nav>
 
       <HomeProposals initial={JSON.parse(JSON.stringify(proposals))} socketToken={socketToken} />
+      <EvolutionSignals initial={evolution.map(toEvolutionView)} socketToken={socketToken} />
 
       <div className="section-head">
         <h2>
