@@ -111,6 +111,8 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       friendships,
       friendLinks,
       shareCards,
+      cs2Link,
+      cs2Matches,
     ] = await Promise.all([
       tx.device.findMany(by),
       tx.progress.findMany(by),
@@ -146,6 +148,8 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       tx.friendship.findMany({ where: { OR: [{ aId: accountId }, { bId: accountId }] } }),
       tx.friendLink.findMany({ where: { issuerId: accountId }, omit: { codeHash: true } }),
       tx.shareCard.findMany(by),
+      tx.cs2Link.findUnique({ where: { accountId } }),
+      tx.cs2Match.findMany(by),
     ]);
     return {
       exportedAt: now.toISOString(),
@@ -181,6 +185,8 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       friendships,
       friendLinks,
       shareCards,
+      cs2Link,
+      cs2Matches,
     };
   });
 }

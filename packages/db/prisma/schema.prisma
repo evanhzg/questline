@@ -153,6 +153,8 @@ model Account {
   friendsB         Friendship[]         @relation("FriendB")
   friendLinks      FriendLink[]
   shareCards       ShareCard[]
+  cs2Link          Cs2Link?
+  cs2Matches       Cs2Match[]
   linkCodes        LinkCode[]
   mcLinks          MinecraftLink[]
   mcSituations     MinecraftSituation[]
@@ -209,6 +211,41 @@ model FriendLink {
 /// What a member shows friends of one item they can share (7.7): its scope as in Share, and the
 /// figures for it. Written by the member's own session from their progress; a friend reads it only
 /// while it is shared with them and they are friends. Never raw progress.
+/// CS2 (6.1): each member's FACEIT, found from their Steam ID. One row per account, made at its first check.
+model Cs2Link {
+  accountId      String    @id
+  account        Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  faceitId       String?
+  faceitNickname String?
+  faceitElo      Int?
+  faceitLevel    Int?
+  checkedAt      DateTime?
+  error          String?
+  updatedAt      DateTime  @updatedAt
+}
+
+/// A CS2 match, read from FACEIT with the member's line (6.1); 6.2's demos add more sources.
+model Cs2Match {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  source    String // "faceit"
+  sourceId  String // FACEIT match id
+  playedAt  DateTime
+  map       String?
+  mode      String? // "faceit" | "premier" | "competitive"
+  result    String? // "win" | "loss" | "tie"
+  score     String? // "13-9", own side first
+  /// The member's own line: kills, deaths, assists, kd, adr, hsPct, mvps, rounds, eloAfter...
+  stats     Json?
+  /// Links back to the source (FACEIT's match room).
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@unique([accountId, source, sourceId])
+  @@index([accountId, playedAt])
+}
+
 model ShareCard {
   accountId String
   account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)

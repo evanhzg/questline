@@ -108,9 +108,9 @@ Weeks 10 to 15. All the Mons and other quest-book packs: a HUD, a full walkthrou
 
 ## P6 CS2
 
-Weeks 16 to 17. Stats, demos and a weekly coach for CS2. 0 of 4 steps done.
+Weeks 16 to 17. Stats, demos and a weekly coach for CS2. 1 of 4 steps done.
 
-- [ ] **6.1** FACEIT, Leetify and Valve ingest
+- [x] **6.1** FACEIT, Leetify and Valve ingest (v7.12.0) (Each member's FACEIT matches with their line and Elo, read every hour; Leetify's ratings and last matches live under its rules; Recent matches on /coach and FACEIT in Settings. Steam's match codes left out (owner's choice))
 - [ ] **6.2** Demo pipeline
 - [ ] **6.3** Metrics dashboard
 - [ ] **6.4** Weekly coaching loop

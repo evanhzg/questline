@@ -21,6 +21,8 @@ import { ConnectedApps } from "@/components/ConnectedApps";
 import { listConnections, resourceUrl } from "@/lib/oauth";
 import { MinecraftLinks } from "@/components/MinecraftLinks";
 import { ProfileSettings } from "@/components/ProfileSettings";
+import { Cs2Settings } from "@/components/Cs2Settings";
+import { loadCs2 } from "@/lib/cs2/ingest";
 import { loadMyProfile } from "@/lib/profile";
 import { PageHead } from "@/components/PageHead";
 import { NotifySettings } from "@/components/NotifySettings";
@@ -49,7 +51,10 @@ export default async function Settings() {
     listConnections(db(), accountId),
     headers(),
   ]);
-  const profile = await loadMyProfile(db(), accountId);
+  const [profile, cs2] = await Promise.all([
+    loadMyProfile(db(), accountId),
+    loadCs2(db(), accountId),
+  ]);
   const lang = langFrom(h.get("accept-language"));
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
@@ -130,6 +135,9 @@ export default async function Settings() {
           steamId={me.steamId}
           activisionName={me.activisionName}
         />
+        <div id="cs2">
+          <Cs2Settings initial={cs2} />
+        </div>
         <div id="minecraft">
           <MinecraftLinks initial={links} lang={lang} />
         </div>
