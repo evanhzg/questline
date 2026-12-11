@@ -634,8 +634,8 @@
           "kind": "step",
           "id": "7.3",
           "title": "Weekly estimate recalibration",
-          "status": "planned",
-          "note": "Gemini 4 Hydrogen high, 1 session; rules only, applied through proposals",
+          "status": "done",
+          "note": "Rules-only pace per area and step kind from check-ins, play sessions and partly done blocks; Sunday 03:00+ job submits set_estimate through L2 autonomy gate with Undo, records pace:* snapshots, re-packs and feeds 7.2",
           "agent": "Gemini",
           "model": "Gemini 4 Hydrogen (High)",
           "effort": "high"

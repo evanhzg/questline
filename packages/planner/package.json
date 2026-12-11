@@ -1,6 +1,6 @@
 {
   "name": "@questline/planner",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -32,6 +32,8 @@
     "./checkin": "./src/checkin.ts",
     "./now": "./src/now.ts",
     "./evolution": "./src/evolution.ts",
-    "./evolution-store": "./src/evolution-store.ts"
+    "./evolution-store": "./src/evolution-store.ts",
+    "./recalibrate": "./src/recalibrate.ts",
+    "./recalibrate-store": "./src/recalibrate-store.ts"
   }
 }
