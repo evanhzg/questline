@@ -10,9 +10,16 @@ let http: Server;
 let rt: Realtime;
 const clients: RealtimeClient[] = [];
 
+const presence: [string, boolean][] = [];
+
 async function start(): Promise<string> {
   http = createServer();
-  rt = createRealtime({ authenticate, httpServer: http });
+  presence.length = 0;
+  rt = createRealtime({
+    authenticate,
+    httpServer: http,
+    onPresence: (id, on) => presence.push([id, on]),
+  });
   await new Promise<void>((r) => http.listen(0, r));
   return `http://localhost:${(http.address() as AddressInfo).port}`;
 }
@@ -64,5 +71,24 @@ describe("realtime gateway", () => {
     await received;
     await new Promise((r) => setTimeout(r, 100));
     expect(leaked).toBe(false);
+  });
+
+  it("says an account is online from its first screen to its last (7.7)", async () => {
+    const url = await start();
+    const a1 = connect(url, "token-a");
+    const a2 = connect(url, "token-a");
+    await Promise.all([once(a1, "connect"), once(a2, "connect")]);
+    expect(rt.online("acc-a")).toBe(true);
+    expect(rt.online("acc-b")).toBe(false);
+    a1.close();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(rt.online("acc-a")).toBe(true);
+    a2.close();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(rt.online("acc-a")).toBe(false);
+    expect(presence).toEqual([
+      ["acc-a", true],
+      ["acc-a", false],
+    ]);
   });
 });

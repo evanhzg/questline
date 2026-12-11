@@ -3,6 +3,7 @@ import { signedIn } from "@/lib/page";
 import { camoState, packLoaded } from "@/lib/camos";
 import { pendingReadings } from "@/lib/readings";
 import { CamoGrid } from "@/components/CamoGrid";
+import { FriendsOnGame } from "@/components/FriendsOnGame";
 import { PageHead } from "@/components/PageHead";
 import { Shell } from "@/components/Shell";
 
@@ -18,6 +19,7 @@ export default async function Camos() {
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="Module · COD MW4" title="Camo" accent="grind" />
+      <FriendsOnGame accountId={accountId} gameKey="mw4" />
       {loaded ? (
         <CamoGrid initial={camos} readings={readings} socketToken={socketToken} />
       ) : (

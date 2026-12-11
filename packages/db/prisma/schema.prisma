@@ -68,14 +68,14 @@ enum BlockStatus {
 }
 
 model Account {
-  id             String   @id @default(cuid())
-  steamId        String   @unique
+  id             String    @id @default(cuid())
+  steamId        String    @unique
   displayName    String
   faceitId       String?
   leetifyId      String?
   activisionName String?
   mcUuid         String?
-  aiMode         AiMode   @default(RULES_ONLY)
+  aiMode         AiMode    @default(RULES_ONLY)
   /// A friend's Anthropic API key (7.5), sealed with the key runner's public key (@questline/ai/keys):
   /// the website cannot open it. Never exported, never sent back to a page.
   aiKeyEncrypted String?
@@ -87,34 +87,36 @@ model Account {
   timezone       String?
   /// How the packer spreads tasks (3.4.1): play hours and days, daily limits, breaks, mode.
   /// Read through @questline/planner/settings; missing fields are the defaults.
-  planner        Json     @default("{}")
+  planner        Json      @default("{}")
   /// Notification settings (3.5): lead time, channels, ntfy topic. Read through @questline/planner/notify.
-  notify         Json     @default("{}")
+  notify         Json      @default("{}")
   /// Look and start-up preferences (4.1): theme, start page, hidden games, clock, date order.
   /// Read through @questline/planner/prefs; missing fields are the defaults.
-  prefs          Json     @default("{}")
+  prefs          Json      @default("{}")
   /// The goal the All the Mons pathfinder routes toward (5.4): "all", "chapter:<id>" or "quest:<id>".
-  atmonsGoal     String   @default("all")
+  atmonsGoal     String    @default("all")
   /// Per-pack Minecraft pathfinder goals (5.17): gameKey -> "all" | "chapter:<id>" | "quest:<id>".
-  mcGoals        Json     @default("{}")
+  mcGoals        Json      @default("{}")
   /// AI management (4.2): providers on or off, and a model, effort or off per job over the routing
   /// table. Written by the owner on /settings; read through @questline/ai (readAiSettings).
-  ai             Json     @default("{}")
+  ai             Json      @default("{}")
   /// What the runner last saw of each AI (4.2): sign-in from the last runs, agy found, executor reached.
   /// Written by the runner only; read through @questline/ai (readAiStatus). Holds no secret.
-  aiStatus       Json     @default("{}")
+  aiStatus       Json      @default("{}")
   /// The owner's AI subscriptions (4.4): plan name, renewal date and cycle, limits note, per provider.
   /// Typed in on /settings; read through @questline/ai (readAiPlans).
-  aiPlans        Json     @default("{}")
+  aiPlans        Json      @default("{}")
   /// Autonomy (7.1): a level L0 to L3 per area (planner, game:<key>, project:<name>), the L3 change
   /// budget and dismissed promotion suggestions. Read through @questline/planner/autonomy.
-  autonomy       Json     @default("{}")
-  isOwner        Boolean  @default(false)
-  createdAt      DateTime @default(now())
+  autonomy       Json      @default("{}")
+  isOwner        Boolean   @default(false)
+  /// When the account last had Questline open (7.7): set as its live connection opens and closes.
+  lastSeenAt     DateTime?
+  createdAt      DateTime  @default(now())
 
-  devices          Device[]
+  devices Device[]
 
-  oauthGrants OAuthGrant[]
+  oauthGrants      OAuthGrant[]
   tasks            Task[]
   progress         Progress[]
   events           Event[]
@@ -137,6 +139,10 @@ model Account {
   invitesMade      Invite[]             @relation("InviteIssuer")
   sharesOut        Share[]              @relation("ShareOwner")
   sharesIn         Share[]              @relation("ShareFriend")
+  friendsA         Friendship[]         @relation("FriendA")
+  friendsB         Friendship[]         @relation("FriendB")
+  friendLinks      FriendLink[]
+  shareCards       ShareCard[]
   linkCodes        LinkCode[]
   mcLinks          MinecraftLink[]
   mcSituations     MinecraftSituation[]
@@ -153,6 +159,54 @@ model Invite {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+}
+
+/// Two members who are friends (7.7), or one of them blocked the other. One row per pair, the lower
+/// id first. Made by an invite (the one who sent it and the one who used it), a friend link, or the
+/// 7.7 migration for members who joined before it. Read by either of the two, never by anyone else.
+model Friendship {
+  id        String   @id @default(cuid())
+  aId       String
+  a         Account  @relation("FriendA", fields: [aId], references: [id], onDelete: Cascade)
+  bId       String
+  b         Account  @relation("FriendB", fields: [bId], references: [id], onDelete: Cascade)
+  /// "friends" | "blocked"
+  status    String   @default("friends")
+  /// Who blocked: only they can unblock, and the other no longer sees them at all.
+  blockedBy String?
+  /// "invite" | "link" | "existing"
+  via       String
+  createdAt DateTime @default(now())
+
+  @@unique([aId, bId])
+  @@index([bId])
+}
+
+/// A friend link (7.7): a member already on Questline uses it to become the issuer's friend. One use,
+/// 7 days. Only a hash of its code is kept.
+model FriendLink {
+  id        String    @id @default(cuid())
+  issuerId  String
+  issuer    Account   @relation(fields: [issuerId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([issuerId])
+}
+
+/// What a member shows friends of one item they can share (7.7): its scope as in Share, and the
+/// figures for it. Written by the member's own session from their progress; a friend reads it only
+/// while it is shared with them and they are friends. Never raw progress.
+model ShareCard {
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  scope     String
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  @@id([accountId, scope])
 }
 
 model Share {

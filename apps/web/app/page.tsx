@@ -17,6 +17,7 @@ import { loadPrefs } from "@/lib/prefs";
 import { toEvolutionView } from "@/lib/evolution";
 import { EvolutionSignals } from "@/components/EvolutionSignals";
 import { NowCard } from "@/components/NowCard";
+import { FriendsStrip } from "@/components/FriendsStrip";
 import { listTasks } from "@/lib/tasks";
 import { HomeProposals, Today } from "@/components/HomeLive";
 import { PageHead } from "@/components/PageHead";
@@ -118,6 +119,7 @@ export default async function Home({
         </Link>
       </PageHead>
       <NowCard initial={nowState} tz={zone.tz} socketToken={socketToken} />
+      <FriendsStrip accountId={accountId} seenAt={prefs.friendsSeenAt} />
       <nav className="tabs" aria-label="Modules">
         {MODULES.filter((m) => {
           if (m.id === "mw4") return showMw4;

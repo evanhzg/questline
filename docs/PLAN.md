@@ -640,6 +640,7 @@ Friends can join, but your Claude Pro and Google AI Pro plans serve only you. Ea
 - Friends join by invite link and sign in through the hub's Steam login, like you.
 - Every row carries its account, with Postgres row-level security as a backstop.
 - Nothing is shared by default. Each person shares chosen items with chosen friends: availability, a goal, or one game's progress.
+- Built in 7.7: friends come from invites and one-use friend links; a friend reads a share card (the figures of what you share, written by your own session) under row-level security, never your progress; a dot shows who has Questline open, unless they hide it.
 
 ### Their own AI
 

@@ -37,8 +37,14 @@ describe.skipIf(!process.env.DATABASE_URL)("sign-in against Postgres", () => {
     });
     expect(await signInAccount(db, { steamId: friend })).toBeNull();
     expect(await signInAccount(db, { steamId: friend, inviteCode: "wrong" })).toBeNull();
-    expect(await signInAccount(db, { steamId: friend, inviteCode: tag })).toBeTruthy();
+    const joined = await signInAccount(db, { steamId: friend, inviteCode: tag });
+    expect(joined).toBeTruthy();
     expect((await admin.invite.findUnique({ where: { codeHash } }))?.usedAt).not.toBeNull();
+    // 7.7: the invite made them friends with its sender.
+    const [aId, bId] = [issuer, joined!].sort();
+    expect(
+      await admin.friendship.findUnique({ where: { aId_bId: { aId: aId!, bId: bId! } } }),
+    ).toMatchObject({ status: "friends", via: "invite" });
     expect(await signInAccount(db, { steamId: `${tag}-late`, inviteCode: tag })).toBeNull();
   });
 

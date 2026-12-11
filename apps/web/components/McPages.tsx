@@ -1,6 +1,7 @@
 // Shared server views for every Minecraft pack (5.17): All the Mons (/atmons/...) and Vanilla,
 // ATM10 TTS, Homestead, All of Create (/mc/<pack>/...), plus the shared Questline Link mod page.
 // 5.17.1: every page opens on McHeader (the pack bar and the four sections), in place of the menu's list.
+import { FriendsOnGame } from "./FriendsOnGame";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -94,6 +95,7 @@ export async function McBookPage({
         hiddenGames={hiddenGames}
         lang={lang}
       />
+      <FriendsOnGame accountId={accountId} gameKey={packKey} />
       {situation.length > 0 && <SituationCard views={situation} now={Date.now()} />}
       {book ? (
         <AtmonsBookView

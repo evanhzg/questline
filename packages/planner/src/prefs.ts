@@ -51,6 +51,10 @@ export interface Prefs {
   clock: (typeof CLOCKS)[number];
   dateOrder: (typeof DATE_ORDERS)[number];
   language: Language;
+  /** Friends see a dot while you have Questline open (7.7). Off: they never see when you were on. */
+  showOnline: boolean;
+  /** When you last looked at what friends share (7.7): newer shares are news. Empty: never. */
+  friendsSeenAt: string;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -60,6 +64,8 @@ export const DEFAULT_PREFS: Prefs = {
   clock: "24h",
   dateOrder: "dmy",
   language: "en",
+  showOnline: true,
+  friendsSeenAt: "",
 };
 
 export class PrefsError extends Error {}
@@ -74,6 +80,12 @@ export function checkPrefs(p: Prefs): Prefs {
   if (!CLOCKS.includes(p.clock)) throw new PrefsError("The clock is 24-hour or 12-hour.");
   if (!DATE_ORDERS.includes(p.dateOrder)) throw new PrefsError("Unknown date order.");
   if (!LANGUAGES.some((l) => l.key === p.language)) throw new PrefsError("Unknown language.");
+  if (typeof p.showOnline !== "boolean") throw new PrefsError("Showing you online is on or off.");
+  if (
+    typeof p.friendsSeenAt !== "string" ||
+    (p.friendsSeenAt !== "" && Number.isNaN(Date.parse(p.friendsSeenAt)))
+  )
+    throw new PrefsError("Unknown time.");
   const hidden = [...new Set(p.hiddenGames)];
   // A start page on a hidden game would open a page the menu hides.
   const game = GAMES.find((g) => g.href === p.startPage);

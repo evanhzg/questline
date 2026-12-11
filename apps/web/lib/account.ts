@@ -108,6 +108,9 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       recipeExports,
       structureUploads,
       ghostRequests,
+      friendships,
+      friendLinks,
+      shareCards,
     ] = await Promise.all([
       tx.device.findMany(by),
       tx.progress.findMany(by),
@@ -138,6 +141,11 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       tx.structureUpload.findMany({ ...by, omit: { content: true } }),
       // Ghosts asked for from the website (5.16), not delivered yet.
       tx.ghostRequest.findMany(by),
+      // 7.7: your friendships (the friend's id only), your friend links without their codes, and the
+      // figures you show friends.
+      tx.friendship.findMany({ where: { OR: [{ aId: accountId }, { bId: accountId }] } }),
+      tx.friendLink.findMany({ where: { issuerId: accountId }, omit: { codeHash: true } }),
+      tx.shareCard.findMany(by),
     ]);
     return {
       exportedAt: now.toISOString(),
@@ -170,6 +178,9 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       recipeExports,
       structureUploads,
       ghostRequests,
+      friendships,
+      friendLinks,
+      shareCards,
     };
   });
 }
