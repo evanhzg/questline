@@ -1,5 +1,8 @@
 // Navigation tree and helpers (5.17): supports nested groups (group -> sub-group -> page) with
 // icons at every level and single-open accordion state among sibling sub-groups.
+//
+// 5.17.1: Minecraft is one entry. Its packs and their sections (walkthrough, builds, quest book, mod)
+// are chosen on the Minecraft pages themselves, in the pack bar and the section tiles (McHeader).
 import { MC_PACKS } from "@questline/minecraft";
 import { GAMES } from "@questline/planner/prefs";
 import type { IconName } from "@/components/Icon";
@@ -9,6 +12,8 @@ export type NavPage = {
   href: string;
   /** Extra paths that also highlight this page (e.g. /atmons/download for /minecraft/mod). */
   also?: string[];
+  /** Whole areas this page stands for: any path under one of them highlights it (5.17.1). */
+  prefixes?: string[];
   label: string;
   icon: IconName;
   preview?: boolean;
@@ -24,27 +29,22 @@ export type NavGroup = {
 
 export type NavEntry = NavPage | NavGroup;
 
+/** The Minecraft entry: it opens the walkthrough of your first pack shown (app/minecraft/page.tsx). */
+export const MINECRAFT_HREF = "/minecraft";
+
 export const ENTRIES: NavEntry[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/todo", label: "Quests", icon: "quests" },
   { href: "/gta6", label: "GTA 6", icon: "gta6" },
   { href: "/camos", label: "Camos", icon: "camos" },
   {
-    group: "minecraft",
+    href: MINECRAFT_HREF,
     label: "Minecraft",
     icon: "minecraft",
-    items: [
-      ...MC_PACKS.map((pack): NavGroup => ({
-        group: `mc-${pack.key}`,
-        label: pack.short,
-        icon: pack.icon,
-        items: [
-          { href: pack.href, label: pack.bookLabel.en, icon: "book" },
-          { href: `${pack.href}/walkthrough`, label: "Walkthrough", icon: "roadmap" },
-          { href: `${pack.href}/builds`, label: "Builds", icon: "builds" },
-        ],
-      })),
-      { href: "/minecraft/mod", also: ["/atmons/download"], label: "Mod", icon: "download" },
+    prefixes: [
+      "/minecraft",
+      "/atmons",
+      ...MC_PACKS.filter((p) => p.key !== "atmons").map((p) => p.href),
     ],
   },
   { href: "/planner", label: "Planner", icon: "planner" },
@@ -66,6 +66,7 @@ export function isCurrentPage(p: NavPage, path: string): boolean {
   if (path === p.href) return true;
   if (p.also?.includes(path)) return true;
   if (p.href.endsWith("/builds") && path.startsWith(`${p.href}/`)) return true;
+  if (p.prefixes?.some((a) => path === a || path.startsWith(`${a}/`))) return true;
   return false;
 }
 
@@ -104,6 +105,10 @@ export function shownEntries(
   });
 }
 
+/** The Minecraft packs the account shows, in the menu's order (5.17.1): the pack bar's packs. */
+export const shownPacks = (hiddenGames: readonly string[]) =>
+  MC_PACKS.filter((p) => !hiddenGames.includes(p.key));
+
 /** Computes the page hrefs hidden from navigation for a set of hidden game keys. */
 export function hiddenHrefsForGames(hiddenGames: readonly string[]): string[] {
   const hidden = new Set(hiddenGames);
@@ -111,9 +116,9 @@ export function hiddenHrefsForGames(hiddenGames: readonly string[]): string[] {
   const out = GAMES.filter((g) => hidden.has(g.key)).flatMap((g) =>
     mcSet.has(g.key) ? [g.href, `${g.href}/walkthrough`, `${g.href}/builds`] : [g.href],
   );
-  // Hide the shared Mod page only when every Minecraft pack is hidden.
+  // Minecraft leaves the menu only when every pack is hidden.
   if (MC_PACKS.every((p) => hidden.has(p.key))) {
-    out.push("/minecraft/mod", "/atmons/download");
+    out.push(MINECRAFT_HREF, "/minecraft/mod", "/atmons/download");
   }
   return out;
 }

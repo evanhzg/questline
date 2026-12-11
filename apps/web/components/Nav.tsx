@@ -13,6 +13,7 @@ import {
   toggleAccordion,
   type NavGroup,
   type NavPage,
+  MINECRAFT_HREF,
 } from "@/lib/nav";
 import { Icon } from "./Icon";
 
@@ -184,7 +185,11 @@ export function RailNav({
     if (p.href === "/todo" && waiting > 0) {
       return { n: waiting, title: `${waiting} AI proposals waiting` };
     }
-    const n = buildsWaitingByHref[p.href] ?? 0;
+    // Minecraft is one entry (5.17.1): it carries what every pack's Builds page waits on.
+    const n =
+      p.href === MINECRAFT_HREF
+        ? Object.values(buildsWaitingByHref).reduce((a, b) => a + b, 0)
+        : (buildsWaitingByHref[p.href] ?? 0);
     if (n > 0) return { n, title: `${n} builds or 3D models waiting for review` };
     return null;
   };

@@ -2,6 +2,10 @@ import { McModDownloadPage } from "@/components/McPages";
 
 export const dynamic = "force-dynamic";
 
-export default function ModDownloadPage() {
-  return <McModDownloadPage />;
+export default function ModDownloadPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pack?: string | string[] }>;
+}) {
+  return <McModDownloadPage searchParams={searchParams} />;
 }

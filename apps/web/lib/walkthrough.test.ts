@@ -12,6 +12,7 @@ import {
   questLabel,
   sourceLabel,
   stepDone,
+  stepMarks,
   terms,
   upNext,
   visibleChapters,
@@ -218,6 +219,26 @@ describe("walkthrough labels in French (5.13)", () => {
     expect(holding(10, 0, "fr")).toBe("vous n'en avez aucun");
     expect(holding(10, 4, "fr")).toBe("vous en avez 4, encore 6");
     expect(holding(10, 12, "fr")).toBe("vous en avez 12");
+  });
+});
+
+describe("step marks (5.17.1)", () => {
+  it("marks 3D, KEY, warnings, the AI's changes, then secret or optional", () => {
+    const d = (kind: "tip" | "warning" | "checkpoint") => ({
+      kind,
+      text: "t",
+      source: "book" as const,
+    });
+    expect(stepMarks(step("a"), false)).toEqual([]);
+    expect(
+      stepMarks(
+        { ...step("a", { details: [d("checkpoint"), d("warning"), d("tip")], optional: true }) },
+        true,
+      ),
+    ).toEqual(["3d", "key", "warn", "optional"]);
+    expect(
+      stepMarks({ ...step("a", { secret: true, optional: true }), tailor: { moved: {} } }, false),
+    ).toEqual(["ai", "secret"]);
   });
 });
 

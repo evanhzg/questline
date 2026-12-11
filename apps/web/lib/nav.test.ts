@@ -1,88 +1,62 @@
 import { describe, expect, it } from "vitest";
 import { MC_PACKS } from "@questline/minecraft";
 import {
-  activeSubGroup,
-  allPages,
   ENTRIES,
   hiddenHrefsForGames,
-  inGroup,
   isCurrentPage,
   isGroup,
+  MINECRAFT_HREF,
   shownEntries,
+  shownPacks,
   toggleAccordion,
-  type NavGroup,
+  type NavPage,
 } from "./nav";
 
-const minecraftGroup = () =>
-  ENTRIES.find((e): e is NavGroup => isGroup(e) && e.group === "minecraft")!;
+const minecraft = (entries = ENTRIES) =>
+  entries.find((e): e is NavPage => !isGroup(e) && e.href === MINECRAFT_HREF);
 
-describe("nested navigation (5.17)", () => {
-  it("gives every Minecraft pack a sub-group with icons on sub and sub-sub items", () => {
-    const mc = minecraftGroup();
+describe("Minecraft in the menu (5.17.1)", () => {
+  it("is one entry, with its icon, standing for every pack's pages", () => {
+    const mc = minecraft()!;
     expect(mc.icon).toBe("minecraft");
-    const subGroups = mc.items.filter(isGroup);
-    expect(subGroups.map((s) => s.group)).toEqual(MC_PACKS.map((p) => `mc-${p.key}`));
-    for (const sub of subGroups) {
-      expect(sub.icon).toBeTruthy();
-      expect(sub.items).toHaveLength(3);
-      for (const leaf of sub.items) {
-        expect(isGroup(leaf)).toBe(false);
-        expect(leaf.icon).toBeTruthy();
-      }
-    }
-    const mod = mc.items.find((i) => !isGroup(i) && i.href === "/minecraft/mod");
-    expect(mod).toBeTruthy();
-    expect(mod?.icon).toBe("download");
+    expect(ENTRIES.some((e) => isGroup(e) && e.group === "minecraft")).toBe(false);
+    for (const path of [
+      "/minecraft",
+      "/minecraft/mod",
+      "/atmons",
+      "/atmons/walkthrough",
+      "/atmons/builds/iron-farm",
+      "/atmons/download",
+      "/mc/vanilla/walkthrough",
+      "/mc/allofcreate/builds/iron-farm",
+    ])
+      expect(isCurrentPage(mc, path), path).toBe(true);
+    expect(isCurrentPage(mc, "/planner")).toBe(false);
+    // A prefix is a whole area, not the start of another word.
+    expect(isCurrentPage(mc, "/atmonsx")).toBe(false);
   });
 
-  it("enforces at most one open sub-group at a time", () => {
-    let open: string | null = null;
-    open = toggleAccordion(open, "mc-atmons");
-    expect(open).toBe("mc-atmons");
-    open = toggleAccordion(open, "mc-vanilla");
-    expect(open).toBe("mc-vanilla");
-    open = toggleAccordion(open, "mc-vanilla");
-    expect(open).toBeNull();
+  it("stays while one pack is shown, and goes when every pack is hidden", () => {
+    expect(minecraft(shownEntries(hiddenHrefsForGames(["vanilla", "homestead"])))).toBeTruthy();
+    const all = hiddenHrefsForGames(MC_PACKS.map((p) => p.key));
+    expect(minecraft(shownEntries(all))).toBeUndefined();
   });
 
-  it("detects active sub-groups and current pages across all pack routes", () => {
-    const mc = minecraftGroup();
-    expect(activeSubGroup(mc, "/atmons")).toBe("mc-atmons");
-    expect(activeSubGroup(mc, "/atmons/builds/iron-farm")).toBe("mc-atmons");
-    expect(activeSubGroup(mc, "/mc/vanilla/walkthrough")).toBe("mc-vanilla");
-    expect(activeSubGroup(mc, "/mc/allofcreate/builds/iron-farm")).toBe("mc-allofcreate");
-    expect(activeSubGroup(mc, "/minecraft/mod")).toBeNull();
-    expect(inGroup(mc, "/minecraft/mod")).toBe(true);
-    expect(inGroup(mc, "/atmons/download")).toBe(true);
-    expect(inGroup(mc, "/planner")).toBe(false);
-
-    const pages = allPages(mc);
-    const mod = pages.find((p) => p.href === "/minecraft/mod")!;
-    expect(isCurrentPage(mod, "/minecraft/mod")).toBe(true);
-    expect(isCurrentPage(mod, "/atmons/download")).toBe(true);
-    const vanillaBuilds = pages.find((p) => p.href === "/mc/vanilla/builds")!;
-    expect(isCurrentPage(vanillaBuilds, "/mc/vanilla/builds")).toBe(true);
-    expect(isCurrentPage(vanillaBuilds, "/mc/vanilla/builds/cobble-gen")).toBe(true);
-    const vanillaBook = pages.find((p) => p.href === "/mc/vanilla")!;
-    expect(isCurrentPage(vanillaBook, "/mc/vanilla")).toBe(true);
-    expect(isCurrentPage(vanillaBook, "/mc/vanilla/walkthrough")).toBe(false);
-  });
-
-  it("hides individual packs while keeping the rest and the Mod page", () => {
-    const hidden = hiddenHrefsForGames(["vanilla", "homestead"]);
-    const shown = shownEntries(hidden);
-    const mc = shown.find((e): e is NavGroup => isGroup(e) && e.group === "minecraft")!;
-    expect(mc.items.filter(isGroup).map((g) => g.group)).toEqual([
-      "mc-atmons",
-      "mc-atm10tts",
-      "mc-allofcreate",
+  it("lists the packs shown, in order, for the pack bar", () => {
+    expect(shownPacks(["vanilla", "homestead"]).map((p) => p.key)).toEqual([
+      "atmons",
+      "atm10tts",
+      "allofcreate",
     ]);
-    expect(mc.items.some((i) => !isGroup(i) && i.href === "/minecraft/mod")).toBe(true);
+    expect(shownPacks([])).toHaveLength(MC_PACKS.length);
   });
 
-  it("drops the entire Minecraft group only when every pack is hidden", () => {
-    const hidden = hiddenHrefsForGames(MC_PACKS.map((p) => p.key));
-    const shown = shownEntries(hidden);
-    expect(shown.some((e) => isGroup(e) && e.group === "minecraft")).toBe(false);
+  it("keeps the accordion rule for groups: one open at a time", () => {
+    let open: string | null = null;
+    open = toggleAccordion(open, "a");
+    expect(open).toBe("a");
+    open = toggleAccordion(open, "b");
+    expect(open).toBe("b");
+    expect(toggleAccordion(open, "b")).toBeNull();
   });
 });
