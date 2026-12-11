@@ -75,8 +75,8 @@ function FriendTile({
   return (
     <li className="friend">
       <header>
-        <FriendFace name={f.name} online={f.online} />
-        <span className="who">
+        <FriendFace name={f.name} online={f.online} src={f.avatarUrl} />
+        <a className="who" href={`/u/${f.handle}`}>
           <b>{f.name}</b>
           <small>
             {f.online
@@ -85,7 +85,7 @@ function FriendTile({
                 ? `seen ${ago(f.lastSeen).replace(/^now$/, "just now")}`
                 : " "}
           </small>
-        </span>
+        </a>
         <details className="more">
           <summary aria-label={`More for ${f.name}`}>⋯</summary>
           <div>

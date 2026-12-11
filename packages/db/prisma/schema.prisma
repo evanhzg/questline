@@ -112,6 +112,16 @@ model Account {
   isOwner        Boolean   @default(false)
   /// When the account last had Questline open (7.7): set as its live connection opens and closes.
   lastSeenAt     DateTime?
+  /// The profile's address, /u/<handle> (7.8): 3 to 20 of a-z, 0-9 and _, unique. A new account gets
+  /// a placeholder until its member picks one.
+  handle         String    @unique @default(dbgenerated("('p_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 10))"))
+  /// The Steam name and picture (7.8), read from the public Steam profile at sign-in.
+  steamName      String?
+  avatarUrl      String?
+  /// When the member typed their display name (7.8). Null: it follows the Steam name.
+  nameSetAt      DateTime?
+  /// When the member last changed their handle (7.8).
+  handleSetAt    DateTime?
   createdAt      DateTime  @default(now())
 
   devices Device[]

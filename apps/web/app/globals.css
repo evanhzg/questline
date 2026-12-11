@@ -1878,6 +1878,8 @@ a.budget-chip {
 }
 .choices {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 .choices button {
   margin-left: -1px;
@@ -5235,4 +5237,91 @@ details.side-card[open] summary {
 }
 .friends-on-game li .fw .eyebrow {
   display: none;
+}
+
+/* ---------- Profiles (7.8) ---------- */
+.face img,
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar {
+  overflow: hidden;
+  text-decoration: none;
+}
+.who-name {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+}
+.who-name small {
+  color: var(--faint);
+}
+a.who {
+  color: inherit;
+  text-decoration: none;
+}
+a.who:hover b {
+  color: var(--green);
+}
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 8px 0 28px;
+}
+.profile-hero .face {
+  width: 96px;
+  height: 96px;
+  font-size: 32px;
+}
+.profile-hero .face i {
+  width: 18px;
+  height: 18px;
+  border-width: 3px;
+}
+.profile-hero > div {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  justify-items: start;
+}
+.profile-hero h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 36px;
+}
+.profile-hero .mono {
+  color: var(--faint);
+}
+.profile-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px 24px;
+  margin-top: 12px;
+}
+.profile-cards .fw {
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.profile-row {
+  justify-content: flex-start;
+  gap: 16px;
+}
+.profile-row .face {
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+}
+.handle-input {
+  display: inline-flex;
+  align-items: center;
+}
+.handle-input i {
+  padding: 0 4px 0 8px;
+  font-style: normal;
+  color: var(--faint);
 }

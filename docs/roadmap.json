@@ -689,11 +689,12 @@
           "kind": "step",
           "id": "7.8",
           "title": "Profile pages and account settings",
-          "status": "planned",
-          "note": "Gemini 4 Hydrogen high, 1 session, after 7.7: your profile page and what each friend sees of it, renaming (display name and a unique handle), and Settings > Account regrouped (profile, linked accounts, devices, connected apps, export, delete)",
-          "agent": "Gemini",
-          "model": "Gemini 4 Hydrogen (High)",
-          "effort": "high"
+          "status": "done",
+          "note": "Steam name and picture, a display name and a unique @handle, /u/<handle> profiles seen by friends only with a per-friend preview, Settings > Account regrouped; built by Claude at the owner's request",
+          "agent": "Claude",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "release": "7.11.0"
         },
         {
           "kind": "line",
