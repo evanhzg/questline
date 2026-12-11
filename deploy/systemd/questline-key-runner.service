@@ -1,0 +1,34 @@
+[Unit]
+Description=Questline key runner: friends' AI jobs on their own API key (7.5)
+After=network-online.target postgresql.service questline-mcp.service
+Wants=network-online.target
+
+[Service]
+# Its own user, with no AI plan signed in: Claude runs with --bare and the friend's key only.
+User=questline-keys
+Group=questline-keys
+WorkingDirectory=/opt/questline/apps/runner
+# Written by deploy/key-runner.sh: the private key, the restricted database role, MCP_PORT and TZ.
+# Not questline.env: the key runner never sees the owner's database role or the session secret.
+EnvironmentFile=/etc/questline/key-runner.env
+Environment=NODE_ENV=production
+Environment=HOME=/var/lib/questline-keys
+Environment=KEY_RUNNER_HOME=/var/lib/questline-keys/runs
+Environment=PATH=/usr/local/lib/questline-keys:/usr/bin:/bin
+Environment=DISABLE_AUTOUPDATER=1
+ExecStart=/usr/bin/node --import tsx src/key-runner.ts
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/questline-keys
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

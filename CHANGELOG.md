@@ -9,6 +9,18 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.5.0
+
+Task 7.5, first session: friends' own AI on their API key. The second session, their plan on their PC, comes next.
+
+- **Your AI, for friends** on `/settings`: Rules only (the default) or My API key. A friend pastes their Anthropic key once. The server seals it at once with the key runner's public key (`@questline/ai/keys`: X25519, HKDF-SHA256, AES-256-GCM), so the website cannot read it back; the page shows only its last four characters, with Remove. A monthly cap of $5 by default, $1 to $100 (owner's choices, 2026-12-11), with a meter of this month's spend, and Test my key, which runs a small job and shows how it went. The owner's own AI settings are unchanged; friends no longer see the owner's usage and plan sections.
+- **A separate key runner** (`questline-key-runner`, user `questline-keys`, `apps/runner/src/key-runner.ts`). It takes only friends who chose their key (`key_accounts()`, never the owner), and only their own jobs (ping, ask, nightly plan). It runs Claude Code with `--bare` and the friend's key only, and fails the run if Claude reports any other sign-in. Each run gets a throwaway home and a MCP token on the friend's account only, deleted after the run. It may spend at most what is left of the cap (`--max-budget-usd`); at the cap, the run fails with the reason. Runs are marked as paid by the key (`AiRun.paidBy`).
+- **Your plans keep refusing anyone else's job**: the owner's runner reads and claims only the owner's runs, now covered by a test that a friend's queued run is neither seen nor claimable.
+- **Invites.** Any member can make an invite link on `/friends`: one person, 7 days, at most 5 open at once (owner's choice). Only a hash of the code is kept.
+- **Server.** `deploy.sh` now runs `deploy/key-runner.sh`: the user, a root-owned copy of the tested Claude Code, the key pair made once (public key in `questline.env`, private key in `/etc/questline/key-runner.env`, root and `questline-keys` only), then starts the service. See `deploy/README.md`, Friends' own AI.
+- Database: migration 0027 (`Account.aiKeyHint`, `Account.aiCapUsd`, `AiRun.paidBy`, `key_accounts()`).
+- **Checks.** Unit tests for sealing (wrong key, tampering, base64 keys), the cap and the key guard in Claude's stream; database tests for the key runner (the friend's key used, never the owner's or a rules-only friend's, token deleted, cap, refused jobs), the owner runner's refusal, saving and removing a key, the test button and invites. A real `claude --bare` run with a fake key failed on Anthropic's refusal, without touching this PC's sign-in. Not run with a real friend's key yet.
+
 ## 7.2.0
 
 Task 7.2: Evolution signals — plateau, acceleration, fatigue and drift, detected by rules and proposed with cited evidence (owner confirmed all four design choices via Pane; Gemini 4 Hydrogen High).

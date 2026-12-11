@@ -1,4 +1,5 @@
 import { signedIn } from "@/lib/page";
+import { InviteButton } from "@/components/InviteButton";
 import { PageHead } from "@/components/PageHead";
 import { PreviewNote } from "@/components/Preview";
 import { Shell } from "@/components/Shell";
@@ -21,9 +22,7 @@ export default async function Friends() {
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
       <PageHead kicker="Invite only · sharing off by default" title="Your" accent="friends">
-        <button className="btn" disabled>
-          Invite a friend
-        </button>
+        <InviteButton />
       </PageHead>
       <PreviewNote phase="p8" />
       <div className="section-head">

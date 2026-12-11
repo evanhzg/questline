@@ -654,8 +654,8 @@
           "kind": "step",
           "id": "7.5",
           "title": "Friends' own AI (their plan on their PC, or their API key)",
-          "status": "planned",
-          "note": "Claude, Opus 5.5 high, 2 sessions: their API key first, then their plan on their PC; after 7.6",
+          "status": "doing",
+          "note": "Claude, Opus 5.5 high, 2 sessions: their API key is live (7.5.0); their plan on their PC next",
           "agent": "Claude",
           "model": "Opus 5.5",
           "effort": "high"

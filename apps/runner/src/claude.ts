@@ -1,6 +1,7 @@
 /**
  * Claude Pro through `claude -p` (Claude Code, headless), signed in once on the runner's machine.
- * Never `--bare`: bare mode skips the plan sign-in.
+ * Never `--bare` for the owner: bare mode skips the plan sign-in. The key runner (7.5) passes `--bare`
+ * on purpose, with a friend's API key, so it can never fall back on a plan.
  */
 import { MODELS } from "@questline/ai";
 import {
@@ -65,9 +66,11 @@ const epoch = (s: number) => new Date(s * 1000);
 /** Folds `claude -p --output-format stream-json` lines into one result. */
 export class ClaudeStream {
   result: ProviderResult = emptyResult("no result from claude");
-  /** Set when the run must stop: it would not run on the plan. */
+  /** Set when the run must stop: it would not run on what this runner pays with. */
   abort: string | null = null;
   private sawResult = false;
+
+  constructor(private readonly auth: "plan" | "key" = "plan") {}
 
   line(raw: string) {
     let msg: Record<string, any>;
@@ -81,8 +84,12 @@ export class ClaudeStream {
       case "system":
         if (msg.subtype === "init") {
           r.sessionId = msg.session_id ?? r.sessionId;
-          if (msg.apiKeySource && msg.apiKeySource !== "none") {
-            this.abort = `claude would use an API key (${msg.apiKeySource}), not the plan sign-in`;
+          const source = msg.apiKeySource ?? "none";
+          if (this.auth === "plan" && source !== "none") {
+            this.abort = `claude would use an API key (${source}), not the plan sign-in`;
+          } else if (this.auth === "key" && source !== "ANTHROPIC_API_KEY") {
+            // A friend's run (7.5) must be on their key, never on a sign-in this machine may hold.
+            this.abort = `claude would not use the friend's API key (it reports ${source})`;
           }
         }
         break;
@@ -168,15 +175,24 @@ export class ClaudeStream {
   }
 }
 
-export function claudeProvider(bin = "claude"): Provider {
+export interface ClaudeOptions {
+  /** "plan" (the owner's runner): refuse an API key. "key" (the key runner): refuse anything else. */
+  auth?: "plan" | "key";
+  /** The child's whole environment, instead of the runner's filtered one. */
+  env?: NodeJS.ProcessEnv;
+  /** Flags added after the usual ones. */
+  extraArgs?: string[];
+}
+
+export function claudeProvider(bin = "claude", o: ClaudeOptions = {}): Provider {
   return async (req) => {
-    const stream = new ClaudeStream();
+    const stream = new ClaudeStream(o.auth ?? "plan");
     const run = await runProcess(
       bin,
-      claudeArgs(req),
+      [...claudeArgs(req), ...(o.extraArgs ?? [])],
       {
         cwd: req.cwd,
-        env: childEnv(),
+        env: o.env ?? childEnv(),
         stdin: req.prompt,
         timeoutMs: req.timeoutMs,
         signal: req.signal,
