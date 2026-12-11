@@ -75,7 +75,7 @@ export async function recordQuestProgress(
   if (!pack) return null;
   const ids = [...new Set(input.done.map((d) => d.toUpperCase()))];
   const nodes = await db.node.findMany({
-    where: { packId: pack.id, packRef: { in: ids.map(ref.quest) } },
+    where: { packId: pack.id, packRef: { in: ids.map((id) => ref.quest(id, gameKey)) } },
     select: { id: true, packRef: true },
   });
   const known = new Set(nodes.map((n) => questOf(n.packRef)!));

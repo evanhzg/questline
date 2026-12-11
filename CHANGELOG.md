@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.17.0
+
+Task 5.17: Multi-pack Minecraft (Vanilla, ATM10 TTS, Homestead, All of Create) and nested navigation with icons.
+
+- **Four new Minecraft packs alongside All the Mons.** `/mc/vanilla`, `/mc/atm10tts`, `/mc/homestead` and `/mc/allofcreate` each get the full set of screens: quest book or advancements, pathfinder route, interactive Default & For you walkthrough, builds library and 3D build pages. `/atmons/...` stays as before, and Questline Link's download page is shared at `/minecraft/mod` (`/atmons/download` stays working).
+- **Built-in Vanilla 1.21.1 advancements.** `quests:import -- --pack vanilla` loads Minecraft Vanilla's five advancement tabs (Minecraft, Nether, The End, Adventure, Husbandry) with parent dependencies and EN/FR text straight from the adapter, without needing modpack files. `blocks:import` and `library:import` accept `--pack <key>` (keeping only vanilla-block classics for `vanilla`).
+- **Per-pack goals, settings and runner jobs.** `Account.mcGoals` (migration `0025_mc_goals`) stores each pack's pathfinder goal independently (keeping `atmonsGoal` backward-compatible). Each pack has its own toggle in Settings › Games shown, its own card and tab on Home, `?pack=<key>` across `/api/atmons/...`, and automatic runner coverage (`translate`, `walkthrough`, `builds`, `structure`, `tailor`) for every loaded pack.
+- **Nested navigation with icons and single-open accordion.** Under **Minecraft**, each visible pack is a collapsible sub-group with its own icon (Pokéball, pickaxe, sky star, house, flywheel) opening its three sub-sub pages (Quest book / Advancements, Walkthrough, Builds) — each with an icon too — plus **Mod**. At most one sub-group stays open at a time in both the desktop rail and the mobile More sheet, with per-pack Builds review counts rolled up when closed.
+- **Checks.** Unit tests for the pack registry, Vanilla 1.21.1 advancement graph and EN/FR walkthrough, and nested nav filtering/accordion/active matching; database test for multi-pack `mcGoals` isolation (runs in CI); full workspace typecheck, tests and production web build pass. Not opened in a browser or live server yet.
+
 ## 5.16.2
 
 The 3D view of a build (5.11) answers a click, on the build pages and in the walkthrough:

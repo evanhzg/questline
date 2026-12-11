@@ -11,16 +11,32 @@ import { publishBuilds } from "./builds-store";
 import { CLASSICS, classicModel, stepFor } from "./library/classics";
 import { FOUND, foundModel, libraryModel } from "./library/found";
 import { currentPack } from "./load";
+import { mcPack, MC_PACK_KEYS } from "./packs";
 import { KEPT_SOURCES, publishStructure, type StructureSource } from "./structures-store";
 import type { WalkthroughChapter } from "./walkthrough";
+
+function arg(name: string): string | undefined {
+  const args = process.argv.slice(2);
+  const at = args.indexOf(`--${name}`);
+  if (at >= 0) return args[at + 1];
+  return args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+}
+
+const packKey = arg("pack") ?? "atmons";
+const packDef = mcPack(packKey);
+if (!packDef) {
+  console.error(`Unknown --pack "${packKey}". Choose one of: ${MC_PACK_KEYS.join(", ")}`);
+  process.exit(2);
+}
 
 const dry = process.argv.includes("--dry-run");
 // The owner connection: the app role may only read game data.
 const db = createDb(process.env.DATABASE_URL);
 try {
-  const pack = await currentPack(db);
-  if (!pack) throw new Error("no pack loaded: run quests:import first");
-  console.log(`Pack ${pack.version}${dry ? " (dry run: nothing is written)" : ""}`);
+  const pack = await currentPack(db, packKey);
+  if (!pack)
+    throw new Error(`no pack loaded for ${packKey}: run quests:import --pack ${packKey} first`);
+  console.log(`Pack ${packKey}@${pack.version}${dry ? " (dry run: nothing is written)" : ""}`);
 
   // The classics, each at the step it fits.
   const chapters = (
@@ -35,7 +51,11 @@ try {
   const titleOf = new Map(
     chapters.flatMap((c) => c.steps.map((s) => [s.id, `${c.title} › ${s.title}`])),
   );
-  const drafts = CLASSICS.flatMap(({ match, model: _model, ...c }) => {
+  // Vanilla only keeps classics made solely of vanilla minecraft: items/blocks (no modded farms).
+  const isVanillaOnly = (c: (typeof CLASSICS)[number]) =>
+    [...c.machines, ...c.materials].every((m) => m.item.startsWith("minecraft:"));
+  const pool = packDef.kind === "vanilla" ? CLASSICS.filter(isVanillaOnly) : CLASSICS;
+  const drafts = pool.flatMap(({ match, model: _model, ...c }) => {
     const at = stepFor(match, chapters);
     if (!at) return [];
     console.log(`  ${c.key} at ${titleOf.get(at.step)}`);

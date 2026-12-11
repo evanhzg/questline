@@ -173,8 +173,8 @@ export function visibleChapters(
 }
 
 /** Where a quest is shown in the quest book. */
-export const questHref = (chapterId: string, quest: string) =>
-  `/atmons?chapter=${encodeURIComponent(chapterId)}#q-${quest}`;
+export const questHref = (chapterId: string, quest: string, baseHref = "/atmons") =>
+  `${baseHref}?chapter=${encodeURIComponent(chapterId)}#q-${quest}`;
 
 /** The quest's name for a link: the first line of the step about it, else its id. */
 export function questLabel(step: Pick<WalkthroughStep, "do">, quest: string): string {

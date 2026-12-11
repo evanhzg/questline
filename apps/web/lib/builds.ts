@@ -122,7 +122,7 @@ export async function stepRefs(
 }
 
 /** Accepted builds the runner has not written to the library yet, for "on its way" on the page. */
-export const acceptedNotYetPublished = (db: Db, accountId: string) =>
+export const acceptedNotYetPublished = (db: Db, accountId: string, packId?: string) =>
   asAccount(db, accountId, async (tx) => {
     const rows = await tx.proposal.findMany({
       where: {
@@ -134,7 +134,7 @@ export const acceptedNotYetPublished = (db: Db, accountId: string) =>
     });
     return rows.flatMap((r) => {
       const ops = asBuildsOps(r.ops);
-      if (!ops || ops.published) return [];
+      if (!ops || ops.published || (packId && ops.packId !== packId)) return [];
       const ok = new Set(ops.decision?.accepted ?? []);
       return ops.builds.filter((b) => ok.has(b.key)).map((b) => b.title);
     });

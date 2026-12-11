@@ -53,17 +53,26 @@ if (dir) {
   if (bundle.format !== 1) throw new Error("not a blocks bundle");
   const { createDb } = await import("@questline/db");
   const { currentPack } = await import("./load");
+  const { mcPack, MC_PACK_KEYS } = await import("./packs");
   const { importBlocks } = await import("./structures-store");
+  const packKey = arg("pack") ?? "atmons";
+  if (!mcPack(packKey)) {
+    console.error(`Unknown --pack "${packKey}". Choose one of: ${MC_PACK_KEYS.join(", ")}`);
+    process.exit(2);
+  }
   // The owner connection: the app role may only read game data.
   const db = createDb(process.env.DATABASE_URL);
   try {
-    const pack = await currentPack(db);
-    if (!pack) throw new Error("no pack loaded: run quests:import first");
+    const pack = await currentPack(db, packKey);
+    if (!pack)
+      throw new Error(`no pack loaded for ${packKey}: run quests:import --pack ${packKey} first`);
     const n = await importBlocks(db, pack.id, {
       blocks: new Map(bundle.blocks),
       textures: new Map(bundle.textures.map(([p, b]) => [p, Buffer.from(b, "base64")])),
     });
-    console.log(`Pack ${pack.version}: ${n.blocks} block looks and ${n.textures} textures loaded.`);
+    console.log(
+      `Pack ${packKey}@${pack.version}: ${n.blocks} block looks and ${n.textures} textures loaded.`,
+    );
   } finally {
     await db.$disconnect();
   }

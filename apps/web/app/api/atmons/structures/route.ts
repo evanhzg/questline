@@ -1,20 +1,22 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { notFound, withAccount } from "@/lib/api";
-import { currentGamePack } from "@/lib/atmons-route";
+import { currentGamePack, packKeyFromUrl } from "@/lib/atmons-route";
 import { MAX_FILE, maySendStructures, recordStructure, structureFromFile } from "@/lib/structures";
 
 export const dynamic = "force-dynamic";
 
 /**
- * A structure file for a library build (5.11), from the owner: form fields `build` (its key) and `file`
+ * A structure file for a library build (5.11, 5.17), from the owner: form fields `build` (its key) and `file`
  * (a structure block's .nbt). Kept until the runner's next look publishes it.
  */
 export const POST = (req: Request) =>
   withAccount(async (accountId) => {
+    const gameKey = packKeyFromUrl(req.url);
+    if (!gameKey) return NextResponse.json({ error: "unknown pack" }, { status: 400 });
     if (!(await maySendStructures(db(), accountId)))
       return NextResponse.json({ error: "only the owner adds builds in 3D" }, { status: 403 });
-    const pack = await currentGamePack(db());
+    const pack = await currentGamePack(db(), gameKey);
     if (!pack) return notFound();
     let form: FormData;
     try {

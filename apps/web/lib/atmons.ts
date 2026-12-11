@@ -9,7 +9,7 @@ import {
   currentPack,
   GAME_KEY,
   questOf,
-  QUEST_REF,
+  questPrefix,
   ref,
   type ChapterContent,
   type ChapterGroup,
@@ -19,7 +19,7 @@ import {
 } from "@questline/minecraft";
 
 export type AtmonsBook = {
-  pack: { id: string; version: string; diff?: PackDiff };
+  pack: { id: string; gameKey: string; version: string; diff?: PackDiff };
   groups: ChapterGroup[];
   chapters: ChapterContent[];
 };
@@ -51,7 +51,12 @@ export async function atmonsBook(
   const content = pack.content as unknown as PackContent;
   const t = await packTexts(db, pack.id, lang);
   return {
-    pack: { id: pack.id, version: pack.version, ...(content.diff ? { diff: content.diff } : {}) },
+    pack: {
+      id: pack.id,
+      gameKey: pack.gameKey,
+      version: pack.version,
+      ...(content.diff ? { diff: content.diff } : {}),
+    },
     groups: content.groups.map((g) => ({
       ...g,
       title: line(t, `chapter_group.${g.id}.title`, g.title),
@@ -65,10 +70,14 @@ export async function atmonsBook(
 }
 
 /** The ids of the quests the account has done in a pack. */
-export const atmonsDone = (db: Db, accountId: string, packId: string) =>
+export const atmonsDone = (db: Db, accountId: string, packId: string, gameKey = GAME_KEY) =>
   asAccount(db, accountId, async (tx) => {
     const rows = await tx.progress.findMany({
-      where: { accountId, state: "done", node: { packId, packRef: { startsWith: QUEST_REF } } },
+      where: {
+        accountId,
+        state: "done",
+        node: { packId, packRef: { startsWith: questPrefix(gameKey) } },
+      },
       select: { node: { select: { packRef: true } } },
     });
     return rows.map((r) => questOf(r.node.packRef)!).sort();
@@ -84,8 +93,9 @@ export async function atmonsChapter(
   const t = await packTexts(db, book.pack.id, lang);
   const chapter = book.chapters.find((c) => c.id === chapterId);
   if (!chapter) return null;
+  const qRef = (id: string) => ref.quest(id, book.pack.gameKey);
   const nodes = await db.node.findMany({
-    where: { packId: book.pack.id, packRef: { in: chapter.quests.map(ref.quest) } },
+    where: { packId: book.pack.id, packRef: { in: chapter.quests.map(qRef) } },
     select: { packRef: true, title: true, criteria: true },
   });
   const byId = new Map(
@@ -98,7 +108,7 @@ export async function atmonsChapter(
   const elsewhere = [...new Set(quests.flatMap((q) => q.dependencies).filter((d) => !byId.has(d)))];
   const outsideNodes = elsewhere.length
     ? await db.node.findMany({
-        where: { packId: book.pack.id, packRef: { in: elsewhere.map(ref.quest) } },
+        where: { packId: book.pack.id, packRef: { in: elsewhere.map(qRef) } },
         select: { packRef: true, title: true, criteria: true },
       })
     : [];
@@ -127,7 +137,7 @@ export async function setAtmons(
   const pack = await currentPack(db, gameKey);
   if (!pack) return null;
   const node = await db.node.findUnique({
-    where: { packId_packRef: { packId: pack.id, packRef: ref.quest(input.quest) } },
+    where: { packId_packRef: { packId: pack.id, packRef: ref.quest(input.quest, gameKey) } },
     select: { id: true },
   });
   if (!node) return null;

@@ -348,7 +348,9 @@ kbd {
   position: absolute;
   right: 8px;
   bottom: calc(100% + 8px);
-  width: 220px;
+  width: 240px;
+  max-height: min(72vh, 520px);
+  overflow-y: auto;
   display: grid;
   padding: 6px;
   background: var(--panel);
@@ -3114,7 +3116,70 @@ a.budget-chip {
 }
 .rail-nav .nav-group-pages a {
   min-height: 32px;
+  gap: 8px;
+  padding: 0 10px;
   font-size: 13px;
+}
+.rail-nav .nav-group-pages a .nav-icon,
+.nav-subgroup-head .nav-icon {
+  width: 15px;
+  height: 15px;
+}
+/* Nested sub-groups inside a nav group (5.17): one open at a time, with icons on every level. */
+.nav-subgroup {
+  display: grid;
+  gap: 2px;
+}
+.nav-subgroup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.nav-subgroup-head:hover {
+  color: var(--ink);
+  background: var(--panel);
+}
+.nav-subgroup-head.current {
+  color: var(--ink);
+}
+.nav-subgroup-head .count {
+  margin-left: auto;
+}
+.nav-subgroup-head .count + .nav-caret {
+  margin-left: 8px;
+}
+.nav-subgroup-head[aria-expanded="true"] .nav-caret {
+  transform: translateY(2px) rotate(-135deg);
+}
+.nav-subgroup-pages {
+  display: grid;
+  gap: 1px;
+  margin: 1px 0 4px 16px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line-strong);
+}
+.rail-nav .nav-subgroup-pages a {
+  min-height: 28px;
+  gap: 8px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.nav-subgroup-pages .nav-icon {
+  width: 14px;
+  height: 14px;
 }
 .more-group-head {
   display: flex;
@@ -3127,10 +3192,24 @@ a.budget-chip {
   color: var(--muted);
 }
 .more-sheet .nav-group-pages {
-  margin-left: 20px;
+  margin-left: 18px;
 }
 .more-sheet .nav-group-pages a {
-  min-height: 38px;
+  min-height: 36px;
+  gap: 8px;
+  font-size: 13px;
+}
+.more-sheet .nav-subgroup-head {
+  min-height: 36px;
+  padding: 0 8px;
+}
+.more-sheet .nav-subgroup-pages {
+  margin-left: 14px;
+}
+.more-sheet .nav-subgroup-pages a {
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 13px;
 }
 @media (prefers-reduced-motion: reduce) {
   .nav-caret {

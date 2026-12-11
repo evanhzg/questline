@@ -40,12 +40,14 @@ function BuildCard({
   where,
   model,
   owner,
+  baseHref,
 }: {
   build: Build;
   where?: StepRef;
   /** It has a 3D model (5.11). */
   model: boolean;
   owner: boolean;
+  baseHref: string;
 }) {
   const [open, setOpen] = useState(false);
   const panel = `build-${build.key}`;
@@ -74,12 +76,12 @@ function BuildCard({
         <div className="wt-body" id={panel}>
           {where && (
             <p className="hint">
-              Pays off at <Link href={stepHref(where.step)}>{where.title}</Link>
+              Pays off at <Link href={stepHref(where.step, baseHref)}>{where.title}</Link>
             </p>
           )}
           {(model || owner) && (
             <p>
-              <Link className="btn small" href={modelHref(build.key)}>
+              <Link className="btn small" href={modelHref(build.key, baseHref)}>
                 {model ? "See it in 3D" : "Add a 3D model"}
               </Link>
             </p>
@@ -145,11 +147,13 @@ function DraftRow({
   where,
   ticked,
   toggle,
+  baseHref,
 }: {
   draft: BuildDraft;
   where?: StepRef;
   ticked: boolean;
   toggle: () => void;
+  baseHref: string;
 }) {
   const list = (l: { item: string; count: number }[]) =>
     l.map((m) => `${m.count > 1 ? `${m.count} × ` : ""}${m.item}`).join(", ");
@@ -170,7 +174,7 @@ function DraftRow({
         </span>
         {where && (
           <p className="hint">
-            Pays off at <Link href={stepHref(where.step)}>{where.title}</Link>
+            Pays off at <Link href={stepHref(where.step, baseHref)}>{where.title}</Link>
           </p>
         )}
         <h4>Place</h4>
@@ -192,7 +196,15 @@ function DraftRow({
   );
 }
 
-function Review({ waiting, steps }: { waiting: WaitingBuilds[]; steps: Record<string, StepRef> }) {
+function Review({
+  waiting,
+  steps,
+  baseHref,
+}: {
+  waiting: WaitingBuilds[];
+  steps: Record<string, StepRef>;
+  baseHref: string;
+}) {
   const router = useRouter();
   const [ticks, setTicks] = useState<Record<string, Set<string>>>(() =>
     Object.fromEntries(waiting.map((w) => [w.id, new Set(w.builds.map((b) => b.key))])),
@@ -250,6 +262,7 @@ function Review({ waiting, steps }: { waiting: WaitingBuilds[]; steps: Record<st
                   where={steps[b.step]}
                   ticked={picked.has(b.key)}
                   toggle={() => flip(b.key)}
+                  baseHref={baseHref}
                 />
               ))}
             </ul>
@@ -297,6 +310,7 @@ export function BuildsView({
   steps,
   models,
   owner,
+  baseHref = "/atmons",
 }: {
   builds: Build[];
   waiting: WaitingBuilds[];
@@ -308,6 +322,8 @@ export function BuildsView({
   models: string[];
   /** The owner adds the 3D models. */
   owner: boolean;
+  /** Base route for walkthrough and model links (5.17). */
+  baseHref?: string;
 }) {
   const withModel = new Set(models);
   const [query, setQuery] = useState("");
@@ -326,7 +342,7 @@ export function BuildsView({
 
   return (
     <>
-      {waiting.length > 0 && <Review waiting={waiting} steps={steps} />}
+      {waiting.length > 0 && <Review waiting={waiting} steps={steps} baseHref={baseHref} />}
       {onTheirWay.length > 0 && (
         <p className="hint" aria-live="polite">
           Accepted, joining the library at the runner&apos;s next look: {onTheirWay.join(", ")}.
@@ -373,6 +389,7 @@ export function BuildsView({
                 where={steps[b.step]}
                 model={withModel.has(b.key)}
                 owner={owner}
+                baseHref={baseHref}
               />
             ))}
           </ul>

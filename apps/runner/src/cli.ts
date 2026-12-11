@@ -13,6 +13,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { ROUTES, STATUS_HEARTBEAT_MS, pace } from "@questline/ai";
 import { asAccount, createDb, type Db } from "@questline/db";
+import { MC_PACK_KEYS } from "@questline/minecraft";
 import { accountZone, packPlan } from "@questline/planner/store";
 import { agyProvider } from "./agy";
 import { claudeProvider } from "./claude";
@@ -182,17 +183,22 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       log(`nightly re-plan failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
-      // The quest book's translation (5.5), only for the languages RUNNER_TRANSLATE names.
-      await translateTick(db, packDb, accountId, translateLangs, new Date(), log, {
-        lanes: translateLanes,
-        providerOpen,
-      });
+      // The quest book's translation (5.5, 5.17), across every loaded Minecraft pack.
+      for (const gameKey of MC_PACK_KEYS) {
+        await translateTick(db, packDb, accountId, translateLangs, new Date(), log, {
+          lanes: translateLanes,
+          providerOpen,
+          gameKey,
+        });
+      }
     } catch (err) {
       log(`translation failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
-      // The AI's notes on the default walkthrough (5.6), only while RUNNER_WALKTHROUGH is on.
-      await walkthroughTick(db, packDb, accountId, walkthroughNotes, new Date(), log);
+      // The AI's notes on the default walkthrough (5.6, 5.17), only while RUNNER_WALKTHROUGH is on.
+      for (const gameKey of MC_PACK_KEYS) {
+        await walkthroughTick(db, packDb, accountId, walkthroughNotes, new Date(), log, gameKey);
+      }
     } catch (err) {
       log(`walkthrough notes failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -203,8 +209,10 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       log(`recipe export failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
-      // The builds library (5.8): drafts while RUNNER_BUILDS is on; the owner's answers are always published.
-      await buildsTick(db, packDb, accountId, buildDrafts, new Date(), log);
+      // The builds library (5.8, 5.17): drafts while RUNNER_BUILDS is on; the owner's answers are always published.
+      for (const gameKey of MC_PACK_KEYS) {
+        await buildsTick(db, packDb, accountId, buildDrafts, new Date(), log, gameKey);
+      }
     } catch (err) {
       log(`builds library failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -215,14 +223,18 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       log(`builds in 3D failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
-      // The AI's 3D models (5.12): drawn while RUNNER_STRUCTURE is on; the owner's answers are always published.
-      await structureTick(db, packDb, accountId, structureDrafts, new Date(), log);
+      // The AI's 3D models (5.12, 5.17): drawn while RUNNER_STRUCTURE is on; the owner's answers are always published.
+      for (const gameKey of MC_PACK_KEYS) {
+        await structureTick(db, packDb, accountId, structureDrafts, new Date(), log, gameKey);
+      }
     } catch (err) {
       log(`AI 3D models failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
-      // The tailored walkthrough (5.10): runs while RUNNER_TAILOR is on; finished ones always apply.
-      await tailorTick(db, packDb, accountId, tailorRuns, new Date(), log);
+      // The tailored walkthrough (5.10, 5.17): runs while RUNNER_TAILOR is on; finished ones always apply.
+      for (const gameKey of MC_PACK_KEYS) {
+        await tailorTick(db, packDb, accountId, tailorRuns, new Date(), log, gameKey);
+      }
     } catch (err) {
       log(`tailored walkthrough failed: ${err instanceof Error ? err.message : String(err)}`);
     }

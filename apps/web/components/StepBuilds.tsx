@@ -26,13 +26,16 @@ export function GhostButton({
   build,
   players,
   lang,
+  packKey = "atmons",
 }: {
   build: string;
   /** The account's linked Minecraft players; none means the button explains how to link one. */
   players: string[];
   lang: WtLang;
+  packKey?: string;
 }) {
   const fr = lang === "fr";
+  const qs = packKey !== "atmons" ? `?pack=${encodeURIComponent(packKey)}` : "";
   const [sent, setSent] = useState<Sent | null>(null);
   if (!players.length)
     return (
@@ -51,7 +54,7 @@ export function GhostButton({
   const send = async () => {
     setSent("sending");
     try {
-      const res = await fetch("/api/atmons/ghost", {
+      const res = await fetch(`/api/atmons/ghost${qs}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ build }),
@@ -104,15 +107,28 @@ export function GhostButton({
   );
 }
 
-function BuildRow({ b, players, lang }: { b: StepBuild; players: string[]; lang: WtLang }) {
+function BuildRow({
+  b,
+  players,
+  lang,
+  packKey = "atmons",
+  baseHref = "/atmons",
+}: {
+  b: StepBuild;
+  players: string[];
+  lang: WtLang;
+  packKey?: string;
+  baseHref?: string;
+}) {
   const fr = lang === "fr";
+  const qs = packKey !== "atmons" ? `?pack=${encodeURIComponent(packKey)}` : "";
   const [model, setModel] = useState<Model | null>(null);
   const open = model !== null;
   const toggle = async () => {
     if (open) return setModel(null);
     setModel("loading");
     try {
-      const res = await fetch(`/api/atmons/models/${encodeURIComponent(b.key)}`);
+      const res = await fetch(`/api/atmons/models/${encodeURIComponent(b.key)}${qs}`);
       if (!res.ok) throw new Error(String(res.status));
       setModel((await res.json()) as { packId: string; view: StructureView });
     } catch {
@@ -123,7 +139,7 @@ function BuildRow({ b, players, lang }: { b: StepBuild; players: string[]; lang:
     <li className={open ? "open" : undefined}>
       <div className="wt-build-head">
         <span className="tag">{kindLabel(b.kind, lang)}</span>
-        <Link href={buildHref(b.key)}>{b.title}</Link>
+        <Link href={buildHref(b.key, baseHref)}>{b.title}</Link>
       </div>
       {b.model ? (
         <div className="wt-build-actions">
@@ -135,7 +151,7 @@ function BuildRow({ b, players, lang }: { b: StepBuild; players: string[]; lang:
           >
             {open ? (fr ? "Fermer la 3D" : "Close 3D") : fr ? "Voir en 3D" : "View in 3D"}
           </button>
-          <GhostButton build={b.key} players={players} lang={lang} />
+          <GhostButton build={b.key} players={players} lang={lang} packKey={packKey} />
         </div>
       ) : (
         <small className="wt-source">{fr ? "Pas encore de modèle 3D." : "No 3D model yet."}</small>
@@ -177,15 +193,26 @@ export function StepBuilds({
   builds,
   players,
   lang,
+  packKey = "atmons",
+  baseHref = "/atmons",
 }: {
   builds: StepBuild[];
   players: string[];
   lang: WtLang;
+  packKey?: string;
+  baseHref?: string;
 }) {
   return (
     <ul className="wt-builds">
       {builds.map((b) => (
-        <BuildRow key={b.key} b={b} players={players} lang={lang} />
+        <BuildRow
+          key={b.key}
+          b={b}
+          players={players}
+          lang={lang}
+          packKey={packKey}
+          baseHref={baseHref}
+        />
       ))}
     </ul>
   );

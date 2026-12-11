@@ -10,11 +10,12 @@ export const PACK_NAME = "atmons-quests";
 export const PACK_CONFIDENCE = 0.95;
 
 export const ref = {
-  quest: (id: string) => `atmons:quest:${id}`,
+  quest: (id: string, gameKey = GAME_KEY) => `${gameKey}:quest:${id}`,
 };
+export const questPrefix = (gameKey = GAME_KEY) => `${gameKey}:quest:`;
 export const QUEST_REF = ref.quest("");
-export const questOf = (packRef: string) =>
-  packRef.startsWith(QUEST_REF) ? packRef.slice(QUEST_REF.length) : undefined;
+const QUEST_REF_RE = /^[a-z0-9_-]+:quest:(.+)$/;
+export const questOf = (packRef: string) => QUEST_REF_RE.exec(packRef)?.[1];
 
 /** What a quest node keeps, so a page shows the quest from its node alone. */
 export type QuestCriteria = {
@@ -53,9 +54,9 @@ export function questCriteria(q: Quest): QuestCriteria {
   return { kind: "quest", chapter, ...rest };
 }
 
-export function buildGraph(book: QuestBook): Graph {
+export function buildGraph(book: QuestBook, gameKey = GAME_KEY): Graph {
   const nodes = book.quests.map((q) => ({
-    ref: ref.quest(q.id),
+    ref: ref.quest(q.id, gameKey),
     title: q.title,
     criteria: questCriteria(q),
   }));
@@ -72,8 +73,14 @@ export function buildGraph(book: QuestBook): Graph {
     for (const d of deps) {
       edges.push(
         n === undefined
-          ? { from: ref.quest(d), to: ref.quest(q.id), kind: "REQUIRES" }
-          : { from: ref.quest(d), to: ref.quest(q.id), kind: "N_OF_M", n, m: deps.length },
+          ? { from: ref.quest(d, gameKey), to: ref.quest(q.id, gameKey), kind: "REQUIRES" }
+          : {
+              from: ref.quest(d, gameKey),
+              to: ref.quest(q.id, gameKey),
+              kind: "N_OF_M",
+              n,
+              m: deps.length,
+            },
       );
     }
   }
@@ -101,10 +108,15 @@ export type PackContent = {
   diff?: PackDiff;
 };
 
-export function packContent(book: QuestBook, version: string, diff?: PackDiff): PackContent {
+export function packContent(
+  book: QuestBook,
+  version: string,
+  diff?: PackDiff,
+  packName = PACK_NAME,
+): PackContent {
   const optional = new Set(book.quests.filter((q) => q.optional).map((q) => q.id));
   return {
-    id: `${PACK_NAME}@${version}`,
+    id: `${packName}@${version}`,
     packVersion: version,
     groups: book.groups,
     chapters: book.chapters.map((c) => ({

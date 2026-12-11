@@ -35,15 +35,18 @@ function eta(min: number | null, fr: boolean) {
 export function TranslationProgress({
   initial,
   lang = "en",
+  packKey = "atmons",
 }: {
   initial: TranslationStatus;
   lang?: "en" | "fr";
+  packKey?: string;
 }) {
   const [s, setS] = useState(initial);
   const [open, setOpen] = useState(false);
   const finished = s.total - s.done - s.failed <= 0;
   const fr = lang === "fr";
   const locale = fr ? "fr-FR" : "en";
+  const packQs = packKey !== "atmons" ? `&pack=${encodeURIComponent(packKey)}` : "";
 
   useEffect(() => {
     if (finished) return;
@@ -51,7 +54,9 @@ export function TranslationProgress({
     const look = async () => {
       if (document.hidden) return;
       try {
-        const r = await fetch(`/api/atmons/translation?lang=${s.lang}`, { cache: "no-store" });
+        const r = await fetch(`/api/atmons/translation?lang=${s.lang}${packQs}`, {
+          cache: "no-store",
+        });
         if (r.ok && !stop) setS((await r.json()) as TranslationStatus);
       } catch {
         // The next look tries again.
@@ -64,7 +69,7 @@ export function TranslationProgress({
       clearInterval(t);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [finished, s.lang]);
+  }, [finished, s.lang, packQs]);
 
   const p = pct(s.done, s.total);
   return (

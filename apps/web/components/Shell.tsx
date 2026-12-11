@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { asAccount } from "@questline/db";
-import { GAMES } from "@questline/planner/prefs";
+import { mcPack } from "@questline/minecraft";
 import { db } from "@/lib/db";
 import { isBuildsProposal } from "@/lib/builds";
+import { hiddenHrefsForGames } from "@/lib/nav";
 import { loadPrefs } from "@/lib/prefs";
 import { currentPhase, doneCount, gateOf, roadmap, steps } from "@/lib/roadmap";
 import { AiRunner, BudgetChip } from "./AiBudget";
@@ -61,23 +62,39 @@ export async function Shell({
     ),
     loadPrefs(db(), accountId),
   ]);
-  // Task proposals wait on Quests; the builds library's drafts (5.8), on /atmons/builds.
-  const buildsWaiting = pending.filter((p) => isBuildsProposal(p.ops)).length;
-  const waiting = pending.length - buildsWaiting;
+  // Task proposals wait on Quests; builds/3D drafts wait on their pack's Builds page (5.8, 5.17).
+  const buildsProposals = pending.filter((p) => isBuildsProposal(p.ops));
+  const waiting = pending.length - buildsProposals.length;
+  const packIds = [
+    ...new Set(
+      buildsProposals
+        .map((p) => (p.ops as { packId?: unknown } | null)?.packId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+    ),
+  ];
+  const packs = packIds.length
+    ? await db().knowledgePack.findMany({
+        where: { id: { in: packIds } },
+        select: { id: true, gameKey: true },
+      })
+    : [];
+  const gameByPack = new Map(packs.map((p) => [p.id, p.gameKey]));
+  const buildsWaitingByHref: Record<string, number> = {};
+  for (const p of buildsProposals) {
+    const pid = (p.ops as { packId?: unknown } | null)?.packId;
+    const game = typeof pid === "string" ? gameByPack.get(pid) : undefined;
+    const href = `${mcPack(game ?? "atmons")?.href ?? "/atmons"}/builds`;
+    buildsWaitingByHref[href] = (buildsWaitingByHref[href] ?? 0) + 1;
+  }
   // A hidden game leaves the menu; its page still opens by address.
-  const hidden = GAMES.filter((g) => prefs.hiddenGames.includes(g.key)).flatMap((g) =>
-    // The walkthrough belongs to All the Mons.
-    g.key === "atmons"
-      ? [g.href, `${g.href}/walkthrough`, `${g.href}/builds`, `${g.href}/download`]
-      : [g.href],
-  );
+  const hidden = hiddenHrefsForGames(prefs.hiddenGames);
   const initials = account.displayName.slice(0, 2);
   return (
     <PrefsProvider prefs={prefs}>
       <div className="shell">
         <aside className="rail">
           <Brand />
-          <RailNav waiting={waiting} buildsWaiting={buildsWaiting} hidden={hidden} />
+          <RailNav waiting={waiting} buildsWaitingByHref={buildsWaitingByHref} hidden={hidden} />
           <div className="rail-foot">
             <BudgetChip socketToken={socketToken} />
             <div className="who">

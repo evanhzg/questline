@@ -8,6 +8,8 @@ import {
   readTexts,
   saveTranslations,
   untranslated,
+  vanillaBook,
+  VANILLA_VERSION,
 } from "@questline/minecraft";
 import { readLangFiles, readQuestBookFiles } from "@questline/minecraft/read";
 import { setAtmons, tally } from "./atmons";
@@ -143,5 +145,50 @@ describe.skipIf(!process.env.DATABASE_URL)("translations against Postgres", () =
     expect(status.etaMinutes).not.toBeNull();
     await admin.$disconnect();
     await db.$disconnect();
+  }, 60_000);
+});
+
+describe.skipIf(!process.env.DATABASE_URL)("multi-pack goals against Postgres (5.17)", () => {
+  it("imports Vanilla and isolates per-pack goals in Account.mcGoals", async () => {
+    const admin = createDb(process.env.DATABASE_URL);
+    const db = createDb();
+    const tag = `mc-goals-${Date.now()}`;
+    const gameA = { key: `${tag}-vanilla`, name: "Vanilla test", packName: "vanilla-advancements" };
+    const gameB = { key: `${tag}-create`, name: "Create test", packName: "allofcreate-quests" };
+    let accountId: string | null = null;
+    try {
+      await importQuestBook(admin, vanillaBook(), VANILLA_VERSION, gameA);
+      await importQuestBook(admin, parseQuestBook(readQuestBookFiles(fixture)), "1.0.0", gameB);
+      accountId = (
+        await admin.account.create({ data: { steamId: `${tag}-u`, displayName: "Multi" } })
+      ).id;
+      const packA = (await currentGamePack(db, gameA.key))!;
+      const packB = (await currentGamePack(db, gameB.key))!;
+      const chA = packA.content.chapters[0]!;
+      const chB = packB.content.chapters[0]!;
+
+      expect(await setGoal(db, accountId, packA, `chapter:${chA.id}`)).toBe(true);
+      expect(await setGoal(db, accountId, packB, `chapter:${chB.id}`)).toBe(true);
+      expect((await questRoute(db, accountId, packA)).goal).toBe(`chapter:${chA.id}`);
+      expect((await questRoute(db, accountId, packB)).goal).toBe(`chapter:${chB.id}`);
+
+      // Resetting pack A leaves pack B's goal untouched.
+      expect(await setGoal(db, accountId, packA, "all")).toBe(true);
+      expect((await questRoute(db, accountId, packA)).goal).toBe("all");
+      expect((await questRoute(db, accountId, packB)).goal).toBe(`chapter:${chB.id}`);
+    } finally {
+      if (accountId) {
+        await admin.progress.deleteMany({ where: { accountId } });
+        await admin.account.delete({ where: { id: accountId } });
+      }
+      for (const g of [gameA, gameB]) {
+        await admin.edge.deleteMany({ where: { from: { pack: { gameKey: g.key } } } });
+        await admin.node.deleteMany({ where: { pack: { gameKey: g.key } } });
+        await admin.knowledgePack.deleteMany({ where: { gameKey: g.key } });
+        await admin.game.deleteMany({ where: { key: g.key } });
+      }
+      await admin.$disconnect();
+      await db.$disconnect();
+    }
   }, 60_000);
 });
