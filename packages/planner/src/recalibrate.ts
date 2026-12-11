@@ -24,6 +24,8 @@ export const ESTIMATE_FLOOR_MIN = 15;
 export const RECALIBRATE_AT_MIN = 3 * 60;
 export const RECALIBRATE_COOLDOWN_DAYS = 6;
 export const PACE_SERIES_PREFIX = "pace:";
+/** Every recalibration proposal's reason starts with this; the store finds earlier ones by it. */
+export const RECALIBRATE_REASON = "Weekly estimate recalibration";
 
 export type StepKind = "drill" | "camo" | "build" | "grind" | "quest" | "chore" | "general";
 
@@ -243,6 +245,12 @@ export function buildRecalibration(input: {
   blocks: readonly PaceBlock[];
   sessions: readonly SessionRecord[];
   openTasks: readonly PaceTask[];
+  /**
+   * Tasks a recalibration already touched inside the window (applied, waiting, turned down or
+   * undone). Skipped: the same finished quests stay in the 28-day window for four weekly runs, so
+   * scaling again would compound the ratio (60 → 90 → 135 → …).
+   */
+  skipTaskIds?: ReadonlySet<string>;
   windowDays?: number;
 }): RecalibrationPlan {
   const { paces, byBucket, byArea, spentByTask } = measureStepPace(input);
@@ -256,6 +264,7 @@ export function buildRecalibration(input: {
     if ((t.status !== "TODO" && t.status !== "DOING") || !t.estimateMin || t.estimateMin <= 0) {
       continue;
     }
+    if (input.skipTaskIds?.has(t.id)) continue;
     const area = areaOf(t);
     const kind = stepKindOf(t);
     const pace =
@@ -286,8 +295,8 @@ export function buildRecalibration(input: {
     (p) => `${p.label} ${Math.round(p.ratio * 100)}% of estimate (${p.samples} quests)`,
   );
   const reason = parts.length
-    ? `Weekly estimate recalibration: ${parts.join("; ")}.`
-    : "Weekly estimate recalibration.";
+    ? `${RECALIBRATE_REASON}: ${parts.join("; ")}.`
+    : `${RECALIBRATE_REASON}.`;
 
   return { paces, byArea, changes, reason };
 }

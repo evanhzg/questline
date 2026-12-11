@@ -1,6 +1,6 @@
 {
   "name": "@questline/ai",
-  "version": "5.13.0",
+  "version": "7.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,8 @@
     "vitest": "^3.2.0"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./keys": "./src/keys.ts",
+    "./own": "./src/own.ts"
   }
 }

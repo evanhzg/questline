@@ -4810,3 +4810,25 @@ details.side-card[open] summary {
   font-size: 12px;
   color: var(--faint);
 }
+
+/* ---------- Friends' own AI and invites (7.5) ---------- */
+.invite {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.invite input {
+  min-width: 0;
+  width: 22ch;
+  padding: 6px 8px;
+  font: 500 12px/18px var(--mono);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.invite small {
+  width: 100%;
+  color: var(--faint);
+}

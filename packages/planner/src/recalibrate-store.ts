@@ -4,7 +4,7 @@
 // through 7.1's `submitChanges` gate (so L2 applies at once with Undo and L1/locked wait), and
 // re-packs when L2 updates estimates.
 import { asAccount, type Db } from "@questline/db";
-import { submitChanges } from "./autonomy";
+import { readOps, submitChanges } from "./autonomy";
 import type { SessionRecord } from "./evolution";
 import {
   buildRecalibration,
@@ -12,6 +12,7 @@ import {
   MIN_PACE_SAMPLES,
   PACE_SERIES_PREFIX,
   PACE_WINDOW_DAYS,
+  RECALIBRATE_REASON,
   type PaceBlock,
   type PaceTask,
 } from "./recalibrate";
@@ -43,7 +44,7 @@ export async function recalibrateEstimates(
   const since = new Date(now.getTime() - PACE_WINDOW_DAYS * DAY_MS);
 
   const outcome = await asAccount(db, accountId, async (tx) => {
-    const [blocks, sessions, openTasks] = await Promise.all([
+    const [blocks, sessions, openTasks, earlier] = await Promise.all([
       tx.block.findMany({
         where: {
           dayPlan: { accountId },
@@ -98,9 +99,25 @@ export async function recalibrateEstimates(
         },
         take: 500,
       }),
+      // Earlier recalibrations still inside the window, whatever became of them.
+      tx.proposal.findMany({
+        where: {
+          accountId,
+          createdAt: { gte: since },
+          ops: { path: ["reason"], string_starts_with: RECALIBRATE_REASON },
+        },
+        select: { ops: true },
+        take: 200,
+      }),
     ]);
+    const skipTaskIds = new Set(
+      earlier.flatMap((p) =>
+        (readOps(p.ops)?.changes ?? []).flatMap((c) => (c.op === "set_estimate" ? [c.taskId] : [])),
+      ),
+    );
 
     const plan = buildRecalibration({
+      skipTaskIds,
       now,
       blocks: blocks as PaceBlock[],
       sessions: sessions as SessionRecord[],

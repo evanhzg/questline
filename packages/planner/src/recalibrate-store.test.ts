@@ -154,6 +154,11 @@ describe.skipIf(!process.env.DATABASE_URL)("weekly estimate recalibration agains
     // Second weekly check the same day is skipped by cooldown.
     expect(await weeklyRecalibrate(db, a, new Date(now.getTime() + 3_600_000))).toBeNull();
 
+    // A week later the same finished quests are still in the window: the tasks already recalibrated
+    // (applied and undone, or waiting) are not scaled again, so estimates never compound.
+    const nextWeek = await recalibrateEstimates(db, a, new Date(now.getTime() + 7 * 86_400_000));
+    expect(nextWeek.proposed).toBe(0);
+
     // RLS: account B never sees A's data and gets 0 changes.
     const resB = await recalibrateEstimates(db, b, now);
     expect(resB.proposed).toBe(0);
