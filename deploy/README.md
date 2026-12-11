@@ -22,14 +22,15 @@ If Questline already opens in your browser, the server is set up: **do not run t
 
 ## What runs where
 
-| Part                          | How                        | Listens on                                     |
-| ----------------------------- | -------------------------- | ---------------------------------------------- |
-| Web app and live updates      | `questline-web.service`    | `127.0.0.1:3800`                               |
-| MCP server for AI clients     | `questline-mcp.service`    | `127.0.0.1:3801`                               |
-| AI runner                     | `questline-runner.service` | nothing: it sends jobs to the AI executor      |
-| AI executor (`claude`, `agy`) | `questline-ai.service`     | `/run/questline-ai/executor.sock`, runner only |
-| nginx                         | system package             | public 80 and 443, forwards to the two above   |
-| PostgreSQL                    | system package             | local only                                     |
+| Part                          | How                            | Listens on                                     |
+| ----------------------------- | ------------------------------ | ---------------------------------------------- |
+| Web app and live updates      | `questline-web.service`        | `127.0.0.1:3800`                               |
+| MCP server for AI clients     | `questline-mcp.service`        | `127.0.0.1:3801`                               |
+| AI runner                     | `questline-runner.service`     | nothing: it sends jobs to the AI executor      |
+| AI executor (`claude`, `agy`) | `questline-ai.service`         | `/run/questline-ai/executor.sock`, runner only |
+| Friends' API keys             | `questline-key-runner.service` | nothing: it runs friends' jobs on their key    |
+| nginx                         | system package                 | public 80 and 443, forwards to the two above   |
+| PostgreSQL                    | system package                 | local only                                     |
 
 Only nginx is reachable from outside. Sign-in and `/mcp` have request limits in the nginx config.
 
@@ -149,6 +150,17 @@ For a runner set up before 0.11.1, where `claude` and `agy` live in `/var/lib/qu
    `ping` shows `OK`, on `gemini` if you set Gemini up, otherwise on `claude`.
 
 `RUNNER_AGY_BIN` in the env file is no longer used: the executor finds `agy` in its own home. To go back to one user: `bash /opt/questline/deploy/ai-user.sh --undo`.
+
+## Friends' own AI
+
+Your plans run your jobs only. A friend's AI is their own: rules only (the default), or their Anthropic API key, which a third service runs:
+
+- `questline-key-runner`, user `questline-keys`: no AI plan is signed in for it. It runs Claude Code with `--bare` and the friend's key only, so a missing or refused key fails the run; it never falls back on a plan. Each run gets a home of its own, deleted afterwards. It reads the database with the restricted role (row-level security applies), never `DATABASE_URL`.
+- A friend's key is sealed by the website with the key runner's public key: the website cannot read it back. Only the key runner opens it, for one run. Each run may spend at most what is left of the friend's monthly cap ($5 unless they set $1 to $100); at the cap, their jobs fail with the reason until next month.
+
+Nothing to do by hand: once `questline-ai` exists, `deploy.sh` runs `deploy/key-runner.sh`, which creates the user, copies the AI executor's Claude Code (the tested version) to `/usr/local/lib/questline-keys`, and makes the key pair once: the public key goes to `questline.env` (`KEY_RUNNER_PUBLIC_KEY`), the private key to `/etc/questline/key-runner.env`, readable by root and `questline-keys` only. Do not copy or show that file. If it is lost, move the old one away, run `deploy.sh`, and friends save their key again.
+
+A friend tests their key on `/settings` (Test my key). To see their runs as root: `journalctl -u questline-key-runner`. Any member can invite a friend from `/friends` (a link for one person, valid 7 days).
 
 ## Notifications
 

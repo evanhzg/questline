@@ -125,7 +125,7 @@ Weeks 18 to 19. The AI earns more freedom, and friends bring their own AI. 2 of 
 - [x] **7.2** Evolution signals (v7.2.0) (Rules-only plateau, acceleration, fatigue and drift detection with cited evidence; daily scan after 03:00 with cooldowns, validator + Revision logs, and Evolution signals card on /planner and Home)
 - [ ] **7.3** Weekly estimate recalibration (Gemini 4 Hydrogen high, 1 session; rules only, applied through proposals)
 - [ ] **7.4** Ledger dashboard (Gemini 4 Hydrogen medium, 1 session, after 7.1 and 7.3)
-- [ ] **7.5** Friends' own AI (their plan on their PC, or their API key) (Claude, Opus 5.5 high, 2 sessions: their API key first, then their plan on their PC; after 7.6)
+- [~] **7.5** Friends' own AI (their plan on their PC, or their API key) (Claude, Opus 5.5 high, 2 sessions: their API key is live (7.5.0); their plan on their PC next)
 - [ ] **7.6** Questline in the Claude app: MCP connector with OAuth sign-in (Moved from P0 by the Phase 0 review. Claude, Opus 5.5 high, 1 session, after 7.1, with a Gemini 4 Carbon research note first)
 
 > **⚪ Not yet:** one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan
