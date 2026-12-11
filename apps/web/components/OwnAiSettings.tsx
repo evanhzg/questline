@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CAP_MAX_USD, CAP_MIN_USD } from "@questline/ai/own";
 import type { OwnAiView } from "@/lib/ownAi";
+import { agentExeUrl, agentVersion } from "@/lib/agent-download";
 
 const OUTCOME: Record<string, string> = {
   QUEUED: "Waiting for the key runner",
@@ -21,6 +22,7 @@ export function OwnAiSettings({ initial }: { initial: OwnAiView }) {
   const [cap, setCap] = useState(String(initial.capUsd));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
 
   const call = async (url: string, method: string, body?: object) => {
     setBusy(true);
@@ -46,6 +48,10 @@ export function OwnAiSettings({ initial }: { initial: OwnAiView }) {
     setKey("");
     setNote(done);
   };
+  const connect = async () => {
+    const out = await call("/api/own-ai/pc", "POST");
+    if (out) setCode(out.code as string);
+  };
   const test = async () => {
     if (!(await call("/api/own-ai/test", "POST"))) return;
     setNote("Test sent. It takes a few seconds.");
@@ -67,8 +73,8 @@ export function OwnAiSettings({ initial }: { initial: OwnAiView }) {
         <span>
           <b>Your AI</b>
           <small>
-            The owner's plans serve only the owner. Bring your own key, or use Questline with rules
-            only.
+            The owner's plans serve only the owner. Bring your own key, run your jobs on your own
+            plan on your PC, or use Questline with rules only.
           </small>
         </span>
         <div className="choices" role="group" aria-label="Your AI">
@@ -89,89 +95,142 @@ export function OwnAiSettings({ initial }: { initial: OwnAiView }) {
           >
             My API key
           </button>
+          <button
+            type="button"
+            aria-pressed={view.mode === "OWN_PLAN_DESKTOP"}
+            disabled={busy}
+            onClick={() => void save({ mode: "OWN_PLAN_DESKTOP" })}
+          >
+            My plan, on my PC
+          </button>
         </div>
       </div>
-      <div className="setting">
-        <span>
-          <b>Anthropic API key</b>
-          <small>
-            {view.ready
-              ? "Sealed as soon as it reaches the server: this site cannot read it back. Only the key runner opens it, to run your jobs."
-              : "Keys cannot be saved yet: the server is not set up for them."}
-          </small>
-        </span>
-        {view.hint ? (
+      {view.mode === "OWN_PLAN_DESKTOP" ? (
+        <div className="setting">
+          <span>
+            <b>
+              <span className={`pc-dot${view.pc.online ? " on" : ""}`} aria-hidden="true" />
+              {view.pc.online ? "Your PC is on" : "Your PC is off"}
+              {view.pc.waiting > 0 && ` · ${view.pc.waiting} waiting`}
+            </b>
+            <small>
+              The agent runs your jobs with Claude Code or Antigravity, signed in on your PC. Jobs
+              wait until it is on.
+            </small>
+          </span>
           <span className="row">
-            <span className="mono">Key {view.hint}</span>
-            <button
-              className="btn ghost"
-              disabled={busy}
-              onClick={() => void save({ removeKey: true }, "Key removed.")}
-            >
-              Remove
+            <a className="btn ghost" href={agentExeUrl(agentVersion())}>
+              Download for Windows
+            </a>
+            <button className="btn" disabled={busy} onClick={() => void connect()}>
+              Connect my PC
             </button>
           </span>
-        ) : (
-          <form
-            className="row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void save({ key }, "Key saved.");
-            }}
-          >
-            <input
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="sk-ant-…"
-              aria-label="Anthropic API key"
-              value={key}
-              disabled={!view.ready}
-              onChange={(e) => setKey(e.target.value)}
-            />
-            <button className="btn" disabled={busy || !view.ready || !key.trim()}>
-              Save
-            </button>
-          </form>
-        )}
-      </div>
-      <div className="setting">
-        <span>
-          <b>Monthly cap</b>
-          <small>
-            ${view.spentUsd.toFixed(2)} of ${view.capUsd} this month. At the cap, your jobs stop
-            until the next month.
-          </small>
-          <span className={`meter${pct >= 80 ? " amber" : ""}`} style={{ marginTop: 6 }}>
-            <b style={{ width: `${pct}%` }} />
-          </span>
-        </span>
-        <span className="row">
-          $
-          <input
-            type="number"
-            min={CAP_MIN_USD}
-            max={CAP_MAX_USD}
-            aria-label="Monthly cap in US dollars"
-            value={cap}
-            onChange={(e) => setCap(e.target.value)}
-            onBlur={() => Number(cap) !== view.capUsd && void save({ capUsd: Number(cap) })}
-          />
-        </span>
-      </div>
-      {view.mode === "OWN_API_KEY" && (
+        </div>
+      ) : (
+        <>
+          <div className="setting">
+            <span>
+              <b>Anthropic API key</b>
+              <small>
+                {view.ready
+                  ? "Sealed as soon as it reaches the server: this site cannot read it back. Only the key runner opens it, to run your jobs."
+                  : "Keys cannot be saved yet: the server is not set up for them."}
+              </small>
+            </span>
+            {view.hint ? (
+              <span className="row">
+                <span className="mono">Key {view.hint}</span>
+                <button
+                  className="btn ghost"
+                  disabled={busy}
+                  onClick={() => void save({ removeKey: true }, "Key removed.")}
+                >
+                  Remove
+                </button>
+              </span>
+            ) : (
+              <form
+                className="row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void save({ key }, "Key saved.");
+                }}
+              >
+                <input
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="sk-ant-…"
+                  aria-label="Anthropic API key"
+                  value={key}
+                  disabled={!view.ready}
+                  onChange={(e) => setKey(e.target.value)}
+                />
+                <button className="btn" disabled={busy || !view.ready || !key.trim()}>
+                  Save
+                </button>
+              </form>
+            )}
+          </div>
+          <div className="setting">
+            <span>
+              <b>Monthly cap</b>
+              <small>
+                ${view.spentUsd.toFixed(2)} of ${view.capUsd} this month. At the cap, your jobs stop
+                until the next month.
+              </small>
+              <span className={`meter${pct >= 80 ? " amber" : ""}`} style={{ marginTop: 6 }}>
+                <b style={{ width: `${pct}%` }} />
+              </span>
+            </span>
+            <span className="row">
+              $
+              <input
+                type="number"
+                min={CAP_MIN_USD}
+                max={CAP_MAX_USD}
+                aria-label="Monthly cap in US dollars"
+                value={cap}
+                onChange={(e) => setCap(e.target.value)}
+                onBlur={() => Number(cap) !== view.capUsd && void save({ capUsd: Number(cap) })}
+              />
+            </span>
+          </div>
+        </>
+      )}
+      {view.mode !== "RULES_ONLY" && (
         <div className="setting">
           <span>
             <b>Test</b>
             <small>
               {view.last
-                ? `${view.last.job}: ${OUTCOME[view.last.outcome] ?? view.last.outcome}${view.last.error ? `. ${view.last.error}` : ""}`
-                : "Runs a tiny job on your key."}
+                ? `${view.last.job}: ${view.mode === "OWN_PLAN_DESKTOP" && view.last.outcome === "QUEUED" ? "Waiting for your PC" : (OUTCOME[view.last.outcome] ?? view.last.outcome)}${view.last.error ? `. ${view.last.error}` : ""}`
+                : `Runs a tiny job on your ${view.mode === "OWN_PLAN_DESKTOP" ? "PC" : "key"}.`}
             </small>
           </span>
           <button className="btn ghost" disabled={busy} onClick={() => void test()}>
-            Test my key
+            {view.mode === "OWN_PLAN_DESKTOP" ? "Test my PC" : "Test my key"}
           </button>
+        </div>
+      )}
+      {code && (
+        <div className="setting" role="status">
+          <span>
+            <b>Connection code</b>
+            <small>Paste it into the agent when it asks. Shown once.</small>
+          </span>
+          <span className="invite">
+            <input
+              readOnly
+              aria-label="Connection code"
+              value={code}
+              onFocus={(e) => e.target.select()}
+            />
+            <button className="btn" onClick={() => void navigator.clipboard?.writeText(code)}>
+              Copy
+            </button>
+          </span>
         </div>
       )}
       {note && (

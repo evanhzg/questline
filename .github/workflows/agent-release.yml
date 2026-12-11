@@ -1,0 +1,71 @@
+name: Agent release
+# questline-agent.exe for the website's "My plan, on my PC" download (7.5): built on Windows and
+# published as a GitHub release, tagged agent-v<version>, each time the desktop package's version on main
+# has no release yet. Like the mod's jar (mod-release.yml).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "apps/runner/**"
+      - ".github/workflows/agent-release.yml"
+  workflow_dispatch:
+
+# Writing a release needs contents: write; this workflow only builds the agent and publishes its exe.
+permissions:
+  contents: write
+
+concurrency:
+  group: agent-release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the version
+        id: v
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          tag="agent-v${version}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$tag is already released."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: pnpm/action-setup@v4
+        if: steps.v.outputs.exists == 'false'
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.exists == 'false'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Build and test
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          pnpm install --frozen-lockfile --filter @questline/desktop...
+          pnpm --filter @questline/desktop test
+          pnpm --filter @questline/desktop build:exe
+      - name: Check it starts
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          echo '{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{}}}' \
+            | desktop/dist/questline-agent.exe apps/runner/agents/agy-gate.cjs list_tasks desc \
+            | grep -q '"deny"'
+      - name: Publish
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          gh release create "${{ steps.v.outputs.tag }}" desktop/dist/questline-agent.exe \
+            --target "$GITHUB_SHA" \
+            --title "Questline agent ${{ steps.v.outputs.version }}" \
+            --notes "Runs your Questline AI jobs on your own Claude or Google AI plan, on your Windows PC. Start it, paste the connection code from Questline (Settings, Your AI, My plan, on my PC, Connect my PC), and keep it open. It needs Claude Code or Antigravity, signed in. Windows may warn that the program is unsigned: More info, Run anyway."
+        env:
+          GH_TOKEN: ${{ github.token }}

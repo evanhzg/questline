@@ -88,6 +88,23 @@ const PASS_ENV = [
   "TERM",
   "CLAUDE_CONFIG_DIR",
   "DISABLE_AUTOUPDATER",
+  // Windows (the friend's PC agent, 7.5): where programs keep their sign-ins and how they start.
+  "SystemRoot",
+  "SystemDrive",
+  "windir",
+  "ComSpec",
+  "PATHEXT",
+  "USERPROFILE",
+  "USERNAME",
+  "HOMEDRIVE",
+  "HOMEPATH",
+  "APPDATA",
+  "LOCALAPPDATA",
+  "ProgramData",
+  "ProgramFiles",
+  "ProgramFiles(x86)",
+  "TEMP",
+  "TMP",
 ];
 export function childEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = {};

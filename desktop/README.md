@@ -30,6 +30,19 @@ A Windows notification says what was read; clicking it opens the camo page.
 
 `pnpm --filter @questline/desktop read <image>` reads one file and prints the result without sending it (add `--send` to send it).
 
+## Your AI on your PC
+
+For friends of the owner: your AI jobs (answers, your daily plan) can run on your own Claude or Google AI plan, on this PC. The owner's plans never run them.
+
+1. Install Claude Code and sign in with your Claude account (`claude auth login`), or Antigravity and sign in with your Google account (run `agy` once). Both is fine. Claude Code refuses to run on an API key; for that, choose My API key on `/settings` instead.
+2. On Questline, `/settings` > Your AI: choose **My plan, on my PC**. **Download for Windows** gets `questline-agent.exe`; **Connect my PC** shows a connection code, once.
+3. Start `questline-agent.exe` and paste the code. Windows may say the program is unsigned: More info, Run anyway. Keep the window open while you want your jobs to run. `--reconnect` asks for a new code.
+4. Back on `/settings`, **Test my PC**: the dot turns green, and the test says Worked within a minute.
+
+While it runs, the agent asks Questline every 15 seconds for your jobs, runs each with Claude Code (or Antigravity when Claude Code is busy or missing), and sends the result. The AI reaches Questline through a token made for that one job, on your account only, deleted when it ends; under Antigravity it may only call that job's Questline tools. Your own use comes first: Claude Code takes no job while your plan is above 80% of its 5-hour window or 70% of its week, and Antigravity none for an hour after it says its quota is used up. When the PC is off, jobs wait for it. `QUESTLINE_CLAUDE` and `QUESTLINE_AGY` set other programs. The agent keeps its code in `%APPDATA%\Questline\agent.json`.
+
+From this repository instead (Node 22, `pnpm install`): set `QUESTLINE_URL` and `QUESTLINE_TOKEN` (a desktop token from Account), then `pnpm --filter @questline/desktop ai`. `pnpm --filter @questline/desktop build:exe` builds the program on Windows; the "Agent release" workflow publishes it for each new desktop version.
+
 ## Settings
 
 | Variable                | Default                                        | What it does                                           |

@@ -2,7 +2,14 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /** The agent workspace shipped with the runner: house rules, a prompt per job, a schema per result. */
-export const AGENTS_DIR = join(import.meta.dirname, "..", "agents");
+/**
+ * The job prompts, schemas and agy's gate. The Windows agent (7.5) unpacks its copy and names it in
+ * QUESTLINE_AGENTS_DIR; bundled, it has no folder of its own.
+ */
+export const agentsDir = () =>
+  process.env.QUESTLINE_AGENTS_DIR || join(import.meta.dirname ?? ".", "..", "agents");
+/** The folder as the runner sees it at start. Use agentsDir() where the Windows agent may set it later. */
+export const AGENTS_DIR = agentsDir();
 
 /** What the runner needs to start a job. Its model and effort come from the routing table in @questline/ai. */
 export interface JobSpec {
@@ -108,12 +115,12 @@ export const JOBS: Record<string, JobSpec> = {
 };
 
 export async function loadJob(spec: JobSpec, input: unknown) {
-  let prompt = await readFile(join(AGENTS_DIR, "jobs", `${spec.job}.md`), "utf8");
+  let prompt = await readFile(join(agentsDir(), "jobs", `${spec.job}.md`), "utf8");
   if (input && typeof input === "object" && Object.keys(input).length > 0) {
     prompt += `\nInput:\n\n\`\`\`json\n${JSON.stringify(input, null, 2)}\n\`\`\`\n`;
   }
   const schema = spec.structured
-    ? await readFile(join(AGENTS_DIR, "schemas", `${spec.job}.json`), "utf8")
+    ? await readFile(join(agentsDir(), "schemas", `${spec.job}.json`), "utf8")
     : null;
   return { prompt, schema };
 }
