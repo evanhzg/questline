@@ -54,7 +54,10 @@ export async function Shell({
   const [[account, pending], { prefs }] = await Promise.all([
     asAccount(db(), accountId, (tx) =>
       Promise.all([
-        tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { displayName: true } }),
+        tx.account.findUniqueOrThrow({
+          where: { id: accountId },
+          select: { displayName: true, handle: true, avatarUrl: true },
+        }),
         tx.proposal.findMany({
           where: { accountId, status: "PENDING" },
           select: { ops: true },
@@ -106,13 +109,13 @@ export async function Shell({
           <div className="rail-foot">
             <BudgetChip socketToken={socketToken} />
             <div className="who">
-              <span className="avatar" aria-hidden="true">
-                {initials}
-              </span>
-              <span style={{ minWidth: 0 }}>
+              <Link className="avatar" href={`/u/${account.handle}`} aria-label="Your profile">
+                {account.avatarUrl ? <img src={account.avatarUrl} alt="" /> : initials}
+              </Link>
+              <Link href={`/u/${account.handle}`} style={{ minWidth: 0 }} className="who-name">
                 <b title={account.displayName}>{account.displayName}</b>
-                <small>Steam linked</small>
-              </span>
+                <small>@{account.handle}</small>
+              </Link>
             </div>
             <div className="rail-actions">
               <ThemeToggle />
@@ -130,7 +133,7 @@ export async function Shell({
             <span className="who">
               <BudgetChip socketToken={socketToken} />
               <Link className="avatar" href="/settings" aria-label="Your account and settings">
-                {initials}
+                {account.avatarUrl ? <img src={account.avatarUrl} alt="" /> : initials}
               </Link>
             </span>
           </header>

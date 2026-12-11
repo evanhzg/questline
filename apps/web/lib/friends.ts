@@ -56,6 +56,8 @@ export interface FriendRow {
   blockedByMe: boolean;
   via: string;
   since: Date;
+  handle: string;
+  avatarUrl: string | null;
 }
 
 export const friendRows = (tx: Tx) =>
@@ -79,6 +81,8 @@ export interface SharedCard {
 export interface FriendView {
   id: string;
   name: string;
+  handle: string;
+  avatarUrl: string | null;
   online: boolean;
   lastSeen: string | null;
   since: string;
@@ -136,6 +140,8 @@ export async function loadFriends(
       friends: friends.map((f) => ({
         id: f.id,
         name: f.displayName,
+        handle: f.handle,
+        avatarUrl: f.avatarUrl,
         online: isOnline(f.id, f.lastSeenAt, now.getTime()),
         lastSeen: f.lastSeenAt?.toISOString() ?? null,
         since: f.since.toISOString(),
@@ -413,6 +419,8 @@ export async function friendCardsFor(db: Db, me: string, scope: string) {
       return {
         id: f.id,
         name: f.displayName,
+        handle: f.handle,
+        avatarUrl: f.avatarUrl,
         online: isOnline(f.id, f.lastSeenAt),
         data: c.data as unknown,
         updatedAt: c.updatedAt.toISOString(),
@@ -444,7 +452,7 @@ export async function friendsGlance(db: Db, me: string, seenAt: string) {
       friends: rows.length,
       online: rows
         .filter((r) => isOnline(r.id, r.lastSeenAt))
-        .map((r) => ({ id: r.id, name: r.displayName })),
+        .map((r) => ({ id: r.id, name: r.displayName, avatarUrl: r.avatarUrl })),
       news: fresh.map((s) => ({
         friend: name(s.ownerId),
         what: cardLabel(

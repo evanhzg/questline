@@ -20,6 +20,8 @@ import { OwnAiSettings } from "@/components/OwnAiSettings";
 import { ConnectedApps } from "@/components/ConnectedApps";
 import { listConnections, resourceUrl } from "@/lib/oauth";
 import { MinecraftLinks } from "@/components/MinecraftLinks";
+import { ProfileSettings } from "@/components/ProfileSettings";
+import { loadMyProfile } from "@/lib/profile";
 import { PageHead } from "@/components/PageHead";
 import { NotifySettings } from "@/components/NotifySettings";
 import { PrefsSettings } from "@/components/PrefsSettings";
@@ -39,11 +41,15 @@ export default async function Settings() {
     loadAutonomy(db(), accountId),
     loadOwnAi(db(), accountId),
     asAccount(db(), accountId, (tx) =>
-      tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { isOwner: true } }),
+      tx.account.findUniqueOrThrow({
+        where: { id: accountId },
+        select: { isOwner: true, steamId: true, activisionName: true },
+      }),
     ),
     listConnections(db(), accountId),
     headers(),
   ]);
+  const profile = await loadMyProfile(db(), accountId);
   const lang = langFrom(h.get("accept-language"));
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
@@ -117,10 +123,16 @@ export default async function Settings() {
           </section>
         </>
       )}
-      <section id="minecraft">
-        <MinecraftLinks initial={links} lang={lang} />
-      </section>
+      {/* 7.8: one place for who you are: profile, linked accounts, apps, devices, your data. */}
       <section id="account">
+        <ProfileSettings
+          initial={profile}
+          steamId={me.steamId}
+          activisionName={me.activisionName}
+        />
+        <div id="minecraft">
+          <MinecraftLinks initial={links} lang={lang} />
+        </div>
         <ConnectedApps
           initial={connections.map((c) => ({
             ...c,

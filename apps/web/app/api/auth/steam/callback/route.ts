@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { returnPath } from "@/lib/return-path";
+import { syncSteamProfile } from "@/lib/profile";
 import { signSession, verifySteamAssertion } from "@questline/auth";
 import { db } from "@/lib/db";
 import { env, ownerSteamId } from "@/lib/env";
@@ -35,6 +36,8 @@ export async function GET(req: Request) {
     inviteCode: cookie("ql_invite"),
   });
   if (!accountId) return back("invite");
+  // 7.8: the Steam name and picture, read in the background; sign-in never waits on Steam.
+  void syncSteamProfile(db(), accountId, result.steamId).catch(() => undefined);
 
   // Back to the consent screen (7.6) or friend link (7.7) the sign-in started from, else the start page.
   const next = returnPath(decodeURIComponent(cookie("ql_next") ?? ""));

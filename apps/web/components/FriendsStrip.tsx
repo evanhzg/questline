@@ -11,7 +11,7 @@ export async function FriendsStrip({ accountId, seenAt }: { accountId: string; s
     <Link href="/friends" className="friends-strip" aria-label="Friends">
       <span className="faces">
         {g.online.slice(0, 5).map((f) => (
-          <FriendFace key={f.id} name={f.name} online />
+          <FriendFace key={f.id} name={f.name} online src={f.avatarUrl} />
         ))}
         <small className="mono">
           {g.online.length ? `${g.online.length} online` : "nobody on"}

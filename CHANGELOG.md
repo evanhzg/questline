@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.11.0
+
+Task 7.8, finished late: profile pages and account settings. Built by Claude (Opus 5.5) at the owner's request instead of Gemini. Choices on the owner's card (2026-12-11) are the Steam name and picture, profiles open to every member, and a handle that can change any time.
+
+- **Your Steam name and picture.** At each sign-in Questline reads your public Steam profile (no key, in the background: sign-in never waits on Steam). The picture shows in the menu, on your profile and to your friends; only a picture from Steam's own image hosts is kept. Your display name follows Steam's until you type your own; **Use Steam name** goes back.
+- **Renaming**: a display name (1 to 32 characters) and a unique **@handle** (3 to 20 of a-z, 0-9 and _; a few reserved), changeable any time. Members who joined before got `player` and the end of their Steam ID; a new member gets a placeholder until they pick one (migration `0030_profiles`).
+- **Profile pages, `/u/<handle>`**: yours shows your picture, name, handle and, friend by friend, exactly what each one sees of you; a friend's shows what they share with you; any other member's shows their name, picture, handle and when they joined, never what they track. A block, either way, gives Not found, as for a handle that does not exist (`member_profile()` gives nothing else of the account). Friends' names and faces link to their profiles everywhere (`/friends`, game pages, Home).
+- **Settings > Account, regrouped**: Profile (picture, name, handle), Linked accounts (Steam with Refresh name and picture, your Activision ID, your Minecraft players), Connected apps, Devices, then your data (export, delete).
+- Rows of choice buttons wrap on a narrow screen instead of widening the page.
+- **Checks.** Unit tests for reading the Steam profile, picture hosts, names and handles. Database tests through the app's restricted role: the Steam name is followed until you type yours, Steam being down changes nothing, a handle belongs to one account, any member sees a profile's name and picture but only a friend sees what is shared with them, and a block hides it both ways. The migration was run over existing accounts, two with the same Steam ID ending. In a browser on a production build: your profile and its per-friend preview, a friend's profile, a stranger's (name only), Not found across a block, and renaming (saved, refused format, taken handle). Typecheck, lint, every test against Postgres 17 and the build pass.
+
 ## 7.10.0
 
 Task 7.7, finished late: friends, redesigned and wired in. Friends were invite links and a preview page; now they are real, and you choose, item by item, what each friend sees. Choices on the owner's card (2026-12-11) follow the recommended options: friends through invites and friend links, members who joined before become the owner's friends, friends see a name, a face and an online dot, and a shared game shows its headline figures.

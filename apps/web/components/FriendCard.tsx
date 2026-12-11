@@ -23,7 +23,16 @@ const windowText = (w: { startsAt: string; endsAt: string }) =>
   )}–${clock(w.endsAt)}`;
 
 /** Initials on a colour picked from the name, with a dot while they are on. */
-export function FriendFace({ name, online }: { name: string; online?: boolean }) {
+export function FriendFace({
+  name,
+  online,
+  src,
+}: {
+  name: string;
+  online?: boolean;
+  /** Their Steam picture (7.8); initials without one. */
+  src?: string | null;
+}) {
   const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const initials = name
     .split(/\s+/)
@@ -32,7 +41,7 @@ export function FriendFace({ name, online }: { name: string; online?: boolean })
     .slice(0, 2);
   return (
     <span className="face" style={{ ["--hue" as string]: hue }} aria-hidden="true">
-      {initials}
+      {src ? <img src={src} alt="" loading="lazy" /> : initials}
       {online !== undefined && <i className={online ? "on" : ""} />}
     </span>
   );

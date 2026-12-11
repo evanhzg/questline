@@ -119,7 +119,7 @@ Weeks 16 to 17. Stats, demos and a weekly coach for CS2. 0 of 4 steps done.
 
 ## P7 Autonomy and evolution
 
-Weeks 18 to 20. The AI earns more freedom, friends bring their own AI, and friends, sharing and profiles become real. 7 of 8 steps done.
+Weeks 18 to 20. The AI earns more freedom, friends bring their own AI, and friends, sharing and profiles become real. 8 of 8 steps done.
 
 - [x] **7.1** Autonomy levels L2 and L3 (v7.1.0) (A level L0 to L3 per area on /settings (the planner, each game, each project); estimates, block goals and subtasks apply at once at L2 with an Undo, everything within a daily budget at L3, never a locked quest; an 08:00 digest and the promotion suggestion after two weeks at 80%)
 - [x] **7.2** Evolution signals (v7.2.0) (Rules-only plateau, acceleration, fatigue and drift detection with cited evidence; daily scan after 03:00 with cooldowns, validator + Revision logs, and Evolution signals card on /planner and Home)
@@ -128,7 +128,7 @@ Weeks 18 to 20. The AI earns more freedom, friends bring their own AI, and frien
 - [x] **7.5** Friends' own AI (their plan on their PC, or their API key) (v7.8.0) (Their API key (7.5.0, key runner with --bare and a monthly cap), then their plan on their PC (desktop agent's AI runner); the owner's plans run only the owner's jobs)
 - [x] **7.6** Questline in the Claude app: MCP connector with OAuth sign-in (v7.9.0) (MCP server as a custom connector in the Claude app: OAuth 2.1 (PKCE, resource metadata, CIMD and DCR, rotating refresh tokens) with the Steam sign-in and a consent screen; Connected apps with Disconnect)
 - [x] **7.7** Friends, redesigned and wired in (v7.10.0) (Friends from invites and one-use friend links, remove and block; sharing per friend and per item (free time, a game, a goal) read through row-level security as share cards; live presence; a redesigned /friends; friends on game pages and Home)
-- [ ] **7.8** Profile pages and account settings (Gemini 4 Hydrogen high, 1 session, after 7.7: your profile page and what each friend sees of it, renaming (display name and a unique handle), and Settings > Account regrouped (profile, linked accounts, devices, connected apps, export, delete))
+- [x] **7.8** Profile pages and account settings (v7.11.0) (Steam name and picture, a display name and a unique @handle, /u/<handle> profiles open to every member, shares to friends only, with a per-friend preview, Settings > Account regrouped; built by Claude at the owner's request)
 
 > **⚪ Not yet:** one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan, and a friend sees only what you shared with them
 

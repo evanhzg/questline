@@ -26,10 +26,10 @@ export async function FriendsOnGame({
           .sort((a, b) => (b.data as GameCard).n - (a.data as GameCard).n)
           .map((f) => (
             <li key={f.id}>
-              <FriendFace name={f.name} online={f.online} />
-              <span className="who">
+              <FriendFace name={f.name} online={f.online} src={f.avatarUrl} />
+              <Link className="who" href={`/u/${f.handle}`}>
                 <b>{f.name}</b>
-              </span>
+              </Link>
               <GameWidget card={f.data as GameCard} mine={mine} />
             </li>
           ))}
