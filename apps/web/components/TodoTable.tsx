@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Mark, type MarkKind } from "./Mark";
 import { PageHead } from "./PageHead";
 import { useFormat } from "./Prefs";
+import type { AppliedLine } from "@questline/planner/autonomy";
+import { AiChanges } from "./AiChanges";
+import { Icon } from "./Icon";
 import { Proposals, type ProposalView } from "./Proposals";
 import { openSocket } from "@/lib/socket";
 
@@ -18,6 +21,10 @@ interface Task {
   estimateMin: number | null;
   priority: number;
   dueAt: string | null;
+  /** Locked (7.1): the AI's changes to it always wait for review. */
+  locked?: boolean;
+  /** A subtask's parent (7.1). */
+  parentId?: string | null;
   /** Planner pins (3.4.1): weekdays (0 Monday; empty: any) and hours, in minutes of the day. */
   planWeekdays?: number[];
   planFromMin?: number | null;
@@ -388,10 +395,12 @@ function Detail({
 export function TodoTable({
   initial,
   proposals,
+  applied,
   socketToken,
 }: {
   initial: Task[];
   proposals: ProposalView[];
+  applied: AppliedLine[];
   socketToken: string;
 }) {
   const [tasks, setTasks] = useState<Task[]>(initial);
@@ -510,6 +519,7 @@ export function TodoTable({
         ))}
       </div>
       <Proposals initial={proposals} socketToken={socketToken} onAdded={() => void reload()} />
+      <AiChanges initial={applied} socketToken={socketToken} onChanged={() => void reload()} />
       <div className="add-bar">
         <input
           ref={newRef}
@@ -541,6 +551,7 @@ export function TodoTable({
         {shown.map((t) => {
           const [tag, tone] = TAG[t.status];
           const note = t.comments?.[0]?.body;
+          const parent = t.parentId ? tasks.find((p) => p.id === t.parentId) : undefined;
           return (
             <li
               key={t.id}
@@ -552,6 +563,7 @@ export function TodoTable({
                 onClick={() => void patch(t.id, { status: NEXT[t.status] })}
               />
               <div style={{ minWidth: 0 }}>
+                {parent && <p className="quest-parent">↳ {parent.title}</p>}
                 <div className="quest-title">
                   <Cell
                     label="Quest"
@@ -617,6 +629,19 @@ export function TodoTable({
               </div>
               <div className="quest-side">
                 <span className={`tag ${tone}`}>{tag}</span>
+                <button
+                  className={`quiet lock${t.locked ? " on" : ""}`}
+                  aria-pressed={Boolean(t.locked)}
+                  aria-label={t.locked ? `Unlock ${t.title}` : `Lock ${t.title}`}
+                  title={
+                    t.locked
+                      ? "Locked: the AI's changes wait for you"
+                      : "Lock: the AI's changes will always wait for you"
+                  }
+                  onClick={() => void patch(t.id, { locked: !t.locked })}
+                >
+                  <Icon name={t.locked ? "lock" : "unlock"} />
+                </button>
                 <button
                   className="quiet"
                   aria-expanded={open === t.id}

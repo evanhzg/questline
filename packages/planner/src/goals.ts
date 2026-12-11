@@ -1,7 +1,9 @@
 // The nightly AI goal pass (3.4): the day's blocks as the AI reads them, and the validator its goals
-// go through. The goals apply at once (owner's choice: level L2 for the planner), each recorded as an
-// applied proposal and a revision, so the ledger shows them and each one can be undone.
+// go through. What passes goes through the planner's autonomy level (7.1, `submitChanges`): at L2 and
+// up the goals apply at once, each recorded as an applied proposal and a revision, so the ledger shows
+// them and each one can be undone; at L1 they wait for review; at L0 none is written.
 import { asAccount, type Db, type Prisma } from "@questline/db";
+import { GOAL_REASON, GOALS_KIND, markGoalUndone, submitChanges, type Change } from "./autonomy";
 import { accountZone } from "./store";
 import { atMinute, dayAtUtc, hhmm, isDay, wallClock } from "./time";
 
@@ -13,8 +15,8 @@ export const MAX_GOALS_PER_CALL = 48;
 /** The change budget: goal sets one account takes in 24 hours, whatever wrote them. */
 export const MAX_GOAL_SETS_PER_DAY = 6;
 /** What the proposal and revision rows carry, to tell goal sets from other changes. */
-export const GOALS_KIND = "block_goals";
-const REASON = "goal";
+export { GOALS_KIND };
+const REASON = GOAL_REASON;
 
 export interface GoalInput {
   blockId: string;
@@ -138,6 +140,8 @@ export async function scheduleFor(
 
 export interface GoalResult {
   applied: number;
+  /** Goals waiting for review: the planner is at L1, or the block's task is locked. */
+  waiting: number;
   /** Blocks the validator turned down, and why. */
   refused: { blockId: string; why: string }[];
   proposalId: string | null;
@@ -147,8 +151,9 @@ export class GoalBudgetError extends Error {}
 
 /**
  * The validator. A goal is taken only for a block of this account that has a task, is still
- * planned and has not ended; every text is trimmed to one line and capped. What passes applies at
- * once, as one applied proposal (autonomy L2) with a revision per block.
+ * planned and has not ended; every text is trimmed to one line and capped. What passes goes through
+ * the planner's autonomy level: applied at once with a revision per block (L2, the default), waiting
+ * for review (L1, or a locked task), or turned down (L0).
  */
 export async function applyBlockGoals(
   db: Db,
@@ -219,51 +224,37 @@ export async function applyBlockGoals(
         after,
       });
     }
-    if (!changes.length) return { applied: 0, refused, proposalId: null };
+    if (!changes.length) return { applied: 0, waiting: 0, refused, proposalId: null };
 
-    const proposal = await tx.proposal.create({
-      data: {
-        accountId,
-        aiRunId: input.runId,
-        status: "APPLIED",
-        autonomy: 2,
-        decidedAt: now,
-        ops: json({
-          kind: GOALS_KIND,
-          reason: clean(input.reason, 500),
-          changes: changes.map(({ blockId, before, after }) => ({
-            op: "set_block_goal",
-            blockId,
-            before,
-            after,
-          })),
-          refused,
-        }),
-      },
-      select: { id: true },
-    });
-    for (const c of changes) {
-      await tx.block.update({ where: { id: c.blockId }, data: c.after });
-      await tx.revision.create({
-        data: {
-          accountId,
-          entity: `block:${c.blockId}`,
-          before: json(c.before),
-          after: json(c.after),
-          actor: "AI",
-          aiRunId: input.runId,
-          reason: REASON,
-          createdAt: now,
-        },
-      });
-    }
-    if (input.runId) {
+    const sets: Change[] = changes.map(({ blockId, before, after }) => ({
+      op: "set_block_goal",
+      blockId,
+      before,
+      after,
+    }));
+    const res = await submitChanges(
+      tx,
+      accountId,
+      { reason: input.reason, changes: sets, runId: input.runId, kind: GOALS_KIND },
+      now,
+    );
+    for (const r of res.refused) refused.push({ blockId: changes[r.index]!.blockId, why: r.why });
+    if (input.runId && res.applied) {
+      const gone = new Set(res.refused.map((r) => r.index));
       await tx.dayPlan.updateMany({
-        where: { id: { in: [...new Set(changes.map((c) => c.dayPlanId))] }, accountId },
+        where: {
+          id: { in: [...new Set(changes.filter((_, i) => !gone.has(i)).map((c) => c.dayPlanId))] },
+          accountId,
+        },
         data: { aiRunId: input.runId },
       });
     }
-    return { applied: changes.length, refused, proposalId: proposal.id };
+    return {
+      applied: res.applied,
+      waiting: res.waiting,
+      refused,
+      proposalId: res.appliedIds[0] ?? res.waitingIds[0] ?? null,
+    };
   });
 }
 
@@ -336,6 +327,7 @@ export async function revertBlockGoal(
         createdAt: now,
       },
     });
+    await markGoalUndone(tx, accountId, blockId, now);
     return true;
   });
 }

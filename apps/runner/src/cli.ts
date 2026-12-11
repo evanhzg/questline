@@ -20,7 +20,9 @@ import { claudeProvider } from "./claude";
 import { localExecutor, prepareWorkdir } from "./exec";
 import { JOBS } from "./jobs";
 import { GOAL_JOB, nightly, type NightlyDeps, type NightlyState } from "./nightly";
-import { notifyTick } from "./notify";
+import { notifyTick, sendNotice } from "./notify";
+import { digestTick, type DigestDeps, type DigestState } from "./digest";
+import { digestOf } from "@questline/planner/autonomy";
 import { parseLanes, translateTick } from "./translate";
 import { walkthroughTick } from "./walkthrough";
 import { buildsTick } from "./builds";
@@ -172,6 +174,16 @@ async function worker(db: Db, accountId: string, loop: boolean) {
   // Shared game data is written with the connection that owns the tables (the app role only reads it).
   const packDb = env.APP_DATABASE_URL && env.DATABASE_URL ? createDb(env.DATABASE_URL) : db;
   const notifyDeps = prismaNotify(db, accountId, env, log);
+  // The AI's daily digest (7.1): what it changed on its own, at 08:00, through the same channels.
+  const digestDeps: DigestDeps = {
+    zone: notifyDeps.zone,
+    digest: (from, to) => asAccount(db, accountId, (tx) => digestOf(tx, accountId, from, to)),
+    record: notifyDeps.record,
+    settings: notifyDeps.settings,
+    send: (settings, n) => sendNotice(notifyDeps, settings, n),
+    log,
+  };
+  const digestState: DigestState = { doneFor: null };
   let stopping = false;
   for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => (stopping = true));
   log(`runner started for account ${accountId}`);
@@ -243,6 +255,11 @@ async function worker(db: Db, accountId: string, loop: boolean) {
       await notifyTick(notifyDeps, new Date());
     } catch (err) {
       log(`notifications failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      await digestTick(digestDeps, digestState, new Date());
+    } catch (err) {
+      log(`AI digest failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     try {
       const now = await refresh();

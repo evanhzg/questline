@@ -10,6 +10,7 @@ import {
   MAX_GOALS_PER_CALL,
   scheduleFor,
 } from "@questline/planner/goals";
+import { submitChanges, type Change } from "@questline/planner/autonomy";
 import { accountZone } from "@questline/planner/store";
 import { dayIn, isDay } from "@questline/planner/time";
 import type { Caller } from "./auth.js";
@@ -17,6 +18,8 @@ import type { Caller } from "./auth.js";
 /** The most proposals that can wait for review at once, and the most changes in one proposal. */
 export const MAX_PENDING_PROPOSALS = 5;
 export const MAX_TASKS_PER_PROPOSAL = 20;
+/** The most changes in one `propose_changes` call. */
+export const MAX_CHANGES_PER_CALL = 20;
 /** AI comments go straight onto tasks, so they are capped per account (Phase 0 review). */
 export const MAX_AI_COMMENTS_PER_HOUR = 10;
 
@@ -42,11 +45,43 @@ export const proposedTask = z
   })
   .strict();
 
+const taskEdit = z
+  .object({
+    title: z.string().trim().min(1).max(300).optional(),
+    detail: z.string().max(5000).nullable().optional(),
+    priority: z.number().int().min(-100).max(100).optional(),
+    dueAt: z.iso.datetime().nullable().optional(),
+  })
+  .strict()
+  .refine((f) => Object.keys(f).length > 0, "change at least one field");
+
+/** What `propose_changes` takes. Each change goes through the area's autonomy level (7.1). */
+export const proposedChange = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("create_task"), task: proposedTask }).strict(),
+  z
+    .object({
+      op: z.literal("add_subtask"),
+      parentId: z.string().min(1).max(64),
+      task: proposedTask.omit({ gameKey: true, project: true }),
+    })
+    .strict(),
+  z
+    .object({
+      op: z.literal("set_estimate"),
+      taskId: z.string().min(1).max(64),
+      estimateMin: z.number().int().min(1).max(100000),
+    })
+    .strict(),
+  z
+    .object({ op: z.literal("update_task"), taskId: z.string().min(1).max(64), fields: taskEdit })
+    .strict(),
+]);
+
 /**
- * Tools for one caller. Reads are scoped to the caller's account. The AI changes nothing directly:
- * `propose_tasks` creates a proposal that waits for review, `comment` adds a visible comment tagged as the AI's,
- * and `set_block_goals` goes through the planner's validator, which applies goals at once (owner's choice, L2)
- * as an applied proposal each block of which can be undone.
+ * Tools for one caller. Reads are scoped to the caller's account. Every change the AI writes goes through
+ * the autonomy gate (`submitChanges`, 7.1): each area's level (set by the player on /settings) decides
+ * whether a change applies at once, with an Undo, waits for review, or is turned down; a locked task's
+ * changes always wait. `comment` adds a visible comment tagged as the AI's.
  */
 export function registerTools(server: McpServer, db: Db, caller: Caller) {
   const { accountId, runId } = caller;
@@ -82,7 +117,8 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
     "list_tasks",
     {
       title: "List tasks",
-      description: "The player's tasks, open work first. Filter by status, game or project.",
+      description:
+        "The player's tasks, open work first. Filter by status, game or project. A locked task's changes always wait for the player; parentId names a subtask's parent.",
       inputSchema: {
         status: status.optional(),
         gameKey: z.string().max(50).optional(),
@@ -113,6 +149,8 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
             dueAt: true,
             detail: true,
             createdBy: true,
+            locked: true,
+            parentId: true,
           },
         }),
       );
@@ -207,7 +245,7 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
     {
       title: "Propose tasks",
       description:
-        `Suggest new tasks for the player to review. Nothing is added until they accept. Give a short reason the player will read. ` +
+        `Suggest new tasks. Depending on the autonomy level the player set for each task's area, they wait for review or are added at once (the answer says which). Give a short reason the player will read. ` +
         `At most ${MAX_TASKS_PER_PROPOSAL} tasks per call, and at most ${MAX_PENDING_PROPOSALS} proposals can wait at once. Tasks that duplicate an open task are skipped.`,
       inputSchema: {
         reason: z.string().trim().min(1).max(500),
@@ -248,21 +286,66 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
             message: "Every task already exists as an open task.",
           });
 
-        const proposal = await tx.proposal.create({
-          data: {
-            accountId,
-            aiRunId: runId,
-            autonomy: 0,
-            ops: { reason, changes: fresh.map((task) => ({ op: "create_task", task })) },
-          },
-          select: { id: true },
+        const res = await submitChanges(tx, accountId, {
+          reason,
+          runId,
+          changes: fresh.map((task): Change => ({ op: "create_task", task })),
         });
         return text({
-          created: true,
-          proposalId: proposal.id,
+          created: res.applied + res.waiting > 0,
+          proposalId: res.waitingIds[0] ?? res.appliedIds[0] ?? null,
           tasks: fresh.length,
           skipped,
-          status: "PENDING",
+          added: res.applied,
+          waiting: res.waiting,
+          refused: res.refused,
+          status: res.waiting ? "PENDING" : res.applied ? "APPLIED" : "REFUSED",
+        });
+      }),
+  );
+
+  server.registerTool(
+    "propose_changes",
+    {
+      title: "Propose changes",
+      description:
+        `Change the player's tasks: add a subtask under a task, set a task's estimate in minutes, edit a task's title, notes, priority or due date, or create a task. ` +
+        `Each change goes through the autonomy level the player set for its area (the task's game, project, or the planner): ` +
+        `at L2 estimates and subtasks apply at once and can be undone, at L3 everything applies within a daily budget, otherwise changes wait for review; at L0 they are refused. ` +
+        `A locked task's changes always wait. At most ${MAX_CHANGES_PER_CALL} changes per call. Give a short reason the player will read.`,
+      inputSchema: {
+        reason: z.string().trim().min(1).max(500),
+        changes: z.array(proposedChange).min(1).max(MAX_CHANGES_PER_CALL),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async ({ reason, changes }) =>
+      scopedTo(async (tx) => {
+        const pending = (
+          await tx.proposal.findMany({
+            where: { accountId, status: "PENDING" },
+            select: { ops: true },
+          })
+        ).filter((p) => (p.ops as { kind?: unknown } | null)?.kind !== "builds").length;
+        if (pending >= MAX_PENDING_PROPOSALS) {
+          return fail(
+            `${pending} proposals are already waiting for review. Do not propose more until the player has reviewed them.`,
+          );
+        }
+        const res = await submitChanges(tx, accountId, {
+          reason,
+          runId,
+          changes: changes as Change[],
+        });
+        return text({
+          applied: res.applied,
+          waiting: res.waiting,
+          refused: res.refused,
         });
       }),
   );
@@ -330,7 +413,7 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
     {
       title: "Set block goals",
       description:
-        `Give planned blocks a concrete goal, a success criterion and a check-in question. They apply at once and the player can undo each one. ` +
+        `Give planned blocks a concrete goal, a success criterion and a check-in question. At the planner's usual level (L2) they apply at once and the player can undo each one; at L1 they wait for review (the answer says how many applied and how many wait). ` +
         `Only blocks with a task that are still planned and have not ended take a goal; the answer lists any refused, and why. ` +
         `At most ${MAX_GOALS_PER_CALL} blocks per call and ${MAX_GOAL_SETS_PER_DAY} calls per day: send every block of the day in one call.`,
       inputSchema: {

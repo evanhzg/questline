@@ -9,6 +9,19 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.1.0
+
+Task 7.1: autonomy levels L2 and L3. You choose how much the AI may change on its own, area by area.
+
+- **A level per area** on `/settings` > AI autonomy: the planner, each game shown, and any other game or project your quests name. L0 Observe (nothing is written), L1 Suggest (every change waits for you), L2 Assist (estimates, goals inside blocks and new subtasks apply at once, with an Undo; the rest waits), L3 Autopilot (everything applies, up to a daily budget per area, 20 by default; past it, changes wait). The planner and the Minecraft packs start at L2, since the nightly goals and the tailored walkthrough already applied at once; everything else starts at L1 (owner, 2026-12-11). Each row shows two weeks of acceptance as a bar.
+- **Locked quests.** A padlock on each quest: the AI's changes to a locked quest always wait for you, at any level.
+- **One gate for every AI change** (`@questline/planner/autonomy`, `submitChanges`): it finds each change's area, reads its level, and applies it, keeps it waiting, or turns it down. The MCP server's `propose_tasks` and the nightly goal pass go through it, and a new `propose_changes` tool lets the AI add subtasks, set estimates and edit a quest. The tailored walkthrough runs only while its pack is at L2 or up. Weekly estimate recalibration (7.3) will use the same gate.
+- **Done by the AI** on Quests: one folded line with what the AI changed on its own in the last two days, each with Undo. An Undo leaves alone anything changed since. The review cards also show subtasks, estimates and edits beside new quests, and the area they belong to.
+- **Daily digest** at 08:00 your time, on days the AI changed something on its own: a notification (in-app, Web Push, ntfy) with the count per area, which opens Done by the AI.
+- **Promotion suggestion.** After two weeks at a level with 80% or more of its changes kept (at least 10), the area's row offers Move to the next level, or Not now (asked again two weeks later).
+- Database: migration 0026 (`Account.autonomy`, `Task.locked`, `Task.parentId` for subtasks, `Proposal.area`, with the area filled in for earlier proposals).
+- **Checks.** Unit tests for the gate, areas, settings, promotion and the digest; database tests for applying, waiting, refusing, undoing, acceptance, the MCP tools at each level and reviewing mixed proposals; typecheck, lint and every test pass against Postgres 17. Not opened in a browser.
+
 ## 5.17.2
 
 Phase 7 (autonomy and evolution) is planned: who builds each task, on which model, and what it should cost (owner, 2026-12-11). Nothing in the app changes.

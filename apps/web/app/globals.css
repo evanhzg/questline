@@ -4583,3 +4583,162 @@ details.side-card[open] summary {
   text-transform: uppercase;
   color: var(--amber);
 }
+
+/* ---------- AI autonomy (7.1) ---------- */
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.levels li {
+  padding: 8px 10px;
+  background: var(--raised);
+  border-radius: 6px;
+}
+.levels b {
+  font-family: var(--mono);
+  color: var(--green);
+}
+.levels small {
+  display: block;
+  color: var(--faint);
+}
+.autonomy {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.autonomy li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.autonomy li.ready {
+  border-left: 2px solid var(--green);
+  padding-left: 10px;
+}
+.autonomy .name b {
+  display: block;
+}
+.autonomy .name small {
+  color: var(--faint);
+  font-size: 12px;
+}
+.autonomy .rate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.autonomy .rate .meter {
+  flex: 1;
+}
+.autonomy .rate small {
+  min-width: 34px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+.autonomy .promote {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .autonomy li {
+    grid-template-columns: minmax(0, 1fr) 90px;
+  }
+  .autonomy .choices {
+    grid-column: 1 / -1;
+  }
+}
+
+/* What the AI changed on its own, with Undo: one folded line on Quests. */
+.ai-changes {
+  margin: 0 0 24px;
+  padding-left: 16px;
+  border-left: 2px solid var(--green);
+}
+.ai-changes .fold {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+}
+.ai-changes .fold small {
+  color: var(--faint);
+  font: 500 12px/18px var(--mono);
+}
+.ai-changes .seal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  align-self: center;
+}
+.ai-changes .chev {
+  color: var(--faint);
+}
+.ai-changes ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.ai-changes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.ai-changes li.undone .what {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.ai-changes .area {
+  padding: 1px 6px;
+  font-size: 12px;
+  color: var(--green);
+  background: var(--raised);
+  border-radius: 4px;
+}
+.ai-changes .what {
+  overflow-wrap: anywhere;
+}
+.ai-changes time,
+.ai-changes em {
+  font: 500 12px/18px var(--mono);
+  color: var(--faint);
+}
+
+/* A locked quest, and a subtask's parent. */
+.quest-side .lock {
+  padding: 2px;
+  color: var(--faint);
+}
+.quest-side .lock.on {
+  color: var(--amber);
+}
+.quest-side .lock .nav-icon {
+  width: 18px;
+  height: 18px;
+}
+.quest-parent {
+  margin: 0;
+  font-size: 12px;
+  color: var(--faint);
+}
