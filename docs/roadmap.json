@@ -624,8 +624,8 @@
           "kind": "step",
           "id": "7.2",
           "title": "Evolution signals",
-          "status": "planned",
-          "note": "Gemini 4 Hydrogen high, 1 to 2 sessions, after 7.3; each response cites its evidence",
+          "status": "done",
+          "note": "Rules-only plateau, acceleration, fatigue and drift detection with cited evidence; daily scan after 03:00 with cooldowns, validator + Revision logs, and Evolution signals card on /planner and Home",
           "agent": "Gemini",
           "model": "Gemini 4 Hydrogen (High)",
           "effort": "high"

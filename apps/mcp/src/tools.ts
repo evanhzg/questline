@@ -260,13 +260,16 @@ export function registerTools(server: McpServer, db: Db, caller: Caller) {
     },
     async ({ reason, tasks }) =>
       scopedTo(async (tx) => {
-        // Task proposals only: the builds library's drafts (5.8) wait apart, on /atmons/builds.
+        // Task proposals only: builds/structures (5.8, 5.12) and evolution signals (7.2) wait apart.
         const pending = (
           await tx.proposal.findMany({
             where: { accountId, status: "PENDING" },
             select: { ops: true },
           })
-        ).filter((p) => (p.ops as { kind?: unknown } | null)?.kind !== "builds").length;
+        ).filter((p) => {
+          const kind = (p.ops as { kind?: unknown } | null)?.kind;
+          return kind !== "builds" && kind !== "structure" && kind !== "evolution";
+        }).length;
         if (pending >= MAX_PENDING_PROPOSALS) {
           return fail(
             `${pending} proposals are already waiting for review. Do not propose more until the player has reviewed them.`,

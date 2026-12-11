@@ -8,12 +8,14 @@
  *   cancel <runId>         drop a queued or waiting run
  *   status                 usage, mode, queue and the last runs
  *   plan                   plan today and the next six days now (the worker also does it nightly)
+ *   evolution              scan metrics, sessions and check-ins for evolution signals now
  */
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { ROUTES, STATUS_HEARTBEAT_MS, pace } from "@questline/ai";
 import { asAccount, createDb, type Db } from "@questline/db";
 import { MC_PACK_KEYS } from "@questline/minecraft";
+import { scanEvolutionSignals } from "@questline/planner/evolution-store";
 import { accountZone, packPlan } from "@questline/planner/store";
 import { agyProvider } from "./agy";
 import { claudeProvider } from "./claude";
@@ -138,6 +140,7 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     pack: (now) => packPlan(db, accountId, now),
     goalsQueued: (day) => hasRunFor(db, accountId, GOAL_JOB, day),
     queueGoals: (day) => queueRun(db, accountId, GOAL_JOB, { day }, "schedule"),
+    scanEvolution: (now) => scanEvolutionSignals(db, accountId, now),
     log,
   };
   const nightlyState: NightlyState = { doneFor: null };
@@ -322,6 +325,15 @@ async function plan(db: Db, accountId: string) {
   }
 }
 
+async function evolution(db: Db, accountId: string) {
+  const s = await scanEvolutionSignals(db, accountId);
+  console.log(
+    `Evolution signals: ${s.detected} detected, ${s.created} proposed` +
+      (s.skippedCooldown ? `, ${s.skippedCooldown} on cooldown` : "") +
+      ".",
+  );
+}
+
 const fmt = (d: Date | null) => (d ? d.toLocaleString() : "-");
 const num = (n: number | null, unit = "%") =>
   n === null ? "?" : `${Math.round(n * 10) / 10}${unit}`;
@@ -406,9 +418,12 @@ try {
     case "plan":
       await plan(db, accountId);
       break;
+    case "evolution":
+      await evolution(db, accountId);
+      break;
     default:
       throw new Error(
-        "Commands: worker, once, enqueue <job> [json], approve <runId>, cancel <runId>, status, plan",
+        "Commands: worker, once, enqueue <job> [json], approve <runId>, cancel <runId>, status, plan, evolution",
       );
   }
 } catch (err) {

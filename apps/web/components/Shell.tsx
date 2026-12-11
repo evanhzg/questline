@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { asAccount } from "@questline/db";
 import { mcPack } from "@questline/minecraft";
+import { isEvolutionProposal } from "@questline/planner/evolution-store";
 import { db } from "@/lib/db";
 import { isBuildsProposal } from "@/lib/builds";
 import { hiddenHrefsForGames } from "@/lib/nav";
@@ -62,9 +63,11 @@ export async function Shell({
     ),
     loadPrefs(db(), accountId),
   ]);
-  // Task proposals wait on Quests; builds/3D drafts wait on their pack's Builds page (5.8, 5.17).
+  // Task proposals wait on Quests; builds/3D drafts wait on their pack's Builds page (5.8, 5.17);
+  // evolution signals wait on Planner and Home (7.2).
   const buildsProposals = pending.filter((p) => isBuildsProposal(p.ops));
-  const waiting = pending.length - buildsProposals.length;
+  const evolutionWaiting = pending.filter((p) => isEvolutionProposal(p.ops)).length;
+  const waiting = pending.length - buildsProposals.length - evolutionWaiting;
   const packIds = [
     ...new Set(
       buildsProposals
@@ -94,7 +97,12 @@ export async function Shell({
       <div className="shell">
         <aside className="rail">
           <Brand />
-          <RailNav waiting={waiting} buildsWaitingByHref={buildsWaitingByHref} hidden={hidden} />
+          <RailNav
+            waiting={waiting}
+            evolutionWaiting={evolutionWaiting}
+            buildsWaitingByHref={buildsWaitingByHref}
+            hidden={hidden}
+          />
           <div className="rail-foot">
             <BudgetChip socketToken={socketToken} />
             <div className="who">

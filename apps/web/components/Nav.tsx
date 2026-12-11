@@ -163,10 +163,13 @@ function RailGroup({
 
 export function RailNav({
   waiting,
+  evolutionWaiting = 0,
   buildsWaitingByHref = {},
   hidden = [],
 }: {
   waiting: number;
+  /** Evolution signal proposals waiting for review (7.2). */
+  evolutionWaiting?: number;
   /** Build drafts (5.8) and AI 3D models (5.12) waiting for review, keyed by pack builds href. */
   buildsWaitingByHref?: Record<string, number>;
   hidden?: string[];
@@ -184,6 +187,9 @@ export function RailNav({
   const badgeOf: BadgeCount = (p) => {
     if (p.href === "/todo" && waiting > 0) {
       return { n: waiting, title: `${waiting} AI proposals waiting` };
+    }
+    if (p.href === "/planner" && evolutionWaiting > 0) {
+      return { n: evolutionWaiting, title: `${evolutionWaiting} evolution signals waiting` };
     }
     // Minecraft is one entry (5.17.1): it carries what every pack's Builds page waits on.
     const n =

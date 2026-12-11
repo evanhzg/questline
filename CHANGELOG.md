@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.2.0
+
+Task 7.2: Evolution signals — plateau, acceleration, fatigue and drift, detected by rules and proposed with cited evidence (owner confirmed all four design choices via Pane; Gemini 4 Hydrogen High).
+
+- **Rules-only detection (`@questline/planner/evolution`).** Four detectors read `MetricSnapshot`, `PlaySession`, `Block` check-ins/skips and open `Task` rows with zero AI calls: **Plateau** (flat two-week metric despite practice -> new drill task), **Acceleration** (pace 25%+ faster than estimates across completed quests, or supplied `paceByArea` from 7.3 -> goals pulled forward), **Fatigue** (shorter sessions, skipped blocks, late-night play -> softer Planner Tuning and re-plan), and **Drift** (significant time in an untracked game or project while quests wait -> asks whether goals changed).
+- **Store, validator and cooldowns (`@questline/planner/evolution-store`).** `scanEvolutionSignals` writes `Proposal` rows under `asAccount` (RLS) with per-signal cooldowns (3 days for fatigue, 7 days for the rest) and deduplication. `decideEvolution` validates each choice atomically, applies task/tuning updates with `Revision` entries (`actor: "RULE"`), and re-packs the week when needed.
+- **Runner nightly scan & CLI.** `nightly` scans once a day after 03:00 right after the re-plan (owner's choice), and `runner evolution` runs a scan on demand.
+- **Planner & Home card (`/planner`, `/`, `/api/evolution`).** `EvolutionSignals` shows pending signals with their cited evidence metrics, signal-specific controls (edit drill, pull goals forward, soften tuning, or Drift's **Add quest & re-plan** / **Keep current goals**), a **Check signals** button on `/planner`, live Socket.IO updates, and a badge on Planner in the nav rail.
+- **Checks.** Unit tests for all four detectors, cooldown/ops guards, API validation and task-proposal filtering; typecheck and tests pass across `@questline/planner`, `@questline/runner`, `@questline/mcp` and `@questline/web`. Database tests (need migrated Postgres, run in CI) and opening the page in a browser were not run locally.
+
 ## 7.1.0
 
 Task 7.1: autonomy levels L2 and L3. You choose how much the AI may change on its own, area by area.

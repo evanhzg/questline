@@ -1,7 +1,9 @@
 // The nightly pass. Once a day, after 03:00 in the owner's time zone:
 // 1. the packer plans today and the six days after it again (3.3), with no AI;
 // 2. the AI goal pass (3.4) is queued for today's blocks, as the `nightly_plan` job, which the quota
-//    governor runs like any other (Gemini first, Claude, or the packer's plain goals when paused).
+//    governor runs like any other (Gemini first, Claude, or the packer's plain goals when paused);
+// 3. evolution signals (7.2) are scanned by rules with cooldowns, writing proposals that cite evidence.
+import type { ScanEvolutionResult } from "@questline/planner/evolution-store";
 import type { PackSummary } from "@questline/planner/store";
 import { dayIn, wallClock } from "@questline/planner/time";
 
@@ -19,6 +21,8 @@ export interface NightlyDeps {
   goalsQueued?(day: string): Promise<boolean>;
   /** Queues the goal pass for this date; returns the run's id. */
   queueGoals?(day: string): Promise<string>;
+  /** Scans metrics, sessions, check-ins and skips for evolution signals (7.2), no AI. */
+  scanEvolution?(now: Date): Promise<ScanEvolutionResult>;
   log?: (msg: string) => void;
 }
 
@@ -54,6 +58,19 @@ export async function nightly(
       // Queued first: `log?.()` would skip evaluating its argument when there is no log.
       const id = await deps.queueGoals(day);
       deps.log?.(`goal pass for ${day} queued as ${id}`);
+    }
+  }
+  if (deps.scanEvolution) {
+    try {
+      const evo = await deps.scanEvolution(now);
+      if (evo.created > 0 || evo.detected > 0) {
+        deps.log?.(
+          `evolution signals: ${evo.detected} detected, ${evo.created} proposed` +
+            (evo.skippedCooldown ? ` (${evo.skippedCooldown} on cooldown)` : ""),
+        );
+      }
+    } catch (err) {
+      deps.log?.(`evolution scan failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   state.doneFor = day;

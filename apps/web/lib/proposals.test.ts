@@ -133,6 +133,28 @@ describe.skipIf(!process.env.DATABASE_URL)("proposals against Postgres", () => {
     expect(await acceptProposal(db, a, id, [{ index: 0 }])).toBe("invalid");
     expect(await rejectProposal(db, a, id)).toBe(true);
   });
+
+  it("excludes evolution proposals from task proposals", async () => {
+    const id = (
+      await admin.proposal.create({
+        data: {
+          accountId: a,
+          ops: {
+            kind: "evolution",
+            signal: "fatigue",
+            title: "Fatigue",
+            reason: "Short sessions",
+            evidence: { summary: "s", metrics: [], windowDays: 7, subjectKey: "fatigue:planner" },
+            action: { op: "tune_planner", before: {}, after: { mode: "spread" } },
+          },
+        },
+      })
+    ).id;
+    expect((await pendingProposals(db, a)).some((p) => p.id === id)).toBe(false);
+    expect(await acceptProposal(db, a, id, [{ index: 0 }])).toBeNull();
+    expect(await rejectProposal(db, a, id)).toBe(false);
+  });
+
   it("reviews subtasks and estimates beside new tasks (7.1)", async () => {
     const parent = await createTask(db, a, {
       title: "Main story",

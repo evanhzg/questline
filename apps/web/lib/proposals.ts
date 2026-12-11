@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { asAccount, type Db, type Prisma } from "@questline/db";
+import { isEvolutionProposal } from "@questline/planner/evolution-store";
 import {
   applyChange,
   areaLabel,
@@ -80,7 +81,7 @@ export const pendingProposals = (db: Db, accountId: string): Promise<PendingProp
         where: { accountId, status: "PENDING" },
         orderBy: { createdAt: "asc" },
       })
-    ).filter((r) => !isBuildsProposal(r.ops)); // build drafts (5.8) are reviewed on /atmons/builds
+    ).filter((r) => !isBuildsProposal(r.ops) && !isEvolutionProposal(r.ops)); // builds (5.8) and evolution (7.2) review apart
     if (rows.length === 0) return [];
     const open = await tx.task.findMany({
       where: { accountId, status: { in: ["TODO", "DOING", "BLOCKED"] } },
@@ -128,7 +129,7 @@ async function claim(
   decision: Record<string, unknown>,
 ) {
   const row = await tx.proposal.findFirst({ where: { id, accountId, status: "PENDING" } });
-  if (!row || isBuildsProposal(row.ops)) return null;
+  if (!row || isBuildsProposal(row.ops) || isEvolutionProposal(row.ops)) return null;
   const { count } = await tx.proposal.updateMany({
     where: { id, accountId, status: "PENDING" },
     data: {
@@ -153,7 +154,7 @@ export async function acceptProposal(
 ): Promise<string[] | "invalid" | null> {
   return asAccount(db, accountId, async (tx) => {
     const row = await tx.proposal.findFirst({ where: { id, accountId, status: "PENDING" } });
-    if (!row) return null;
+    if (!row || isBuildsProposal(row.ops) || isEvolutionProposal(row.ops)) return null;
     const ops = storedOps(row.ops);
     if (!ops) return "invalid";
     const { changes } = ops;
