@@ -9,6 +9,14 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.17.2
+
+Phase 7 (autonomy and evolution) is planned: who builds each task, on which model, and what it should cost (owner, 2026-12-11). Nothing in the app changes.
+
+- **Claude, Opus 5.5 high:** 7.1 autonomy levels L2 and L3 (first: the gate needs an area at L2 for two weeks), then 7.6 the Claude-app connector with OAuth, then 7.5 friends' own AI (two sessions: their API key, then their plan on their PC). About 12 to 16% of the Claude week, plus about 3% for reviews.
+- **Gemini, through `agy`:** 7.3 weekly estimate recalibration and 7.2 evolution signals on Gemini 4 Hydrogen (High), then 7.4 the ledger dashboard on Gemini 4 Hydrogen (Medium) once 7.1 is merged, and a research note for 7.6 on Gemini 4 Carbon (Medium). Claude reviews, merges and deploys each pull request.
+- `PROGRESS.md` gains the Phase 7 table (who, model, effort, estimate, order) and the two lanes; `docs/roadmap.json` records each step's agent, model and effort; `GEMINI.md` says to run on the `agy` model the table names.
+
 ## 5.17.1
 
 A design update of the Minecraft pages (5.7 to 5.17): fewer links and less text, designed widgets, and marks for what matters.
