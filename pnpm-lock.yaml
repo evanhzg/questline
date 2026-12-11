@@ -158,6 +158,9 @@ importers:
       '@questline/mw4':
         specifier: workspace:*
         version: link:../packages/adapters/mw4
+      '@questline/runner':
+        specifier: workspace:*
+        version: link:../apps/runner
       tsx:
         specifier: ^4.20.0
         version: 4.23.15

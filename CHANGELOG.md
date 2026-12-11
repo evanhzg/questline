@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.8.0
+
+Task 7.5, finished late: a friend's AI on their own plan, on their PC. With 7.5.0 (their API key), each friend now picks how their AI runs, and the owner's plans run only the owner's jobs.
+
+- **My plan, on my PC** on `/settings` > Your AI, beside Rules only and My API key. A dot shows whether the friend's desktop agent asked in the last 3 minutes, with the jobs waiting for it, and Test my PC queues a small job for it.
+- **The desktop agent's AI runner** (`pnpm --filter @questline/desktop ai`, `desktop/src/ai.ts`): it asks Questline every 15 seconds for the friend's jobs with its desktop token, runs each with the Claude Code signed in on that PC (it refuses to run on an API key), and sends the result. It uses the runner's own job prompts and executor (`@questline/runner/jobs`, `exec`, `claude`). Their own use comes first: no job starts while their plan is above 80% of its 5-hour window or 70% of its week, as Claude Code last reported (owner's choices, 2026-12-11).
+- **On the server** (`/api/agent/ai/claim`, `/api/agent/ai/<run>/finish`, `apps/web/lib/pcRuns.ts`): only a friend whose AI is My plan, on my PC is served, never the owner and never a friend on rules or a key, and only their own jobs (ping, ask, nightly plan). Each job comes with an MCP token for that run on the friend's account only, deleted when the result comes back (or after 2 hours). Jobs that waited 24 hours for the PC are cancelled with that reason. Runs are marked as paid by the PC (`AiRun.paidBy` = `pc`).
+- Each AI job now has exactly one place it can run: the owner's runner for the owner, the key runner for a friend's key, the friend's PC for their plan.
+- **Checks.** Database tests: who is served, the run's token and its account, another account cannot report a run, expiry, the PC's state and the test job. Unit tests for the agent: the own-use rule, running and reporting a job, a refusal said once, an unknown job reported. Typecheck, lint, every test against Postgres 17 and the web build pass. Not tried yet on a friend's Windows PC.
+
 ## 7.7.0
 
 Task 7.4, finished late: ledger dashboard — acceptance per job and area, usage per accepted change, estimate accuracy, and overridden proposals with your reasons (owner confirmed all three choices via Pane; Gemini 4 Hydrogen Medium).

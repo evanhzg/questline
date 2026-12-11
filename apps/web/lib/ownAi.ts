@@ -3,14 +3,17 @@ import { ROUTES, priorityOf } from "@questline/ai";
 import { ANTHROPIC_KEY, keyHint, sealKey } from "@questline/ai/keys";
 import { CAP_MAX_USD, CAP_MIN_USD, capOf, monthStart } from "@questline/ai/own";
 import { asAccount, type Db } from "@questline/db";
+import { expirePcRuns, PC_ONLINE_MS, PC_WAIT_HOURS } from "./pcRuns";
 
 /**
  * A friend's own AI (7.5): rules only, or their Anthropic API key. The key is sealed here with the key
  * runner's public key (KEY_RUNNER_PUBLIC_KEY) and never read back: this app cannot open it. The owner's
  * AI is the owner's plans, set on the AI section; none of this applies to the owner.
  */
+export type OwnAiMode = "RULES_ONLY" | "OWN_API_KEY" | "OWN_PLAN_DESKTOP";
+
 export interface OwnAiView {
-  mode: "RULES_ONLY" | "OWN_API_KEY";
+  mode: OwnAiMode;
   /** The saved key's last characters, or null. */
   hint: string | null;
   capUsd: number;
@@ -18,6 +21,8 @@ export interface OwnAiView {
   spentUsd: number;
   /** False until the server has the key runner's public key: keys cannot be saved yet. */
   ready: boolean;
+  /** "My plan, on my PC": whether the desktop agent asked lately, and jobs waiting for it. */
+  pc: { online: boolean; lastSeen: string | null; waiting: number; waitHours: number };
   /** The last run on the key, for the test button. */
   last: { job: string; outcome: string; error: string | null; at: string } | null;
 }
@@ -28,7 +33,12 @@ const publicKey = () => process.env.KEY_RUNNER_PUBLIC_KEY || null;
 
 export async function loadOwnAi(db: Db, accountId: string, now = new Date()): Promise<OwnAiView> {
   return asAccount(db, accountId, async (tx) => {
-    const [a, spent, last] = await Promise.all([
+    const mode = await tx.account.findUniqueOrThrow({
+      where: { id: accountId },
+      select: { aiMode: true },
+    });
+    if (mode.aiMode === "OWN_PLAN_DESKTOP") await expirePcRuns(tx, accountId, now);
+    const [a, spent, last, agent, waiting] = await Promise.all([
       tx.account.findUniqueOrThrow({
         where: { id: accountId },
         select: { aiMode: true, aiKeyHint: true, aiKeyEncrypted: true, aiCapUsd: true },
@@ -42,14 +52,27 @@ export async function loadOwnAi(db: Db, accountId: string, now = new Date()): Pr
         orderBy: { queuedAt: "desc" },
         select: { job: true, outcome: true, error: true, queuedAt: true },
       }),
+      tx.device.findFirst({
+        where: { accountId, kind: "DESKTOP_AGENT", lastSeen: { not: null } },
+        orderBy: { lastSeen: "desc" },
+        select: { lastSeen: true },
+      }),
+      tx.aiRun.count({ where: { accountId, outcome: "QUEUED" } }),
     ]);
+    const seen = agent?.lastSeen ?? null;
     return {
-      mode: a.aiMode === "OWN_API_KEY" ? "OWN_API_KEY" : "RULES_ONLY",
+      mode: a.aiMode === "OWN_API_KEY" || a.aiMode === "OWN_PLAN_DESKTOP" ? a.aiMode : "RULES_ONLY",
       hint: a.aiKeyEncrypted ? a.aiKeyHint : null,
       capUsd: capOf(a.aiCapUsd),
       capSet: a.aiCapUsd !== null,
       spentUsd: Math.round((spent._sum.costUsdEstimate ?? 0) * 100) / 100,
       ready: publicKey() !== null,
+      pc: {
+        online: seen !== null && now.getTime() - seen.getTime() < PC_ONLINE_MS,
+        lastSeen: seen?.toISOString() ?? null,
+        waiting,
+        waitHours: PC_WAIT_HOURS,
+      },
       last: last
         ? {
             job: last.job,
@@ -66,7 +89,7 @@ export const ownAiInput = z.union([
   z.object({ key: z.string().trim().max(300) }).strict(),
   z.object({ removeKey: z.literal(true) }).strict(),
   z.object({ capUsd: z.number().int().min(CAP_MIN_USD).max(CAP_MAX_USD) }).strict(),
-  z.object({ mode: z.enum(["RULES_ONLY", "OWN_API_KEY"]) }).strict(),
+  z.object({ mode: z.enum(["RULES_ONLY", "OWN_API_KEY", "OWN_PLAN_DESKTOP"]) }).strict(),
 ]);
 
 /** One change from the page. Throws OwnAiError with a reason it can show. */
@@ -107,15 +130,19 @@ export async function saveOwnAi(
   return loadOwnAi(db, accountId);
 }
 
-/** Queues a small test job on the friend's key; the key runner takes it within seconds. */
+/**
+ * Queues a small test job on the friend's own AI: the key runner takes it within seconds, or their PC
+ * the next time its agent asks.
+ */
 export async function testOwnKey(db: Db, accountId: string): Promise<string> {
   return asAccount(db, accountId, async (tx) => {
     const a = await tx.account.findUniqueOrThrow({
       where: { id: accountId },
       select: { isOwner: true, aiMode: true, aiKeyEncrypted: true },
     });
-    if (a.isOwner || a.aiMode !== "OWN_API_KEY" || !a.aiKeyEncrypted)
-      throw new OwnAiError("Save a key first.");
+    if (a.isOwner) throw new OwnAiError("Your AI is your own plans, set in the AI section.");
+    if (a.aiMode === "RULES_ONLY") throw new OwnAiError("Choose your key or your PC first.");
+    if (a.aiMode === "OWN_API_KEY" && !a.aiKeyEncrypted) throw new OwnAiError("Save a key first.");
     const waiting = await tx.aiRun.count({
       where: { accountId, job: "ping", outcome: { in: ["QUEUED", "RUNNING"] } },
     });
@@ -127,9 +154,9 @@ export async function testOwnKey(db: Db, accountId: string): Promise<string> {
         trigger: "user",
         priority: priorityOf(ROUTES.ping!.class),
         provider: "claude",
-        model: "key",
+        model: "pending",
         effort: "low",
-        paidBy: "key",
+        paidBy: a.aiMode === "OWN_API_KEY" ? "key" : "pc",
         outcome: "QUEUED",
       },
       select: { id: true },

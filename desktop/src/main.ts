@@ -2,10 +2,12 @@
 //   start           watch Steam's screenshot folders and listen for the capture hotkey
 //   read <file...>  read screenshots now and print what they say (--send also sends them)
 //   check           show what the agent found: Tesseract, Steam folders, Questline address
+//   ai              run your AI jobs on your own plan, with Claude Code on this PC (7.5, see ai.ts)
 // It reads pixels the screen already shows. It never opens, reads or injects into the game.
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
+import { aiLoop, httpAiDeps } from "./ai";
 import { loadConfig } from "./config";
 import { Pipeline, postReading, type Deps, type Outcome, type ReadOutput } from "./pipeline";
 import { steamFolders, Watcher } from "./watch";
@@ -158,7 +160,15 @@ else if (cmd === "read" && rest.some((a) => !a.startsWith("--")))
     rest.includes("--send"),
   );
 else if (cmd === "check") check();
-else {
-  console.error("Usage: questline-desktop start | read <file...> [--send] | check");
+else if (cmd === "ai") {
+  if (!cfg.url || !cfg.token) {
+    console.error(
+      "Set QUESTLINE_URL and QUESTLINE_TOKEN first (desktop/README.md, Your AI on your PC).",
+    );
+    process.exit(1);
+  }
+  await aiLoop(httpAiDeps(cfg.url, cfg.token, cfg.home, process.env.QUESTLINE_CLAUDE || "claude"));
+} else {
+  console.error("Usage: questline-desktop start | read <file...> [--send] | check | ai");
   process.exit(1);
 }

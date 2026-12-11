@@ -30,6 +30,20 @@ A Windows notification says what was read; clicking it opens the camo page.
 
 `pnpm --filter @questline/desktop read <image>` reads one file and prints the result without sending it (add `--send` to send it).
 
+## Your AI on your PC
+
+For friends of the owner: your AI jobs (answers, your daily plan) can run on your own Claude plan, on this PC. The owner's plans never run them.
+
+1. On Questline, `/settings` > Your AI: choose **My plan, on my PC**. Then make a desktop token under Account (it shows once).
+2. On this PC: Node 22, this repository and `pnpm install`, as above. Install Claude Code and sign in with your Claude account: `claude auth login`. The agent refuses to run on an API key; for that, choose My API key on `/settings` instead.
+3. Set `QUESTLINE_URL` and `QUESTLINE_TOKEN`, then run:
+   ```
+   pnpm --filter @questline/desktop ai
+   ```
+4. Back on `/settings`, **Test my PC**: the dot turns green, and the test says Worked within a minute.
+
+While it runs, the agent asks Questline every 15 seconds for your jobs, runs each with your Claude Code, and sends the result. The AI reaches Questline through a token made for that one job, on your account only, deleted when it ends. Your own use comes first: no job starts while your plan is above 80% of its 5-hour window or 70% of its week. When the PC is off, jobs wait 24 hours, then are cancelled with that reason. `QUESTLINE_CLAUDE` sets another `claude` program.
+
 ## Settings
 
 | Variable                | Default                                        | What it does                                           |

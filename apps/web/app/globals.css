@@ -4902,3 +4902,16 @@ details.side-card[open] summary {
   width: 100%;
   color: var(--faint);
 }
+.pc-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+  vertical-align: middle;
+}
+.pc-dot.on {
+  background: var(--green, #3fb27f);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green, #3fb27f) 25%, transparent);
+}
