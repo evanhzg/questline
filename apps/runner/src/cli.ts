@@ -8,6 +8,7 @@
  *   cancel <runId>         drop a queued or waiting run
  *   status                 usage, mode, queue and the last runs
  *   plan                   plan today and the next six days now (the worker also does it nightly)
+ *   recalibrate            measure pace and recalibrate open task estimates now (also weekly)
  *   evolution              scan metrics, sessions and check-ins for evolution signals now
  */
 import { homedir } from "node:os";
@@ -16,6 +17,7 @@ import { ROUTES, STATUS_HEARTBEAT_MS, pace } from "@questline/ai";
 import { asAccount, createDb, type Db } from "@questline/db";
 import { MC_PACK_KEYS } from "@questline/minecraft";
 import { scanEvolutionSignals } from "@questline/planner/evolution-store";
+import { recalibrateEstimates, weeklyRecalibrate } from "@questline/planner/recalibrate-store";
 import { accountZone, packPlan } from "@questline/planner/store";
 import { agyProvider } from "./agy";
 import { claudeProvider } from "./claude";
@@ -140,6 +142,7 @@ async function worker(db: Db, accountId: string, loop: boolean) {
     pack: (now) => packPlan(db, accountId, now),
     goalsQueued: (day) => hasRunFor(db, accountId, GOAL_JOB, day),
     queueGoals: (day) => queueRun(db, accountId, GOAL_JOB, { day }, "schedule"),
+    recalibrate: (now) => weeklyRecalibrate(db, accountId, now),
     scanEvolution: (now) => scanEvolutionSignals(db, accountId, now),
     log,
   };
@@ -325,6 +328,14 @@ async function plan(db: Db, accountId: string) {
   }
 }
 
+async function recalibrate(db: Db, accountId: string) {
+  const r = await recalibrateEstimates(db, accountId);
+  console.log(
+    `Estimate recalibration: ${r.paces} pace bucket(s), ${r.proposed} proposed ` +
+      `(${r.applied} applied, ${r.waiting} waiting, ${r.refused} refused).`,
+  );
+}
+
 async function evolution(db: Db, accountId: string) {
   const s = await scanEvolutionSignals(db, accountId);
   console.log(
@@ -418,12 +429,15 @@ try {
     case "plan":
       await plan(db, accountId);
       break;
+    case "recalibrate":
+      await recalibrate(db, accountId);
+      break;
     case "evolution":
       await evolution(db, accountId);
       break;
     default:
       throw new Error(
-        "Commands: worker, once, enqueue <job> [json], approve <runId>, cancel <runId>, status, plan, evolution",
+        "Commands: worker, once, enqueue <job> [json], approve <runId>, cancel <runId>, status, plan, recalibrate, evolution",
       );
   }
 } catch (err) {

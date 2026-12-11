@@ -119,11 +119,11 @@ Weeks 16 to 17. Stats, demos and a weekly coach for CS2. 0 of 4 steps done.
 
 ## P7 Autonomy and evolution
 
-Weeks 18 to 19. The AI earns more freedom, and friends bring their own AI. 2 of 6 steps done.
+Weeks 18 to 19. The AI earns more freedom, and friends bring their own AI. 3 of 6 steps done.
 
 - [x] **7.1** Autonomy levels L2 and L3 (v7.1.0) (A level L0 to L3 per area on /settings (the planner, each game, each project); estimates, block goals and subtasks apply at once at L2 with an Undo, everything within a daily budget at L3, never a locked quest; an 08:00 digest and the promotion suggestion after two weeks at 80%)
 - [x] **7.2** Evolution signals (v7.2.0) (Rules-only plateau, acceleration, fatigue and drift detection with cited evidence; daily scan after 03:00 with cooldowns, validator + Revision logs, and Evolution signals card on /planner and Home)
-- [ ] **7.3** Weekly estimate recalibration (Gemini 4 Hydrogen high, 1 session; rules only, applied through proposals)
+- [x] **7.3** Weekly estimate recalibration (v7.6.0) (Rules-only pace per area and step kind from check-ins, play sessions and partly done blocks; Sunday 03:00+ job submits set_estimate through L2 autonomy gate with Undo, records pace:* snapshots, re-packs and feeds 7.2)
 - [ ] **7.4** Ledger dashboard (Gemini 4 Hydrogen medium, 1 session, after 7.1 and 7.3)
 - [~] **7.5** Friends' own AI (their plan on their PC, or their API key) (Claude, Opus 5.5 high, 2 sessions: their API key is live (7.5.0); their plan on their PC next)
 - [ ] **7.6** Questline in the Claude app: MCP connector with OAuth sign-in (Moved from P0 by the Phase 0 review. Claude, Opus 5.5 high, 1 session, after 7.1, with a Gemini 4 Carbon research note first)

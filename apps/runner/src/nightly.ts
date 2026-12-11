@@ -2,8 +2,10 @@
 // 1. the packer plans today and the six days after it again (3.3), with no AI;
 // 2. the AI goal pass (3.4) is queued for today's blocks, as the `nightly_plan` job, which the quota
 //    governor runs like any other (Gemini first, Claude, or the packer's plain goals when paused);
-// 3. evolution signals (7.2) are scanned by rules with cooldowns, writing proposals that cite evidence.
+// 3. weekly estimate recalibration (7.3), rules only, on Sunday after 03:00;
+// 4. evolution signals (7.2) are scanned by rules with cooldowns, writing proposals that cite evidence.
 import type { ScanEvolutionResult } from "@questline/planner/evolution-store";
+import type { RecalibrateResult } from "@questline/planner/recalibrate-store";
 import type { PackSummary } from "@questline/planner/store";
 import { dayIn, wallClock } from "@questline/planner/time";
 
@@ -21,6 +23,8 @@ export interface NightlyDeps {
   goalsQueued?(day: string): Promise<boolean>;
   /** Queues the goal pass for this date; returns the run's id. */
   queueGoals?(day: string): Promise<string>;
+  /** Weekly estimate recalibration (7.3), rules only; null when not due yet. */
+  recalibrate?(now: Date): Promise<RecalibrateResult | null>;
   /** Scans metrics, sessions, check-ins and skips for evolution signals (7.2), no AI. */
   scanEvolution?(now: Date): Promise<ScanEvolutionResult>;
   log?: (msg: string) => void;
@@ -58,6 +62,21 @@ export async function nightly(
       // Queued first: `log?.()` would skip evaluating its argument when there is no log.
       const id = await deps.queueGoals(day);
       deps.log?.(`goal pass for ${day} queued as ${id}`);
+    }
+  }
+  if (deps.recalibrate) {
+    try {
+      const r = await deps.recalibrate(now);
+      if (r) {
+        deps.log?.(
+          `weekly recalibration: ${r.paces} pace(s), ${r.applied} applied, ${r.waiting} waiting` +
+            (r.refused ? `, ${r.refused} refused` : ""),
+        );
+      }
+    } catch (err) {
+      deps.log?.(
+        `weekly recalibration failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
   if (deps.scanEvolution) {

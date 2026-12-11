@@ -102,4 +102,31 @@ describe("nightly re-plan", () => {
     expect(await nightly(deps, state, nextNight)).not.toBeNull();
     expect(state.doneFor).toBe("2026-12-11");
   });
+
+  it("runs weekly recalibration when configured and keeps going if it errors", async () => {
+    const { deps, state } = setup();
+    const ran: Date[] = [];
+    deps.recalibrate = async (at) => {
+      ran.push(at);
+      return {
+        paces: 2,
+        proposed: 1,
+        applied: 1,
+        waiting: 0,
+        refused: 0,
+        appliedIds: ["p1"],
+        waitingIds: [],
+      };
+    };
+    const at = new Date("2026-12-13T02:05:00Z");
+    await nightly(deps, state, at);
+    expect(ran).toEqual([at]);
+
+    deps.recalibrate = async () => {
+      throw new Error("recalibration down");
+    };
+    const nextNight = new Date("2026-12-14T02:05:00Z");
+    expect(await nightly(deps, state, nextNight)).not.toBeNull();
+    expect(state.doneFor).toBe("2026-12-14");
+  });
 });

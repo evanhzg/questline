@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.6.0
+
+Task 7.3, finished late: weekly estimate recalibration — rules-only pace per kind of step, applied through the autonomy gate (owner confirmed all three choices via Pane; Gemini 4 Hydrogen High).
+
+- **Pace per kind of step (`@questline/planner/recalibrate`).** `measureStepPace` reads the last 28 days of check-ins (`doneMin`), partly done blocks, and `PlaySession` overlaps via `sessionMinutes`, grouping completed tasks by area and step keyword (`drill`, `camo`, `build`, `grind`, `quest`, `chore`), falling back to the area when a sub-kind has fewer than 3 samples. `buildRecalibration` scales open task estimates when they shift by at least 15% and 10 minutes (rounded to 5 minutes, floor 15, respecting minutes already spent on partly done blocks).
+- **Autonomy gate, snapshots and 7.2 link (`@questline/planner/recalibrate-store`, `evolution-store.ts`).** `recalibrateEstimates` records `pace:*` snapshots in `MetricSnapshot`, submits `set_estimate` changes through 7.1's `submitChanges` (applying at once with Undo at L2, waiting at L1 or on locked tasks), and re-packs the week (`packPlan`) when L2 updates estimates. `scanEvolutionSignals` now uses `measureStepPace` so 7.2's Acceleration signal reads the same measured pace.
+- **Weekly runner job & CLI (`apps/runner`).** `nightly` runs `weeklyRecalibrate` on Sunday after 03:00 (with a 6-day cooldown and catch-up if missed), and `runner recalibrate` runs a scan on demand.
+- **No compounding (Claude's review).** A finished quest stays in the 28-day window for four weekly runs, so the same ratio would have scaled an open quest again each week (60, 90, 135, …). A quest that a recalibration already touched inside the window (applied, waiting, turned down or undone) is now left alone; a database test covers the next week.
+- **Checks.** Unit tests for step classification, partly done blocks, `PlaySession` overlap, floor protection, and Sunday/cooldown scheduling; typecheck and tests pass for `@questline/planner`, `@questline/runner`, and `@questline/web` (`version` & `roadmap` checks). Postgres DB tests (`recalibrate-store.test.ts`) run in CI.
+
 ## 7.5.0
 
 Task 7.5, first session: friends' own AI on their API key. The second session, their plan on their PC, comes next.
