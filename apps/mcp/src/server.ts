@@ -2,7 +2,7 @@ import type { IncomingMessage, RequestListener, ServerResponse } from "node:http
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { Db } from "@questline/db";
-import { authenticate } from "./auth.js";
+import { authenticate, challenge } from "./auth.js";
 import { registerTools } from "./tools.js";
 
 const MAX_BODY = 1024 * 1024;
@@ -47,7 +47,7 @@ export function createMcpListener(db: Db): RequestListener {
           res,
           auth.status,
           { error: auth.message },
-          auth.status === 401 ? { "www-authenticate": 'Bearer realm="questline"' } : {},
+          auth.status === 401 ? { "www-authenticate": challenge(auth.badToken) } : {},
         );
       }
 

@@ -4902,6 +4902,29 @@ details.side-card[open] summary {
   width: 100%;
   color: var(--faint);
 }
+
+/* ---------- OAuth consent (7.6) ---------- */
+.consent-list {
+  list-style: none;
+  margin: 8px 0 4px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.consent-list li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.consent-list li > span {
+  width: 1.2em;
+  text-align: center;
+  color: var(--faint);
+}
+.consent .row {
+  display: flex;
+  gap: 8px;
+}
 .pc-dot {
   display: inline-block;
   width: 8px;

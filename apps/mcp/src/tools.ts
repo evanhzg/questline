@@ -83,8 +83,24 @@ export const proposedChange = z.discriminatedUnion("op", [
  * whether a change applies at once, with an Undo, waits for review, or is turned down; a locked task's
  * changes always wait. `comment` adds a visible comment tagged as the AI's.
  */
-export function registerTools(server: McpServer, db: Db, caller: Caller) {
+/** The tools that change anything: left out for an app allowed to read only (7.6). */
+export const WRITE_TOOLS = new Set([
+  "propose_tasks",
+  "propose_changes",
+  "comment",
+  "set_block_goals",
+]);
+
+export function registerTools(mcp: McpServer, db: Db, caller: Caller) {
   const { accountId, runId } = caller;
+  const server = caller.readOnly
+    ? ({
+        registerTool: (name: string, ...rest: unknown[]) =>
+          WRITE_TOOLS.has(name)
+            ? undefined
+            : (mcp.registerTool as (...a: unknown[]) => unknown).call(mcp, name, ...rest),
+      } as unknown as McpServer)
+    : mcp;
   const scopedTo = <T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) =>
     asAccount(db, accountId, fn);
   const readOnly = { readOnlyHint: true, openWorldHint: false };

@@ -57,6 +57,24 @@ export const asAccount = <T>(
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
 ) => scoped(db, { accountId }, fn);
 
+/**
+ * The OAuth grant (7.6) holding an authorization code, access or refresh token, looked up by its hash
+ * before its account is known. Change it afterwards as its account (asAccount).
+ */
+export const findOAuthGrant = (db: Db, tokenHash: string) =>
+  scoped(db, { tokenHash }, (tx) =>
+    tx.oAuthGrant.findFirst({
+      where: {
+        OR: [
+          { codeHash: tokenHash },
+          { accessHash: tokenHash },
+          { refreshHash: tokenHash },
+          { oldRefreshHash: tokenHash },
+        ],
+      },
+    }),
+  );
+
 /** The device holding a token, looked up before its account is known. */
 export const findDevice = (db: Db, tokenHash: string) =>
   scoped(db, { tokenHash }, (tx) => tx.device.findUnique({ where: { tokenHash } }));

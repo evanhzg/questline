@@ -35,7 +35,11 @@ export async function GET(req: Request) {
   });
   if (!accountId) return back("invite");
 
-  const res = NextResponse.redirect(`${appUrl}/start`);
+  // Back to the consent screen the sign-in started from (7.6), else the start page.
+  const next = decodeURIComponent(cookie("ql_next") ?? "");
+  const res = NextResponse.redirect(
+    `${appUrl}${next.startsWith("/oauth/authorize?") ? next : "/start"}`,
+  );
   res.cookies.set(SESSION_COOKIE, signSession(accountId, env("SESSION_SECRET")), {
     httpOnly: true,
     sameSite: "lax",
@@ -45,5 +49,6 @@ export async function GET(req: Request) {
   });
   res.cookies.delete("ql_state");
   res.cookies.delete("ql_invite");
+  res.cookies.delete("ql_next");
   return res;
 }
