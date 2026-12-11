@@ -1,13 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  clearLeetifyCache,
-  faceit,
-  faceitLine,
-  leetifyProfile,
-  LEETIFY_CACHE_MS,
-  nextShareCode,
-  SourceError,
-} from "./clients";
+import { clearLeetifyCache, faceit, faceitLine, leetifyProfile, LEETIFY_CACHE_MS } from "./clients";
 import {
   FACEIT_ID,
   STEAM_ID,
@@ -67,69 +59,6 @@ describe("FACEIT", () => {
   it("says a refused key is not worth retrying", async () => {
     const f = fakeFetch([["/players", () => json({}, 401)]]);
     await expect(faceit("bad", f).player(STEAM_ID)).rejects.toMatchObject({ transient: false });
-  });
-});
-
-describe("Steam share codes", () => {
-  const next = "CSGO-GADqf-jjyJ8-cSP2r-smZRo-TO2xK";
-  it("gives the next code, or none", async () => {
-    expect(
-      await nextShareCode(
-        "k",
-        STEAM_ID,
-        "A",
-        "B",
-        fakeFetch([["GetNext", () => json({ result: { nextcode: next } })]]),
-      ),
-    ).toBe(next);
-    expect(
-      await nextShareCode(
-        "k",
-        STEAM_ID,
-        "A",
-        "B",
-        fakeFetch([["GetNext", () => json({ result: { nextcode: "n/a" } }, 202)]]),
-      ),
-    ).toBeNull();
-    expect(
-      await nextShareCode(
-        "k",
-        STEAM_ID,
-        "A",
-        "B",
-        fakeFetch([["GetNext", () => json({ result: { nextcode: "n/a" } })]]),
-      ),
-    ).toBeNull();
-  });
-  it("names a wrong code", async () => {
-    const e403 = await nextShareCode(
-      "k",
-      STEAM_ID,
-      "A",
-      "B",
-      fakeFetch([["GetNext", () => json({}, 403)]]),
-    ).catch((e) => e);
-    expect(e403).toBeInstanceOf(SourceError);
-    expect(e403.message).toContain("authentication code");
-    const e412 = await nextShareCode(
-      "k",
-      STEAM_ID,
-      "A",
-      "B",
-      fakeFetch([["GetNext", () => json({}, 412)]]),
-    ).catch((e) => e);
-    expect(e412.message).toContain("share code");
-    expect(
-      (
-        await nextShareCode(
-          "k",
-          STEAM_ID,
-          "A",
-          "B",
-          fakeFetch([["GetNext", () => json({}, 500)]]),
-        ).catch((e) => e)
-      ).transient,
-    ).toBe(true);
   });
 });
 

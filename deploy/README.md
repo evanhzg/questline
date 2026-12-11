@@ -182,15 +182,14 @@ Then `deploy.sh`. On `/settings` > Notifications, press Use this device on each 
 
 ## CS2
 
-Each member's CS2 matches (6.1) are read by the web server every 10 minutes, as that member. Three keys, each optional; with neither FACEIT nor Steam, nothing is called:
+Each member's FACEIT matches (6.1) are read by the web server every hour, as that member. Two keys, each optional; without the FACEIT key, nothing is called:
 
 ```bash
 bash deploy/set-env.sh FACEIT_API_KEY <server key from developers.faceit.com, an app's server-side API key>
-bash deploy/set-env.sh STEAM_WEB_API_KEY <key from steamcommunity.com/dev/apikey>
 bash deploy/set-env.sh LEETIFY_API_KEY <key from leetify.com/app/developer>
 ```
 
-Then `deploy.sh`. The web log says `CS2 match check every 10 min`. Each member's FACEIT is found from their Steam ID on its own; for Premier and Competitive, each pastes their match history authentication code and latest share code in Settings > Account (Steam shows both on its match history help page). `CS2_POLL_MINUTES` changes the pace, `CS2_MEMBERS=owner` reads only the owner. Leetify's rules: no stored history, an 8-hour cache at most, its mark shown; Questline keeps its figures in memory for 6 hours.
+Then `deploy.sh`. The web log says `CS2 match check every 60 min`. Each member's FACEIT is found from their Steam ID on its own; Check now in Settings > Account looks at once. `CS2_POLL_MINUTES` changes the pace, `CS2_MEMBERS=owner` reads only the owner. Leetify's rules: no stored history, an 8-hour cache at most, its mark shown; Questline keeps its figures in memory for 6 hours.
 
 ## Minecraft quest book
 

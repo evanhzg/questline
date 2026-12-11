@@ -573,7 +573,7 @@
           "id": "6.1",
           "title": "FACEIT, Leetify and Valve ingest",
           "status": "done",
-          "note": "Each member's FACEIT matches with their line and Elo, Steam's Premier and Competitive codes from a code pasted once, Leetify's ratings live under its rules, every 10 minutes; Recent matches on /coach and linked accounts in Settings",
+          "note": "Each member's FACEIT matches with their line and Elo, read every hour; Leetify's ratings and last matches live under its rules; Recent matches on /coach and FACEIT in Settings. Steam's match codes left out (owner's choice)",
           "agent": "Claude",
           "model": "Opus 5.5",
           "effort": "high",

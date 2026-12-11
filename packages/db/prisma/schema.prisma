@@ -211,7 +211,7 @@ model FriendLink {
 /// What a member shows friends of one item they can share (7.7): its scope as in Share, and the
 /// figures for it. Written by the member's own session from their progress; a friend reads it only
 /// while it is shared with them and they are friends. Never raw progress.
-/// CS2 (6.1): where each member's matches are read from. One row per account, made at its first check.
+/// CS2 (6.1): each member's FACEIT, found from their Steam ID. One row per account, made at its first check.
 model Cs2Link {
   accountId      String    @id
   account        Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
@@ -219,32 +219,26 @@ model Cs2Link {
   faceitNickname String?
   faceitElo      Int?
   faceitLevel    Int?
-  /// Steam's match history authentication code, encrypted (AES-256-GCM); never sent back.
-  steamAuthCode  String?
-  /// The newest match share code known, CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx.
-  steamShareCode String?
   checkedAt      DateTime?
   error          String?
   updatedAt      DateTime  @updatedAt
 }
 
-/// A CS2 match read from FACEIT (with its stats) or found by its Steam share code (stats from 6.2's demo).
+/// A CS2 match, read from FACEIT with the member's line (6.1); 6.2's demos add more sources.
 model Cs2Match {
   id        String   @id @default(cuid())
   accountId String
   account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  source    String // "faceit" | "valve"
-  sourceId  String // FACEIT match id, or the share code
+  source    String // "faceit"
+  sourceId  String // FACEIT match id
   playedAt  DateTime
-  /// False when only the time it was found is known (Steam's codes carry no date).
-  timeExact Boolean  @default(true)
   map       String?
   mode      String? // "faceit" | "premier" | "competitive"
   result    String? // "win" | "loss" | "tie"
   score     String? // "13-9", own side first
   /// The member's own line: kills, deaths, assists, kd, adr, hsPct, mvps, rounds, eloAfter...
   stats     Json?
-  /// What 6.2 needs to fetch the demo: decoded share code, or FACEIT's demo links.
+  /// Links back to the source (FACEIT's match room).
   meta      Json?
   createdAt DateTime @default(now())
 

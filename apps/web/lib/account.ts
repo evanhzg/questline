@@ -148,7 +148,7 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       tx.friendship.findMany({ where: { OR: [{ aId: accountId }, { bId: accountId }] } }),
       tx.friendLink.findMany({ where: { issuerId: accountId }, omit: { codeHash: true } }),
       tx.shareCard.findMany(by),
-      tx.cs2Link.findUnique({ where: { accountId }, omit: { steamAuthCode: true } }),
+      tx.cs2Link.findUnique({ where: { accountId } }),
       tx.cs2Match.findMany(by),
     ]);
     return {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Cs2Live } from "@/components/Cs2Live";
-import { Cs2Matches } from "@/components/Cs2Matches";
+import { Cs2Matches, mapName } from "@/components/Cs2Matches";
 import { steamIdOf } from "@/lib/cs2/account";
 import { leetifyProfile } from "@/lib/cs2/clients";
 import { envSources, loadCs2 } from "@/lib/cs2/ingest";
@@ -24,6 +24,17 @@ const FOCUS = [
     drill: "Paired retakes on a community server",
   },
 ];
+
+/** Leetify's names for where a match was played. */
+const LEETIFY_SOURCES: Record<string, string> = {
+  matchmaking: "Premier",
+  matchmaking_competitive: "Competitive",
+  matchmaking_wingman: "Wingman",
+  faceit: "FACEIT",
+};
+
+/** Leetify's figures on its own scale, only shortened for reading: 82.6391 shows 82.6, 0.1176 shows 0.118. */
+const leet = (v: number) => (Math.abs(v) >= 1 ? v.toFixed(1) : v.toFixed(3));
 
 const LEETIFY_RATINGS = [
   ["aim", "Aim"],
@@ -70,7 +81,7 @@ export default async function Coach() {
         <h2>
           Recent <em>matches</em>
         </h2>
-        {!cs2.steam.linked && <Link href="/settings#cs2">Link Steam matches →</Link>}
+        <Link href="/settings#cs2">FACEIT →</Link>
       </div>
       <Cs2Matches matches={cs2.matches} />
       {leetify && (
@@ -87,7 +98,7 @@ export default async function Coach() {
             {LEETIFY_RATINGS.filter(([k]) => leetify.rating[k] !== undefined).map(([k, label]) => (
               <div className="stat" key={k}>
                 <dt>{label}</dt>
-                <dd>{leetify.rating[k]}</dd>
+                <dd>{leet(leetify.rating[k]!)}</dd>
               </div>
             ))}
             {leetify.ranks.premier !== null && (
@@ -97,6 +108,35 @@ export default async function Coach() {
               </div>
             )}
           </dl>
+          {leetify.recent.length > 0 && (
+            <ul className="rows cs2-matches">
+              {leetify.recent.slice(0, 5).map((m) => (
+                <li key={m.id}>
+                  <span className="when">
+                    {new Date(m.finishedAt).toLocaleString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}{" "}
+                    · {LEETIFY_SOURCES[m.source ?? ""] ?? m.source ?? "match"}
+                  </span>
+                  <span className="what">
+                    <b>{mapName(m.map)}</b>
+                    {m.score && <span className="mono">{m.score.join("-")}</span>}
+                    {m.leetifyRating !== null && (
+                      <small className="mono">Leetify rating {leet(m.leetifyRating)}</small>
+                    )}
+                  </span>
+                  <span
+                    className={`tag ${m.outcome === "win" ? "on" : m.outcome === "loss" ? "warn" : ""}`}
+                  >
+                    {m.outcome ?? "played"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <a className="leetify-mark" href="https://leetify.com/" rel="noreferrer" target="_blank">
             Data Provided by Leetify
           </a>

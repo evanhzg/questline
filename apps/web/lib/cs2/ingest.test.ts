@@ -1,28 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@questline/db";
 import { FACEIT_ID, faceitHistory, faceitPlayer, faceitStats, fakeFetch, json } from "./fixtures";
-import {
-  checkAccount,
-  ELO_SERIES,
-  forgetSteamCodes,
-  loadCs2,
-  openCode,
-  saveSteamCodes,
-  sealCode,
-} from "./ingest";
+import { checkAccount, ELO_SERIES, loadCs2 } from "./ingest";
 import { dueAccounts } from "./poller";
-import { encodeShareCode } from "./sharecode";
 
 process.env.SESSION_SECRET ??= "test-only-secret-test-only-secret-1234";
-
-describe("the Steam code at rest", () => {
-  it("is sealed and opened again, never stored in clear", () => {
-    const s = sealCode("AAAA-BBBBB-CCCC");
-    expect(s).not.toContain("AAAA");
-    expect(openCode(s)).toBe("AAAA-BBBBB-CCCC");
-    expect(openCode(s.slice(0, -2) + "xx")).toBeNull();
-  });
-});
 
 describe.skipIf(!process.env.DATABASE_URL)("CS2 ingest against Postgres", () => {
   let db: Db;
@@ -30,12 +12,6 @@ describe.skipIf(!process.env.DATABASE_URL)("CS2 ingest against Postgres", () => 
   const tag = `cs${Date.now().toString(36)}`;
   const steam = { me: "76561197000000101", other: "76561197000000102" };
   const ids = { me: "", other: "" };
-  const code = (n: number) =>
-    encodeShareCode({
-      matchId: String(3230642215713767580n + BigInt(n)),
-      reservationId: "3230647599455273103",
-      tvPort: 27015 + n,
-    });
 
   // Elo points have no cascade: they go before their accounts.
   const clean = async () => {
@@ -103,57 +79,6 @@ describe.skipIf(!process.env.DATABASE_URL)("CS2 ingest against Postgres", () => 
       where: { accountId: ids.me, series: ELO_SERIES },
     });
     expect(elo.map((e) => e.value)).toEqual([1840]);
-  });
-
-  it("follows Steam's share codes from the one pasted", async () => {
-    const steamKey = "s";
-    // Saving asks Steam once: a wrong authentication code is refused.
-    await expect(
-      saveSteamCodes(
-        db,
-        ids.me,
-        steam.me,
-        { authCode: "AAAA-BBBBB-CCCC", shareCode: code(0) },
-        { steamKey, fetch: fakeFetch([["GetNext", () => json({}, 403)]]) },
-      ),
-    ).rejects.toThrow("authentication code");
-    await expect(
-      saveSteamCodes(db, ids.me, steam.me, { authCode: "nope", shareCode: code(0) }, {}),
-    ).rejects.toThrow("AAAA-AAAAA-AAAA");
-
-    await saveSteamCodes(
-      db,
-      ids.me,
-      steam.me,
-      { authCode: "aaaa-bbbbb-cccc", shareCode: code(0) },
-      { steamKey, fetch: fakeFetch([["GetNext", () => json({}, 202)]]) },
-    );
-    const stored = await admin.cs2Link.findUniqueOrThrow({ where: { accountId: ids.me } });
-    expect(stored.steamAuthCode).not.toContain("AAAA");
-    expect(openCode(stored.steamAuthCode!)).toBe("AAAA-BBBBB-CCCC");
-
-    const chain = [code(1), code(2)];
-    const f = fakeFetch([
-      [
-        "GetNext",
-        () => {
-          const known = decodeURIComponent(f.calls.at(-1)!.split("knowncode=")[1]!);
-          const i = [code(0), ...chain].indexOf(known);
-          return i < chain.length
-            ? json({ result: { nextcode: chain[i] } })
-            : json({ result: { nextcode: "n/a" } }, 202);
-        },
-      ],
-    ]);
-    expect((await checkAccount(db, ids.me, steam.me, { steamKey, fetch: f })).added).toBe(2);
-    const v = await loadCs2(db, ids.me, { steamKey });
-    expect(v.steam).toEqual({ linked: true, shareCode: code(2) });
-    const valve = v.matches.filter((m) => m.source === "valve");
-    expect(valve).toHaveLength(2);
-    expect(valve[0]).toMatchObject({ timeExact: false, stats: null });
-
-    await forgetSteamCodes(db, ids.me);
-    expect((await loadCs2(db, ids.me)).steam).toEqual({ linked: false, shareCode: null });
   });
 
   it("keeps each member's matches to themselves", async () => {

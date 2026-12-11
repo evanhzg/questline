@@ -1,12 +1,10 @@
--- 6.1: CS2 ingest. Each member's FACEIT and Steam links, and their matches.
+-- 6.1: CS2 ingest. Each member's FACEIT, found from their Steam ID, and their matches.
 CREATE TABLE "Cs2Link" (
     "accountId" TEXT NOT NULL,
     "faceitId" TEXT,
     "faceitNickname" TEXT,
     "faceitElo" INTEGER,
     "faceitLevel" INTEGER,
-    "steamAuthCode" TEXT,
-    "steamShareCode" TEXT,
     "checkedAt" TIMESTAMP(3),
     "error" TEXT,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -20,7 +18,6 @@ CREATE TABLE "Cs2Match" (
     "source" TEXT NOT NULL,
     "sourceId" TEXT NOT NULL,
     "playedAt" TIMESTAMP(3) NOT NULL,
-    "timeExact" BOOLEAN NOT NULL DEFAULT true,
     "map" TEXT,
     "mode" TEXT,
     "result" TEXT,
@@ -44,9 +41,8 @@ CREATE POLICY cs2match_own ON "Cs2Match" FOR ALL
   WITH CHECK ("accountId" = app_setting('account_id'));
 
 -- The web server's match check runs for every member in turn, each as that account. This tells it
--- whose turn it is, and nothing else: the account and its Steam ID. Due: never checked; linked
--- (FACEIT or Steam codes) and not checked for `every`; or not linked and not checked for a day,
--- in case they start playing FACEIT.
+-- whose turn it is, and nothing else: the account and its Steam ID. Due: never checked; on FACEIT
+-- and not checked for `every`; or not on FACEIT and not checked for a day, in case they start.
 CREATE FUNCTION cs2_due_accounts(every interval, owner_only boolean, max_rows integer)
   RETURNS TABLE ("id" text, "steamId" text)
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -57,7 +53,7 @@ CREATE FUNCTION cs2_due_accounts(every interval, owner_only boolean, max_rows in
       AND a."steamId" ~ '^[0-9]{17}$'
       AND (
         l."accountId" IS NULL OR l."checkedAt" IS NULL
-        OR ((l."faceitId" IS NOT NULL OR l."steamAuthCode" IS NOT NULL) AND l."checkedAt" < now() - every)
+        OR (l."faceitId" IS NOT NULL AND l."checkedAt" < now() - every)
         OR l."checkedAt" < now() - interval '1 day'
       )
     ORDER BY l."checkedAt" NULLS FIRST

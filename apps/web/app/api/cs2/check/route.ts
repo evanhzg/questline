@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const POST = () =>
   withAccount(async (accountId) => {
     const src = envSources();
-    if (!src.faceitKey && !src.steamKey)
+    if (!src.faceitKey)
       return NextResponse.json(
         { error: "Match reading is not set up on this server yet." },
         { status: 503 },

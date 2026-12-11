@@ -1,7 +1,7 @@
-// The three CS2 sources of 6.1. Each takes a fetch so tests run on recorded answers. Keys come from
-// the server's environment; a missing key turns its source off.
+// The CS2 sources of 6.1. Each takes a fetch so tests run on recorded answers. Keys come from the
+// server's environment; a missing key turns its source off. Steam's match codes were left out
+// (owner's choice, 2026-12-11).
 //   FACEIT Data API v4: open.faceit.com/data/v4, Bearer server key.
-//   Steam: ICSGOPlayers_730/GetNextMatchSharingCode, a Steam Web API key and the member's own code.
 //   Leetify public API: api-public.cs-prod.leetify.com, Bearer key. Its developer rules: cache at
 //   most 8 hours, keep no history, show "Data Provided by Leetify" and its numbers unchanged.
 
@@ -151,39 +151,6 @@ export function faceitLine(round: Record<string, unknown>, playerId: string): Fa
     score,
     stats,
   };
-}
-
-// ---------- Steam ----------
-
-const STEAM = "https://api.steampowered.com/ICSGOPlayers_730/GetNextMatchSharingCode/v1/?key=";
-
-/**
- * The share code after `known`, or null when there is none yet. Steam answers 202 or "n/a" when
- * there is no newer match; 403 when the authentication code is wrong; 412 when `known` is not one
- * of the member's codes.
- */
-export async function nextShareCode(
-  key: string,
-  steamId: string,
-  authCode: string,
-  known: string,
-  f: Fetch = fetch,
-): Promise<string | null> {
-  const url =
-    STEAM +
-    encodeURIComponent(key) +
-    `&steamid=${encodeURIComponent(steamId)}&steamidkey=${encodeURIComponent(authCode)}` +
-    `&knowncode=${encodeURIComponent(known)}`;
-  const res = await get(f, url);
-  if (res.status === 202) return null;
-  if (res.status === 403)
-    throw new SourceError("Steam refused the match history authentication code.", false);
-  if (res.status === 412)
-    throw new SourceError("Steam does not know this match share code for your account.", false);
-  if (!res.ok) throw new SourceError(`Steam answered ${res.status}.`);
-  const body = (await res.json().catch(() => ({}))) as { result?: { nextcode?: string } };
-  const next = body.result?.nextcode;
-  return next && next !== "n/a" ? next : null;
 }
 
 // ---------- Leetify ----------
