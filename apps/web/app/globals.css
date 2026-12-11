@@ -3264,24 +3264,6 @@ a.budget-chip {
   font-size: 13px;
 }
 
-/* The bar stays in reach while you scroll the chapters. */
-.wt-bar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin: 0 -4px;
-  padding: 10px 4px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-}
-.wt-bar input[type="search"] {
-  flex: 1 1 220px;
-  min-width: 0;
-}
 .wt-chips,
 .wt-jump {
   display: flex;
@@ -3428,9 +3410,6 @@ a.budget-chip {
   margin: 6px 0 0;
 }
 @media (max-width: 600px) {
-  .wt-bar {
-    position: static;
-  }
   .wt-jump select {
     max-width: none;
     flex: 1;
@@ -3562,4 +3541,1045 @@ a.budget-chip {
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--amber);
+}
+
+/* ---------- Minecraft pages (5.17.1): pack bar, sections, walkthrough, builds ---------- */
+
+/* The pack you are on, the other packs, and the four sections as tiles. */
+.mc-head {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 24px;
+}
+.mc-packs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.mc-pack {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.mc-pack h1 {
+  margin: 0;
+  font: 600 30px/1.1 var(--display);
+  color: var(--ink);
+}
+.mc-pack small {
+  display: block;
+  margin-top: 2px;
+  font: 12px var(--mono);
+  color: var(--faint);
+}
+.mc-ring {
+  flex: none;
+}
+.mc-ring circle {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 3.5;
+}
+.mc-ring circle.on {
+  stroke: var(--green);
+  stroke-linecap: round;
+}
+.mc-other {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mc-other a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 12px 3px 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+}
+.mc-other a:hover {
+  color: var(--ink);
+  border-color: var(--green);
+}
+.mc-other svg {
+  width: 16px;
+  height: 16px;
+}
+.mc-sections {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mc-sections a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px 14px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  clip-path: var(--cut);
+}
+.mc-sections a:hover {
+  border-color: var(--line-strong);
+  background: var(--raised);
+}
+.mc-sections a > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--faint);
+}
+.mc-sections a span {
+  min-width: 0;
+}
+.mc-sections b {
+  display: block;
+  font-size: 15px;
+}
+.mc-sections small {
+  display: block;
+  overflow: hidden;
+  font: 12px var(--mono);
+  color: var(--faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mc-sections a[aria-current="page"] {
+  color: var(--on-green-box);
+  background: var(--green-box);
+  border-color: var(--green-box);
+}
+.mc-sections a[aria-current="page"] > svg,
+.mc-sections a[aria-current="page"] small {
+  color: var(--on-green-box);
+}
+@media (max-width: 760px) {
+  .mc-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mc-pack h1 {
+    font-size: 24px;
+  }
+}
+
+/* Markers: small, quiet, one look each. 3D is the amber one. */
+.wt-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.wt-mark {
+  display: inline-block;
+  padding: 1px 6px;
+  font: 700 10px/16px var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.wt-mark.m-3d {
+  color: var(--bg);
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.wt-mark.m-key {
+  color: var(--green);
+  border-color: var(--green);
+}
+.wt-mark.m-warn {
+  color: var(--terra-ink);
+  border-color: var(--terra);
+}
+.wt-mark.m-ai {
+  color: var(--amber);
+  border-color: var(--amber);
+  border-style: dashed;
+}
+.wt-mark.m-optional,
+.wt-mark.m-secret {
+  color: var(--faint);
+  border-color: var(--line);
+}
+.wt-do .wt-mark {
+  margin-left: 6px;
+}
+
+/* Now: the step to play. */
+.wt-route-line {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.wt-route-line b {
+  color: var(--ink);
+}
+.wt-now {
+  display: grid;
+  gap: 20px 32px;
+  padding: 22px 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+}
+@media (min-width: 900px) {
+  .wt-now:has(.wt-now-side) {
+    grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr);
+  }
+}
+.wt-now.all-done {
+  border-left-color: var(--green);
+}
+.wt-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.wt-now.all-done .wt-kicker {
+  color: var(--green);
+}
+.wt-now-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--amber);
+  border-radius: 50%;
+}
+.wt-now h2 {
+  margin: 0;
+  font: 600 28px/1.15 var(--display);
+  color: var(--ink);
+}
+.wt-now-meta {
+  margin: 6px 0 14px;
+  font-size: 13px;
+  color: var(--faint);
+}
+.wt-ready {
+  color: var(--green);
+}
+.wt-now-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.wt-after {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+.wt-now-side {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.wt-now-side h4,
+.wt-step-aside h4 {
+  margin: 0 0 6px;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.wt-now-build {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--rail);
+  border: 1px solid var(--line);
+}
+.wt-now-build > a {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.wt-now-build > a:hover b {
+  color: var(--green);
+}
+.wt-now-build > a > span {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.wt-now-build .build-thumb {
+  height: 72px;
+}
+
+/* The lines to do: a box each, ticked when its quest is done. */
+.wt-do {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-body .wt-do {
+  padding: 0;
+}
+.wt-do > li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin: 0;
+}
+.wt-check {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 2px;
+}
+.wt-do > li.done {
+  color: var(--faint);
+}
+.wt-do > li.done span:last-child {
+  text-decoration: line-through;
+  text-decoration-color: var(--line-strong);
+}
+.wt-do > li.done .wt-check {
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 3px var(--panel);
+}
+.wt-do > li.wt-more {
+  display: block;
+  padding-left: 28px;
+}
+
+/* What to bring: have/need bars. */
+.wt-bring,
+.wt-body .wt-bring {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-bring li,
+.wt-body .wt-bring li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 4.5rem;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+}
+.wt-bring-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-bar {
+  display: block;
+  height: 4px;
+  background: var(--line);
+}
+.wt-bar b {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+}
+.wt-bring li.enough .wt-bar b {
+  background: var(--green);
+}
+.wt-bring-count {
+  font-size: 12px;
+  color: var(--faint);
+  text-align: right;
+}
+.wt-bring li.enough .wt-bring-count {
+  color: var(--green);
+}
+.wt-bring li.short .wt-bring-count {
+  color: var(--amber);
+}
+
+/* Your route: tools, the chapter strip, one chapter's steps. */
+.wt-route {
+  margin-top: 36px;
+}
+.wt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+.wt-toolbar h2 {
+  margin: 0;
+  font: 600 22px var(--display);
+}
+.wt-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.wt-tools input[type="search"] {
+  width: 15rem;
+  max-width: 100%;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  white-space: nowrap;
+}
+.chip .mono {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--faint);
+}
+.chip:hover {
+  border-color: var(--green);
+}
+.chip[aria-pressed="true"] {
+  color: var(--on-green-box);
+  background: var(--green-box);
+  border-color: var(--green-box);
+}
+.chip[aria-pressed="true"] .mono {
+  color: var(--on-green-box);
+}
+.chip-3d[aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.chip-3d[aria-pressed="true"] .mono {
+  color: var(--bg);
+}
+.wt-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 0 16px;
+  padding-bottom: 6px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+}
+.wt-strip > button {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  width: 168px;
+  padding: 9px 12px 8px;
+  text-align: left;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.wt-strip > button:hover {
+  border-color: var(--line-strong);
+}
+.wt-strip b {
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-strip small {
+  font: 11px var(--mono);
+  color: var(--faint);
+}
+.wt-strip-bar {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  background: var(--line);
+}
+.wt-strip-bar b {
+  display: block;
+  height: 100%;
+  background: var(--line-strong);
+}
+.wt-strip > button.done small {
+  color: var(--green);
+}
+.wt-strip > button.done .wt-strip-bar b {
+  background: var(--green);
+}
+.wt-strip > button.here {
+  border-color: var(--amber);
+}
+.wt-strip > button.here small {
+  color: var(--amber);
+}
+.wt-strip > button.here .wt-strip-bar b {
+  background: var(--amber);
+}
+.wt-strip > button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--raised);
+  box-shadow: inset 0 -2px 0 var(--green);
+}
+.wt-chapter {
+  padding: 0;
+}
+.wt-chapter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+.wt-chapter-head h3 {
+  margin: 0;
+  font: 600 20px var(--display);
+}
+.wt-chapter-head .mono {
+  font-size: 12px;
+  color: var(--faint);
+}
+.wt-chapter-head p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.wt-found .wt-chapter + .wt-chapter {
+  margin-top: 20px;
+}
+.wt-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.wt-steps > li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.wt-steps > li.next {
+  background: var(--panel);
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+.wt-steps > li.open {
+  background: var(--panel);
+}
+.wt-steps .tick {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+.wt-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4.5rem;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: 0;
+}
+.wt-row > b {
+  font-weight: 700;
+}
+.wt-row > b small {
+  font-weight: 400;
+  color: var(--faint);
+}
+.wt-row:hover > b {
+  color: var(--green);
+}
+.wt-steps > li.done .wt-row > b {
+  font-weight: 400;
+  color: var(--faint);
+}
+.wt-concealed {
+  font-style: italic;
+  color: var(--muted);
+}
+.wt-time {
+  font-size: 12px;
+  color: var(--faint);
+  text-align: right;
+}
+.wt-folded .wt-row {
+  color: var(--faint);
+  font-size: 14px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.wt-folded .wt-time {
+  color: var(--green);
+}
+.wt-steps .wt-body {
+  grid-column: 2 / -1;
+  padding: 2px 0 16px;
+}
+.wt-more-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.wt-why summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.wt-why ul {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.wt-book-link {
+  color: var(--muted);
+}
+.wt-step-aside {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.wt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+.wt-skipped summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.wt-skipped ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-skipped li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wt-skipped li small {
+  display: block;
+  color: var(--faint);
+}
+@media (max-width: 640px) {
+  .wt-now {
+    padding: 16px;
+  }
+  .wt-now h2 {
+    font-size: 24px;
+  }
+  .wt-tools,
+  .wt-tools input[type="search"] {
+    width: 100%;
+  }
+  .wt-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .wt-row .wt-time {
+    display: none;
+  }
+}
+
+/* A build's picture: the model drawn flat, or a dashed outline. */
+.build-thumb {
+  display: block;
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+}
+.build-thumb.none {
+  display: grid;
+  place-items: center;
+  color: var(--line-strong);
+  border: 1px dashed var(--line-strong);
+}
+.build-thumb.none svg {
+  width: 36px;
+  height: 36px;
+}
+
+/* Waiting for the owner: one banner, folded. */
+.review-banner {
+  margin: 0 0 20px;
+  padding: 0 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+}
+.review-banner > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+}
+.review-banner > summary::-webkit-details-marker {
+  display: none;
+}
+.review-banner[open] {
+  padding-bottom: 16px;
+}
+.review-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--amber);
+  border-radius: 50%;
+}
+.review-open {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--amber);
+}
+.review-banner[open] .review-open {
+  visibility: hidden;
+}
+.review-models {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.review-models li {
+  padding: 6px 0;
+}
+.review-models small {
+  color: var(--faint);
+}
+
+/* For your next steps: big cards. */
+.build-next {
+  margin-bottom: 32px;
+}
+.build-next h2,
+.build-library h2,
+.build-steps h2 {
+  margin: 0 0 12px;
+  font: 600 22px var(--display);
+}
+.build-next ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.build-next a {
+  display: grid;
+  height: 100%;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  clip-path: var(--cut);
+}
+.build-next a:hover {
+  border-color: var(--line-strong);
+}
+.build-next a.is-now {
+  border-color: var(--amber);
+}
+.build-pic {
+  position: relative;
+  display: block;
+  padding: 12px;
+  background: var(--rail);
+}
+.build-pic .build-thumb {
+  height: 150px;
+}
+.build-badges {
+  position: absolute;
+  inset: 10px 10px auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.build-when {
+  font: 700 10px/16px var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.build-when.is-now {
+  color: var(--amber);
+}
+.build-text {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px 14px;
+}
+.build-text b {
+  font-size: 16px;
+}
+.build-text small {
+  font-size: 13px;
+  color: var(--faint);
+}
+.build-text small.mono {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* The library: a grid of tiles. */
+.build-library .wt-toolbar {
+  margin-bottom: 8px;
+}
+.build-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.build-grid li {
+  scroll-margin-top: 80px;
+}
+.build-grid a {
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  padding: 10px 10px 12px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.build-grid a:hover {
+  border-color: var(--line-strong);
+  background: var(--raised);
+}
+.build-grid li:target a {
+  border-color: var(--amber);
+}
+.build-grid .build-thumb {
+  height: 110px;
+  margin-bottom: 4px;
+}
+.build-grid b {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.build-grid small {
+  font-size: 12px;
+  color: var(--faint);
+}
+.build-grid .m3d {
+  font: 700 11px var(--mono);
+  color: var(--amber);
+}
+
+/* A build's page. */
+.build-head {
+  margin: 0 0 16px;
+}
+.back-link {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.back-link:hover {
+  color: var(--ink);
+}
+.build-title {
+  margin: 0;
+  font: 600 32px/1.1 var(--display);
+}
+.build-summary {
+  max-width: 48rem;
+  margin: 6px 0 10px;
+  color: var(--muted);
+}
+.payoff {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px 12px;
+  font-size: 13px;
+  color: var(--amber);
+  text-decoration: none;
+  border: 1px solid var(--amber);
+  border-radius: 14px;
+}
+.payoff b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.payoff:hover {
+  background: var(--raised);
+}
+.build-credit {
+  margin-top: 8px;
+}
+.build-empty {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 300px;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+}
+.build-empty svg {
+  color: var(--line-strong);
+}
+.build-side {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.side-card {
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.side-card h3 {
+  display: inline;
+  margin: 0;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+section.side-card h3 {
+  display: block;
+  margin-bottom: 8px;
+}
+details.side-card summary {
+  cursor: pointer;
+}
+details.side-card[open] summary {
+  margin-bottom: 4px;
+}
+.side-card h4 {
+  margin: 12px 0 4px;
+  font: 700 11px var(--mono);
+  color: var(--muted);
+}
+.side-card .build-materials {
+  padding: 0;
+  list-style: none;
+}
+.side-card .build-materials li {
+  margin: 3px 0;
+  font-size: 14px;
+}
+.side-card .build-materials .mono {
+  display: inline-block;
+  min-width: 2.8rem;
+  color: var(--faint);
+}
+.side-card.in-game {
+  border-color: var(--amber);
+  border-style: dashed;
+}
+.side-card.in-game h3 {
+  color: var(--amber);
+}
+.side-card.in-game .wt-source {
+  margin-top: 8px;
+}
+.build-steps {
+  margin-top: 32px;
+}
+.build-steps ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.build-steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.build-steps li .mono {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-green-box);
+  background: var(--green-box);
+}
+.build-steps li p {
+  margin: 2px 0 0;
+}
+.model-tools {
+  margin-top: 28px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+}
+.model-tools > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--muted);
+}
+.model-tools[open] {
+  padding-bottom: 16px;
+}
+.model-tools h3 {
+  margin: 4px 0 8px;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
 }

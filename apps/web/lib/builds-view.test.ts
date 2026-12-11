@@ -1,7 +1,44 @@
 import { describe, expect, it } from "vitest";
 import { BUILD_KINDS } from "@questline/minecraft";
 import { isBuildsProposal } from "./builds";
-import { buildHref, buildMatches, KINDS, stepHref } from "./builds-view";
+import { buildHref, buildMatches, KINDS, stepHref, upcomingBuilds } from "./builds-view";
+
+describe("builds for your next steps (5.17.1)", () => {
+  const chapters = [
+    {
+      steps: [
+        { id: "a", quests: ["q1"] },
+        { id: "b", quests: ["q2"], optional: true },
+        { id: "c", quests: ["q3"] },
+      ],
+    },
+    {
+      steps: [
+        { id: "d", quests: ["q4"] },
+        { id: "e", quests: ["q5"] },
+      ],
+    },
+  ];
+  const by = new Map([
+    ["a", ["farm"]],
+    ["b", ["side"]],
+    ["c", ["smelter", "sorter"]],
+    ["e", ["reactor"]],
+  ]);
+
+  it("lists the builds of the steps to come, skipping done and optional steps", () => {
+    expect(upcomingBuilds(chapters, new Set(["q1"]), by)).toEqual([
+      { key: "smelter", away: 0 },
+      { key: "sorter", away: 0 },
+      { key: "reactor", away: 2 },
+    ]);
+    expect(upcomingBuilds(chapters, new Set(), by, 2)).toEqual([
+      { key: "farm", away: 0 },
+      { key: "smelter", away: 1 },
+    ]);
+    expect(upcomingBuilds(chapters, new Set(["q1", "q3", "q4", "q5"]), by)).toEqual([]);
+  });
+});
 
 describe("builds page helpers", () => {
   it("names every kind the checker accepts, in the same order", () => {

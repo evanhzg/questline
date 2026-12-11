@@ -9,6 +9,17 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 5.17.1
+
+A design update of the Minecraft pages (5.7 to 5.17): fewer links and less text, designed widgets, and marks for what matters.
+
+- **Minecraft is one menu entry.** It opens the walkthrough of your first pack shown and carries every pack's review count. On every Minecraft page, a header shows the pack you are on with a progress ring (quests done of all), the other packs you show as pills that keep the section you are in, and four section tiles with a figure each: Walkthrough, Builds (count and how many in 3D), Quest book or Advancements (done of all), Mod (version).
+- **Walkthrough.** A Now panel first: the step to play, its lines to do as a checklist, one main button, its build with a picture and Ghost in game, and what to bring as have/need bars (green when you have enough, amber when short). Below, Your route: the chapters as a strip of tiles (done, here, to come) and one chapter at a time, its finished steps folded into one line. A step's row is its title, its time and small marks: 3D, Key (a checkpoint), ! (a warning), AI, Optional, Secret, with a legend. Opened, what to do on the left and what to bring and build on the right; Why and the quest book link stay out of the way. Search looks through every chapter at once.
+- **Builds as a gallery.** The builds of your next steps first, as big cards marked Now, Next step or In N steps, 3D or No 3D yet. Then the library as tiles, each with a picture of its model, with kind chips (counts) and Only 3D. The AI's drafts and models waiting for the owner fold into one banner.
+- **A build's page.** The kind, size and block count above its name, a chip to the step where it pays off, the 3D view, and widgets beside it: In game (Ghost where I look), To gather, Parts and cost. The steps to build it as numbered cards; the owner's upload and capture tools fold into Model tools.
+- **Pictures of the builds.** `GET /api/atmons/models/<key>/thumb` draws a model as a small isometric SVG on the server (visible faces only, coloured by material, coarser for big builds), kept by the browser until the model changes.
+- **Checks.** Unit tests for the menu entry, the step marks, the builds of your next steps and the pictures; typecheck, web tests and the production build pass. Tried in headless Chromium with sample data at desktop and phone widths (walkthrough, search, chapter strip, builds, filters, review banner); the build page was not opened, as it needs the database.
+
 ## 5.17.0
 
 Task 5.17: Multi-pack Minecraft (Vanilla, ATM10 TTS, Homestead, All of Create) and nested navigation with icons.

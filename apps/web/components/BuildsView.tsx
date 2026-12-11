@@ -1,12 +1,12 @@
 "use client";
 
-// The builds and automation library (5.8): the builds you accepted, by kind, with what to place, what
-// else to gather, what the machines cost from the pack's recipe files, the build steps, and a link to
-// the walkthrough step where each pays off. Above them, the AI's checked drafts waiting for your answer.
+// The builds library (5.8), reworked in 5.17.1 as a gallery: the builds of your next steps first, big,
+// then every build as a tile with its picture, by kind. A tile opens the build's page (3D, what to
+// gather, the steps). The AI's drafts and models waiting for the owner fold into one banner on top.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useState } from "react";
-import type { Build, BuildDraft, BuildKind, BuildPart } from "@questline/minecraft";
+import type { Build, BuildDraft, BuildKind } from "@questline/minecraft";
 import type { WaitingBuilds } from "@/lib/builds";
 import {
   buildMatches as matches,
@@ -15,132 +15,9 @@ import {
   modelHref,
   stepHref,
   type StepRef,
+  type UpcomingBuild,
 } from "@/lib/builds-view";
-
-function Parts({ parts }: { parts: BuildPart[] }) {
-  return (
-    <ul>
-      {parts.map((p) => (
-        <li key={p.item}>
-          {p.count > 1 ? `${p.count} × ` : ""}
-          {p.name}
-          {p.scripted && (
-            <small className="wt-source">
-              Recipe may differ: the pack&apos;s scripts change it
-            </small>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function BuildCard({
-  build,
-  where,
-  model,
-  owner,
-  baseHref,
-}: {
-  build: Build;
-  where?: StepRef;
-  /** It has a 3D model (5.11). */
-  model: boolean;
-  owner: boolean;
-  baseHref: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const panel = `build-${build.key}`;
-  return (
-    <li id={build.key}>
-      <span className="tag boxed">{BUILD_KIND_LABEL[build.kind]}</span>
-      <button
-        type="button"
-        className="wt-open"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span className="line-main">
-          <b>
-            {build.title}
-            {model && <span className="tag">3D</span>}
-          </b>
-          <small>{build.summary}</small>
-        </span>
-        <span className="wt-caret" aria-hidden="true">
-          {open ? "−" : "+"}
-        </span>
-      </button>
-      {open && (
-        <div className="wt-body" id={panel}>
-          {where && (
-            <p className="hint">
-              Pays off at <Link href={stepHref(where.step, baseHref)}>{where.title}</Link>
-            </p>
-          )}
-          {(model || owner) && (
-            <p>
-              <Link className="btn small" href={modelHref(build.key, baseHref)}>
-                {model ? "See it in 3D" : "Add a 3D model"}
-              </Link>
-            </p>
-          )}
-          <h4>Place</h4>
-          <Parts parts={build.machines} />
-          {build.materials.length > 0 && (
-            <>
-              <h4>Also gather</h4>
-              <Parts parts={build.materials} />
-            </>
-          )}
-          {build.cost.length > 0 && (
-            <>
-              <h4>The machines cost</h4>
-              <ul>
-                {build.cost.map((c) => (
-                  <li key={c.item ?? c.tag}>
-                    {c.count} × {c.name}
-                  </li>
-                ))}
-              </ul>
-              <small className="wt-source">
-                One recipe down,{" "}
-                {build.machines.some((m) => m.recipe) &&
-                build.machines.every((m) => !m.recipe || m.recipe.exported)
-                  ? "as the server loads it"
-                  : "from the pack's recipe files"}
-                {build.costGaps.noRecipe.length
-                  ? `; no recipe found for ${build.costGaps.noRecipe.join(", ")}`
-                  : ""}
-                {build.costGaps.scripted.length
-                  ? `; may differ for ${build.costGaps.scripted.join(", ")}`
-                  : ""}
-                .
-              </small>
-            </>
-          )}
-          <h4>Build it</h4>
-          <ol>
-            {build.steps.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ol>
-          <small className="wt-source">
-            {build.source === "questline" ? (
-              "A classic, written into the library by Questline."
-            ) : (
-              <>
-                Drafted by the AI, checked against the pack&apos;s items, accepted
-                {build.accepted ? ` on ${build.accepted.slice(0, 10)}` : ""}.
-              </>
-            )}
-          </small>
-        </div>
-      )}
-    </li>
-  );
-}
+import { BuildThumb } from "./BuildThumb";
 
 function DraftRow({
   draft,
@@ -231,12 +108,10 @@ function Review({
   };
 
   return (
-    <section aria-labelledby="builds-review">
-      <h2 id="builds-review">Waiting for your review</h2>
+    <section aria-label="Drafts waiting for your review">
       <p className="hint">
-        The AI&apos;s drafts that passed the checks: real walkthrough steps and items the pack has.
-        Tick the ones worth keeping; the rest are turned down with them. Accepted builds join the
-        library at the runner&apos;s next look, with what the machines cost.
+        The AI&apos;s drafts that passed the checks. Tick the ones worth keeping; the rest are
+        turned down with them.
       </p>
       {error && (
         <p className="error" role="alert">
@@ -303,6 +178,12 @@ function Review({
   );
 }
 
+/** A 3D model from the AI waiting for the owner (5.12). */
+export type WaitingModel = { id: string; key: string; title: string; note: string };
+
+const awayLabel = (away: number) =>
+  away === 0 ? "Now" : away === 1 ? "Next step" : `In ${away} steps`;
+
 export function BuildsView({
   builds,
   waiting,
@@ -310,6 +191,9 @@ export function BuildsView({
   steps,
   models,
   owner,
+  upcoming = [],
+  newModels = [],
+  packKey = "atmons",
   baseHref = "/atmons",
 }: {
   builds: Build[];
@@ -322,79 +206,196 @@ export function BuildsView({
   models: string[];
   /** The owner adds the 3D models. */
   owner: boolean;
+  /** The builds of your next steps (5.17.1). */
+  upcoming?: UpcomingBuild[];
+  /** The AI's 3D models waiting for the owner. */
+  newModels?: WaitingModel[];
+  packKey?: string;
   /** Base route for walkthrough and model links (5.17). */
   baseHref?: string;
 }) {
   const withModel = new Set(models);
+  const byKey = new Map(builds.map((b) => [b.key, b]));
   const [query, setQuery] = useState("");
   const q = useDeferredValue(query.trim());
   const [kind, setKind] = useState<BuildKind | "all">("all");
+  const [only3d, setOnly3d] = useState(false);
   const kinds = BUILD_KINDS.filter((k) => builds.some((b) => b.kind === k));
   const shown = builds.filter(
     (b) =>
       (kind === "all" || b.kind === kind) &&
+      (!only3d || withModel.has(b.key)) &&
       matches(
         b,
         [...b.machines, ...b.materials].map((m) => m.name),
         q,
       ),
   );
+  const next = upcoming.flatMap((u) => {
+    const b = byKey.get(u.key);
+    return b ? [{ b, away: u.away }] : [];
+  });
+  const drafts = waiting.reduce((n, w) => n + w.builds.length, 0);
+  const toReview = [
+    drafts ? `${drafts} build draft${drafts > 1 ? "s" : ""}` : "",
+    newModels.length ? `${newModels.length} 3D model${newModels.length > 1 ? "s" : ""}` : "",
+  ].filter(Boolean);
 
   return (
     <>
-      {waiting.length > 0 && <Review waiting={waiting} steps={steps} baseHref={baseHref} />}
+      {toReview.length > 0 && (
+        <details className="review-banner">
+          <summary>
+            <span className="review-dot" aria-hidden="true" />
+            <b>
+              {toReview.join(" and ")} from the AI{" "}
+              {drafts + newModels.length > 1 ? "wait" : "waits"} for your review
+            </b>
+            <span className="review-open">Review</span>
+          </summary>
+          {waiting.length > 0 && <Review waiting={waiting} steps={steps} baseHref={baseHref} />}
+          {newModels.length > 0 && (
+            <ul className="review-models">
+              {newModels.map((m) => (
+                <li key={m.id}>
+                  <Link href={modelHref(m.key, baseHref)}>{m.title}</Link> <small>{m.note}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
       {onTheirWay.length > 0 && (
         <p className="hint" aria-live="polite">
           Accepted, joining the library at the runner&apos;s next look: {onTheirWay.join(", ")}.
         </p>
       )}
-      <h2>Library</h2>
-      {builds.length === 0 ? (
-        <p className="summary">
-          No builds yet. The runner drafts them a walkthrough chapter at a time while RUNNER_BUILDS
-          is on (deploy/README.md, &quot;Builds library&quot;); each one waits here for your review
-          first.
-        </p>
-      ) : (
-        <>
-          <div className="finder" role="search">
-            <input
-              type="search"
-              aria-label="Search the builds"
-              placeholder="Search builds, machines and steps"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <div className="choices" role="group" aria-label="Kind">
-              <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")}>
-                All
+
+      {next.length > 0 && (
+        <section className="build-next" aria-labelledby="build-next-title">
+          <h2 id="build-next-title">For your next steps</h2>
+          <ul>
+            {next.map(({ b, away }) => {
+              const model = withModel.has(b.key);
+              const where = steps[b.step];
+              return (
+                <li key={b.key}>
+                  <Link
+                    href={modelHref(b.key, baseHref)}
+                    className={away === 0 ? "is-now" : undefined}
+                  >
+                    <span className="build-pic">
+                      <BuildThumb build={b.key} model={model} packKey={packKey} />
+                      <span className="build-badges">
+                        <span className={`build-when${away === 0 ? " is-now" : ""}`}>
+                          {awayLabel(away)}
+                        </span>
+                        {model ? (
+                          <span className="wt-mark m-3d">3D</span>
+                        ) : (
+                          <span className="wt-mark">No 3D yet</span>
+                        )}
+                      </span>
+                    </span>
+                    <span className="build-text">
+                      <small className="mono">{BUILD_KIND_LABEL[b.kind]}</small>
+                      <b>{b.title}</b>
+                      {where && <small>{where.title.split(" › ").pop()}</small>}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section className="build-library" aria-labelledby="build-library-title">
+        <div className="wt-toolbar">
+          <h2 id="build-library-title">Library</h2>
+          {builds.length > 0 && (
+            <div className="wt-tools" role="search">
+              <input
+                type="search"
+                aria-label="Search the builds"
+                placeholder="A build, a machine…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+        {builds.length === 0 ? (
+          <p className="summary">
+            No builds yet. The runner drafts them a walkthrough chapter at a time while
+            RUNNER_BUILDS is on (deploy/README.md, &quot;Builds library&quot;); each one waits here
+            for your review first.
+          </p>
+        ) : (
+          <>
+            <div className="chips" role="group" aria-label="Kind">
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={kind === "all"}
+                onClick={() => setKind("all")}
+              >
+                All <span className="mono">{builds.length}</span>
               </button>
               {kinds.map((k) => (
-                <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
-                  {BUILD_KIND_LABEL[k]}
+                <button
+                  key={k}
+                  type="button"
+                  className="chip"
+                  aria-pressed={kind === k}
+                  onClick={() => setKind(k)}
+                >
+                  {BUILD_KIND_LABEL[k]}{" "}
+                  <span className="mono">{builds.filter((b) => b.kind === k).length}</span>
                 </button>
               ))}
+              {withModel.size > 0 && (
+                <button
+                  type="button"
+                  className="chip chip-3d"
+                  aria-pressed={only3d}
+                  onClick={() => setOnly3d((o) => !o)}
+                >
+                  Only 3D{" "}
+                  <span className="mono">{builds.filter((b) => withModel.has(b.key)).length}</span>
+                </button>
+              )}
             </div>
-          </div>
-          <p className="hint" aria-live="polite">
-            {shown.length === builds.length
-              ? `${builds.length} builds, in walkthrough order.`
-              : `${shown.length} of ${builds.length} builds match.`}
-          </p>
-          <ul className="lines builds">
-            {shown.map((b) => (
-              <BuildCard
-                key={b.key}
-                build={b}
-                where={steps[b.step]}
-                model={withModel.has(b.key)}
-                owner={owner}
-                baseHref={baseHref}
-              />
-            ))}
-          </ul>
-        </>
-      )}
+            <p className="hint" aria-live="polite">
+              {shown.length === builds.length
+                ? `${builds.length} builds, in walkthrough order.`
+                : `${shown.length} of ${builds.length} builds.`}
+            </p>
+            <ul className="build-grid">
+              {shown.map((b) => {
+                const model = withModel.has(b.key);
+                return (
+                  <li key={b.key} id={b.key}>
+                    <Link href={modelHref(b.key, baseHref)}>
+                      <BuildThumb build={b.key} model={model} packKey={packKey} />
+                      <b>{b.title}</b>
+                      <small>
+                        {BUILD_KIND_LABEL[b.kind]}
+                        {model && (
+                          <>
+                            {" · "}
+                            <span className="m3d">3D</span>
+                          </>
+                        )}
+                      </small>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
     </>
   );
 }

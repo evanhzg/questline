@@ -1,16 +1,25 @@
 // Shared server views for every Minecraft pack (5.17): All the Mons (/atmons/...) and Vanilla,
 // ATM10 TTS, Homestead, All of Create (/mc/<pack>/...), plus the shared Questline Link mod page.
+// 5.17.1: every page opens on McHeader (the pack bar and the four sections), in place of the menu's list.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { mcPack, type Build, type McPackKey, type Walkthrough } from "@questline/minecraft";
+import {
+  isMcPackKey,
+  mcPack,
+  type Build,
+  type McPackKey,
+  type Walkthrough,
+} from "@questline/minecraft";
 import { itemNames, loadBuilds } from "@questline/minecraft/builds-store";
 import { structureKeys } from "@questline/minecraft/structures-store";
 import { loadWalkthrough } from "@questline/minecraft/walkthrough-store";
 import { AtmonsBookView } from "@/components/AtmonsBook";
-import { BuildsView } from "@/components/BuildsView";
-import { PageHead } from "@/components/PageHead";
+import { BuildParts } from "@/components/BuildParts";
+import { BuildsView, type WaitingModel } from "@/components/BuildsView";
+import { McHeader } from "@/components/McHeader";
 import { Shell } from "@/components/Shell";
 import { SituationCard } from "@/components/SituationCard";
+import { GhostButton } from "@/components/StepBuilds";
 import { StructureReview } from "@/components/StructureReview";
 import { StructureUpload } from "@/components/StructureUpload";
 import { StructureViewer } from "@/components/StructureViewer";
@@ -20,7 +29,7 @@ import { atmonsBook, atmonsChapter, atmonsDone } from "@/lib/atmons";
 import { currentGamePack, questRoute } from "@/lib/atmons-route";
 import { packTexts, translationStatus } from "@/lib/atmons-text";
 import { acceptedNotYetPublished, stepRefs, waitingBuilds } from "@/lib/builds";
-import { buildHref, modelHref, stepHref, type StepRef } from "@/lib/builds-view";
+import { modelHref, stepHref, upcomingBuilds, type StepRef } from "@/lib/builds-view";
 import { db } from "@/lib/db";
 import { listLinks } from "@/lib/mclink";
 import {
@@ -42,6 +51,14 @@ import {
   waitingStructures,
 } from "@/lib/structures";
 import { loadTailored } from "@/lib/tailor";
+import { shownPacks } from "@/lib/nav";
+
+/** Who is reading, in what language, and which packs they show. */
+async function reader() {
+  const { accountId, socketToken } = await signedIn();
+  const { prefs } = await loadPrefs(db(), accountId);
+  return { accountId, socketToken, lang: prefs.language, hiddenGames: prefs.hiddenGames };
+}
 
 export async function McBookPage({
   packKey,
@@ -52,9 +69,7 @@ export async function McBookPage({
 }) {
   const def = mcPack(packKey);
   if (!def) notFound();
-  const { accountId, socketToken } = await signedIn();
-  const lang = (await loadPrefs(db(), accountId)).prefs.language;
-  const fr = lang === "fr";
+  const { accountId, socketToken, lang, hiddenGames } = await reader();
   const book = await atmonsBook(db(), packKey, lang);
   const { chapter: wanted } = await searchParams;
   const pack = book && !wanted ? await currentGamePack(db(), packKey) : null;
@@ -70,24 +85,15 @@ export async function McBookPage({
       ])
     : [[], null, null, null, []];
 
-  const head =
-    def.kind === "vanilla"
-      ? fr
-        ? { title: "Pro", accent: "grès" }
-        : { title: "Advance", accent: "ments" }
-      : fr
-        ? { title: "Livre de ", accent: "quêtes" }
-        : { title: "Quest ", accent: "book" };
-
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
-      <PageHead kicker={`Module · ${def.name}`} title={head.title} accent={head.accent}>
-        {book && (
-          <Link className="btn ghost" href={`${def.href}/walkthrough`}>
-            {fr ? "Guide" : "Walkthrough"}
-          </Link>
-        )}
-      </PageHead>
+      <McHeader
+        packKey={packKey}
+        section="book"
+        accountId={accountId}
+        hiddenGames={hiddenGames}
+        lang={lang}
+      />
       {situation.length > 0 && <SituationCard views={situation} now={Date.now()} />}
       {book ? (
         <AtmonsBookView
@@ -158,11 +164,10 @@ export async function McWalkthroughPage({
 }) {
   const def = mcPack(packKey);
   if (!def) notFound();
-  const { accountId, socketToken } = await signedIn();
+  const { accountId, socketToken, lang, hiddenGames } = await reader();
   const { step, view: asked } = await searchParams;
   // A build's "pays off at" link names a step of the default walkthrough.
   const view = asked === "default" || typeof step === "string" ? "default" : "for-you";
-  const lang = (await loadPrefs(db(), accountId)).prefs.language;
   const fr = lang === "fr";
   const pack = await currentGamePack(db(), packKey);
   // The walkthrough and the builds library are shared pack data; the quests done, the route and the
@@ -211,18 +216,13 @@ export async function McWalkthroughPage({
 
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
-      <PageHead
-        kicker={`Module · ${def.name}`}
-        title={fr ? "Gui" : "Walk"}
-        accent={fr ? "de" : "through"}
-      >
-        <Link className="btn ghost" href={`${def.href}/builds`}>
-          {fr ? "Constructions" : "Builds"}
-        </Link>
-        <Link className="btn ghost" href={def.href}>
-          {def.bookLabel[lang]}
-        </Link>
-      </PageHead>
+      <McHeader
+        packKey={packKey}
+        section="walkthrough"
+        accountId={accountId}
+        hiddenGames={hiddenGames}
+        lang={lang}
+      />
       {shown ? (
         <>
           <ViewSwitch view={view} lang={lang} baseHref={def.href} />
@@ -279,10 +279,10 @@ export async function McWalkthroughPage({
 export async function McBuildsPage({ packKey }: { packKey: McPackKey }) {
   const def = mcPack(packKey);
   if (!def) notFound();
-  const { accountId, socketToken } = await signedIn();
+  const { accountId, socketToken, lang, hiddenGames } = await reader();
   const pack = await currentGamePack(db(), packKey);
   // The library is shared pack data; the drafts waiting for review are this account's own.
-  const [builds, waiting, onTheirWay, steps, models, owner, newModels] = pack
+  const [builds, waiting, onTheirWay, steps, models, owner, newModels, walkthrough, done] = pack
     ? await Promise.all([
         loadBuilds(db(), pack.id),
         waitingBuilds(db(), accountId, pack.id),
@@ -291,36 +291,36 @@ export async function McBuildsPage({ packKey }: { packKey: McPackKey }) {
         structureKeys(db(), pack.id),
         maySendStructures(db(), accountId),
         waitingStructures(db(), accountId, pack.id),
+        // Where you are, for the builds of your next steps (5.17.1).
+        loadWalkthrough(db(), pack.id),
+        atmonsDone(db(), accountId, pack.id, packKey),
       ])
-    : [[], [], [], {} as Record<string, StepRef>, new Set<string>(), false, []];
+    : [[], [], [], {} as Record<string, StepRef>, new Set<string>(), false, [], null, []];
+  const byStep = new Map<string, string[]>();
+  for (const b of builds) byStep.set(b.step, [...(byStep.get(b.step) ?? []), b.key]);
+  const upcoming = walkthrough ? upcomingBuilds(walkthrough.chapters, new Set(done), byStep) : [];
+  const modelsWaiting: WaitingModel[] = newModels.map((m) => ({
+    id: m.id,
+    key: m.key,
+    title: m.title,
+    note: `${
+      m.replaces === "row"
+        ? "in place of its machines in a row"
+        : m.replaces === "drawn"
+          ? "in place of the model Questline drew"
+          : "it has no model yet"
+    }, ${m.blocks.toLocaleString("en-US")} blocks`,
+  }));
 
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
-      <PageHead kicker={`Module · ${def.name}`} title="Bui" accent="lds">
-        <Link className="btn ghost" href={`${def.href}/walkthrough`}>
-          Walkthrough
-        </Link>
-      </PageHead>
-      {newModels.length > 0 && (
-        <section className="structure-waiting">
-          <h2>3D models from the AI, waiting for you</h2>
-          <ul>
-            {newModels.map((m) => (
-              <li key={m.id}>
-                <Link href={modelHref(m.key, def.href)}>{m.title}</Link>{" "}
-                <small>
-                  {m.replaces === "row"
-                    ? "in place of its machines in a row"
-                    : m.replaces === "drawn"
-                      ? "in place of the model Questline drew"
-                      : "it has no model yet"}
-                  , {m.blocks.toLocaleString("en-US")} blocks
-                </small>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <McHeader
+        packKey={packKey}
+        section="builds"
+        accountId={accountId}
+        hiddenGames={hiddenGames}
+        lang={lang}
+      />
       {pack ? (
         <BuildsView
           builds={builds}
@@ -329,6 +329,9 @@ export async function McBuildsPage({ packKey }: { packKey: McPackKey }) {
           steps={steps}
           models={[...models]}
           owner={owner}
+          upcoming={upcoming}
+          newModels={modelsWaiting}
+          packKey={packKey}
           baseHref={def.href}
         />
       ) : (
@@ -351,7 +354,7 @@ export async function McBuildDetailPage({
 }) {
   const def = mcPack(packKey);
   if (!def) notFound();
-  const { accountId, socketToken } = await signedIn();
+  const { accountId, socketToken, lang, hiddenGames } = await reader();
   const pack = await currentGamePack(db(), packKey);
   if (!pack) notFound();
   const row = await db().packBuild.findUnique({
@@ -360,11 +363,13 @@ export async function McBuildDetailPage({
   });
   if (!row) notFound();
   const build = row.content as unknown as Build;
-  const [view, owner, steps] = await Promise.all([
+  const [view, owner, steps, links] = await Promise.all([
     loadStructureView(db(), pack.id, buildKey),
     maySendStructures(db(), accountId),
     stepRefs(db(), pack.id),
+    listLinks(db(), accountId),
   ]);
+  const players = [...new Set(links.map((l) => l.playerName))];
   const [upload, waiting] = owner
     ? await Promise.all([
         lastUpload(db(), accountId, pack.id, buildKey),
@@ -381,26 +386,43 @@ export async function McBuildDetailPage({
       })
     : null;
   const where = steps[build.step];
-  // The head shows the title's last word in italic.
-  const words = build.title.split(" ");
-  const accent = words.pop() ?? "";
+  const kicker = [
+    KIND_NAME[build.kind],
+    view ? view.structure.size.join(" × ") : "",
+    view ? `${view.structure.blocks.length.toLocaleString("en-US")} blocks` : "",
+  ].filter(Boolean);
+  const gather = view?.materials ?? [];
 
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
-      <PageHead kicker={`${def.short} · in 3D`} title={words.join(" ")} accent={accent}>
-        <Link className="btn ghost" href={buildHref(buildKey, def.href)}>
-          All builds
+      <McHeader
+        packKey={packKey}
+        section="builds"
+        accountId={accountId}
+        hiddenGames={hiddenGames}
+        lang={lang}
+      />
+      <div className="build-head">
+        <Link className="back-link" href={`${def.href}/builds`}>
+          ← Builds
         </Link>
-      </PageHead>
-      <p className="summary">{build.summary}</p>
-      {where && (
-        <p className="hint">
-          Pays off at <Link href={stepHref(where.step, def.href)}>{where.title}</Link>
-        </p>
-      )}
+        <p className="wt-kicker">{kicker.join(" · ")}</p>
+        <h2 className="build-title">{build.title}</h2>
+        <p className="build-summary">{build.summary}</p>
+        {where && (
+          <Link className="payoff" href={stepHref(where.step, def.href)}>
+            Pays off at <b>{where.title}</b>
+          </Link>
+        )}
+      </div>
+
       {proposed && proposedView && (
-        <section className="structure-proposed">
-          <h2>The AI&apos;s 3D model, waiting for you</h2>
+        <details className="review-banner" open>
+          <summary>
+            <span className="review-dot" aria-hidden="true" />
+            <b>The AI drew a 3D model of this build: it waits for you</b>
+            <span className="review-open">Review</span>
+          </summary>
           <p className="hint">
             {proposed.about} {proposed.blocks.toLocaleString("en-US")} blocks,{" "}
             {proposed.size.join(" × ")}. Checked: only the pack&apos;s blocks, no creative or admin
@@ -416,27 +438,28 @@ export async function McBuildDetailPage({
             <aside className="build-side">
               <StructureReview id={proposed.id} />
               {proposedView.materials.length > 0 && (
-                <>
-                  <h2>It uses</h2>
+                <section className="side-card">
+                  <h3>It uses</h3>
                   <ul className="build-materials">
                     {proposedView.materials.map((m) => (
                       <li key={m.item}>
-                        {m.count} × {m.name}
+                        <span className="mono">{m.count}×</span> {m.name}
                       </li>
                     ))}
                   </ul>
-                </>
+                </section>
               )}
             </aside>
           </div>
-        </section>
+        </details>
       )}
+
       <div className="build-3d">
         <div>
           {view ? (
             <>
               <StructureViewer view={view} packId={pack.id} title={build.title} />
-              <small className="wt-source">
+              <small className="wt-source build-credit">
                 {view.source === "library" && view.structure.credit ? (
                   <>
                     A real build from{" "}
@@ -447,7 +470,7 @@ export async function McBuildDetailPage({
                     may differ.
                   </>
                 ) : view.source === "ai" ? (
-                  "Drawn by the AI from the build's parts, checked against the pack's blocks and accepted by the owner: a guide to the layout."
+                  "Drawn by the AI from the build's parts and accepted by the owner: a guide to the layout."
                 ) : view.source === "generated" ? (
                   "Drawn by Questline from the build's parts: a guide to the layout, not a copy of a real build."
                 ) : view.source === "capture" ? (
@@ -456,61 +479,119 @@ export async function McBuildDetailPage({
                   "From a structure file."
                 )}
               </small>
-              <p className="ghost-hint">
-                In game, <code>/ql ghost {buildKey}</code> places it as a see-through guide only you
-                see; a storage linked to it builds it from what it holds.
-              </p>
             </>
           ) : (
-            <p className="summary">
-              No 3D model of this build yet.
-              {owner
-                ? " Send one below: a structure file, or a capture from the game."
-                : " The owner adds them."}
-            </p>
-          )}
-          {owner && (
-            <section className="structure-send">
-              <h2>{view ? "Replace the 3D model" : "Add the 3D model"}</h2>
-              {upload && (
-                <p className={upload.status === "rejected" ? "error" : "hint"} role="status">
-                  {upload.status === "pending"
-                    ? `Your ${upload.source === "capture" ? "capture" : "file"} is waiting for the runner's next look.`
-                    : `Your last ${upload.source === "capture" ? "capture" : "file"} was turned down: ${upload.note}.`}
-                </p>
-              )}
-              <StructureUpload build={buildKey} replace={Boolean(view)} packKey={packKey} />
-              <p className="hint">
-                Or in game, as an operator with Questline Link: stand on one corner and type{" "}
-                <code>/ql capture pos1</code>, on the opposite corner <code>/ql capture pos2</code>,
-                then <code>/ql capture {buildKey}</code>. A box up to 64 blocks a side.
+            <div className="build-empty">
+              <BuildEmpty />
+              <p>
+                No 3D model of this build yet.
+                {owner ? " Add one in Model tools below." : " The owner adds them."}
               </p>
-            </section>
+            </div>
           )}
         </div>
         <aside className="build-side">
-          {view && view.materials.length > 0 && (
-            <>
-              <h2>To gather</h2>
+          {view && (
+            <section className="side-card in-game">
+              <h3>In game</h3>
+              <GhostButton build={buildKey} players={players} lang={lang} packKey={packKey} />
+              <small className="wt-source">
+                A see-through guide only you see, where you look. Or type{" "}
+                <code>/ql ghost {buildKey}</code>.
+              </small>
+            </section>
+          )}
+          {gather.length > 0 && (
+            <section className="side-card">
+              <h3>To gather</h3>
               <ul className="build-materials">
-                {view.materials.map((m) => (
+                {gather.map((m) => (
                   <li key={m.item}>
-                    {m.count} × {m.name}
+                    <span className="mono">{m.count}×</span> {m.name}
                   </li>
                 ))}
               </ul>
               <small className="wt-source">Every block in the model, counted.</small>
-            </>
+            </section>
           )}
-          <h2>Build it</h2>
-          <ol>
-            {build.steps.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ol>
+          <details className="side-card" open={!view}>
+            <summary>
+              <h3>Parts and cost</h3>
+            </summary>
+            <BuildParts build={build} />
+          </details>
         </aside>
       </div>
+
+      <section className="build-steps" aria-labelledby="build-steps-title">
+        <h2 id="build-steps-title">
+          Build it in {build.steps.length} step{build.steps.length > 1 ? "s" : ""}
+        </h2>
+        <ol>
+          {build.steps.map((s, i) => (
+            <li key={i}>
+              <span className="mono" aria-hidden="true">
+                {i + 1}
+              </span>
+              <p>{s}</p>
+            </li>
+          ))}
+        </ol>
+        <small className="wt-source">
+          {build.source === "questline"
+            ? "A classic, written into the library by Questline."
+            : `Drafted by the AI, checked against the pack's items, accepted${build.accepted ? ` on ${build.accepted.slice(0, 10)}` : ""}.`}
+        </small>
+      </section>
+
+      {owner && (
+        <details className="model-tools">
+          <summary>Model tools</summary>
+          <h3>{view ? "Replace the 3D model" : "Add the 3D model"}</h3>
+          {upload && (
+            <p className={upload.status === "rejected" ? "error" : "hint"} role="status">
+              {upload.status === "pending"
+                ? `Your ${upload.source === "capture" ? "capture" : "file"} is waiting for the runner's next look.`
+                : `Your last ${upload.source === "capture" ? "capture" : "file"} was turned down: ${upload.note}.`}
+            </p>
+          )}
+          <StructureUpload build={buildKey} replace={Boolean(view)} packKey={packKey} />
+          <p className="hint">
+            Or in game, as an operator with Questline Link: stand on one corner and type{" "}
+            <code>/ql capture pos1</code>, on the opposite corner <code>/ql capture pos2</code>,
+            then <code>/ql capture {buildKey}</code>. A box up to 64 blocks a side.
+          </p>
+        </details>
+      )}
     </Shell>
+  );
+}
+
+const KIND_NAME: Record<Build["kind"], string> = {
+  farm: "Farm",
+  processing: "Processing",
+  autocrafting: "Auto-crafting",
+  storage: "Storage",
+  power: "Power",
+  other: "Build",
+};
+
+function BuildEmpty() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width="64"
+      height="64"
+      fill="none"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        d="M10 2.5 17 6.25v7.5L10 17.5 3 13.75v-7.5Zm-7 3.75L10 10l7-3.75M10 10v7.5"
+        strokeDasharray="1.5 1.5"
+        strokeWidth="0.8"
+      />
+    </svg>
   );
 }
 
@@ -518,24 +599,36 @@ export async function McBuildDetailPage({
  * Questline Link's download (5.16.1, shared across Minecraft packs in 5.17): the jar of the mod's
  * current version, from its GitHub release, and how to put it on a server and on a player's game.
  */
-export async function McModDownloadPage() {
-  const { accountId, socketToken } = await signedIn();
+export async function McModDownloadPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ pack?: string | string[] }>;
+}) {
+  const { accountId, socketToken, lang, hiddenGames } = await reader();
+  const asked = (await searchParams)?.pack;
+  // The header shows the pack you came from, else the first one you show.
+  const packKey: McPackKey =
+    typeof asked === "string" && isMcPackKey(asked)
+      ? asked
+      : ((shownPacks(hiddenGames)[0]?.key ?? "atmons") as McPackKey);
+  const walk = `${mcPack(packKey)!.href}/walkthrough`;
   const mod = modRelease();
-  const [prefs, links, published] = await Promise.all([
-    loadPrefs(db(), accountId),
+  const [links, published] = await Promise.all([
     listLinks(db(), accountId),
     modJarPublished(mod.version),
   ]);
-  const fr = prefs.prefs.language === "fr";
+  const fr = lang === "fr";
   const players = [...new Set(links.map((l) => l.playerName))];
 
   return (
     <Shell accountId={accountId} socketToken={socketToken}>
-      <PageHead kicker="Module · Minecraft" title="Questline " accent="Link">
-        <Link className="btn ghost" href="/atmons/walkthrough">
-          {fr ? "Guide" : "Walkthrough"}
-        </Link>
-      </PageHead>
+      <McHeader
+        packKey={packKey}
+        section="mod"
+        accountId={accountId}
+        hiddenGames={hiddenGames}
+        lang={lang}
+      />
 
       <section className="mod-download" aria-labelledby="mod-get">
         <p className="mod-kicker mono">
@@ -637,15 +730,14 @@ export async function McModDownloadPage() {
               {fr ? (
                 <>
                   <code>/ql</code> liste les commandes ; <code>/ql next</code> donne l&apos;étape
-                  suivante ; le bouton Fantôme en jeu du{" "}
-                  <Link href="/atmons/walkthrough">guide</Link> place une construction là où vous
-                  regardez.
+                  suivante ; le bouton Fantôme en jeu du <Link href={walk}>guide</Link> place une
+                  construction là où vous regardez.
                 </>
               ) : (
                 <>
                   <code>/ql</code> lists the commands; <code>/ql next</code> gives the next step;
-                  the Ghost in game button of the{" "}
-                  <Link href="/atmons/walkthrough">walkthrough</Link> places a build where you look.
+                  the Ghost in game button of the <Link href={walk}>walkthrough</Link> places a
+                  build where you look.
                 </>
               )}
             </span>

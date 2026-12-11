@@ -232,3 +232,26 @@ export function upNext<
     after: next?.step ?? null,
   };
 }
+
+/** The small markers of a step's row (5.17.1), in the order they show. */
+export type StepMark = "3d" | "key" | "warn" | "ai" | "optional" | "secret";
+
+/**
+ * What a step's row marks: a build with a 3D model, a checkpoint (KEY: it opens a lot after it), a
+ * warning, the AI's change, optional, secret. `models` says whether the step has a build in 3D.
+ */
+export function stepMarks(
+  step: Pick<WalkthroughStep, "details" | "optional" | "secret"> & {
+    tailor?: { added?: unknown; moved?: unknown };
+  },
+  models: boolean,
+): StepMark[] {
+  const out: StepMark[] = [];
+  if (models) out.push("3d");
+  if (step.details.some((d) => d.kind === "checkpoint")) out.push("key");
+  if (step.details.some((d) => d.kind === "warning")) out.push("warn");
+  if (step.tailor?.added || step.tailor?.moved) out.push("ai");
+  if (step.secret) out.push("secret");
+  else if (step.optional) out.push("optional");
+  return out;
+}
