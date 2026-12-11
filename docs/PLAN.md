@@ -660,6 +660,8 @@ Two guards keep your plans yours. The VPS runner, signed in to your Pro plan, re
 
 This fits the existing phases: accounts and privacy in phase 0, friends' own AI in phase 5, playing together in phase 6.
 
+Added on 2026-12-11 to Phase 7: 7.7 makes the friends system real (friends from invites, sharing per friend and per item through row-level security, presence, a redesigned friends page, friends' shared progress across the app), and 7.8 adds profile pages, renaming and a regrouped account settings page. Playing together stays 8.5, on top of 7.7.
+
 ## GTA 6: completion tracker
 
 Added on 2026-12-08 as Phase 2. The goal is every completion the game has: the main story, missions per group and type, side activities, vehicles, animals, collectibles, properties and achievements. The list of categories and their items comes from sources checked when the pack is built (2.1), each with a confidence, as for MW4; the game's own screens are the authority.

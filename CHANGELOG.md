@@ -9,6 +9,14 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.9.1
+
+Plan: two more Phase 7 tasks, at the owner's request (2026-12-11); Phase 7 now runs weeks 18 to 20.
+
+- **7.7 Friends, redesigned and wired in** (Claude, Opus 5.5 high, 2 sessions, 6 to 8% of the week): real friends from accepted invites with requests, remove and block; sharing per friend and per item, off by default, read through row-level security; presence; a redesigned `/friends` page in place of the preview; friends' shared progress on the game pages and Home. Its sharing policies are why Claude takes it.
+- **7.8 Profile pages and account settings** (Gemini 4 Hydrogen high, 1 session, after 7.7; Claude's review about 1%): your profile page and what each friend sees of it, a display name and a unique handle, and Settings > Account regrouped.
+- The Phase 7 gate adds: a friend sees only what you shared with them. 8.5, playing together, now builds on 7.7.
+
 ## 7.9.0
 
 Task 7.6, finished late: Questline in the Claude app. The MCP server is a custom connector with OAuth sign-in, so you (and each friend, in their own Claude) can talk to your quests from the Claude app on your phone or PC.

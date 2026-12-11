@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "phases": [
     {
       "id": "p0",
@@ -607,8 +607,8 @@
     {
       "id": "p7",
       "name": "P7 Autonomy and evolution",
-      "weeks": "Weeks 18 to 19",
-      "blurb": "The AI earns more freedom, and friends bring their own AI.",
+      "weeks": "Weeks 18 to 20",
+      "blurb": "The AI earns more freedom, friends bring their own AI, and friends, sharing and profiles become real.",
       "items": [
         {
           "kind": "step",
@@ -675,9 +675,29 @@
           "effort": "high"
         },
         {
+          "kind": "step",
+          "id": "7.7",
+          "title": "Friends, redesigned and wired in",
+          "status": "planned",
+          "note": "Claude, Opus 5.5 high, 2 sessions: real friends from invites (requests, remove, block), sharing per friend (availability, a goal, a game's progress) read through row-level security, presence over Socket.IO, a redesigned /friends page, and friends' shared progress on the game pages and Home",
+          "agent": "Claude",
+          "model": "Opus 5.5",
+          "effort": "high"
+        },
+        {
+          "kind": "step",
+          "id": "7.8",
+          "title": "Profile pages and account settings",
+          "status": "planned",
+          "note": "Gemini 4 Hydrogen high, 1 session, after 7.7: your profile page and what each friend sees of it, renaming (display name and a unique handle), and Settings > Account regrouped (profile, linked accounts, devices, connected apps, export, delete)",
+          "agent": "Gemini",
+          "model": "Gemini 4 Hydrogen (High)",
+          "effort": "high"
+        },
+        {
           "kind": "line",
           "level": "major",
-          "label": "one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan",
+          "label": "one area runs at L2 for two weeks, evolution signals cite their evidence, and a friend's AI job runs on their own plan, and a friend sees only what you shared with them",
           "state": "pending"
         }
       ]
@@ -721,7 +741,7 @@
           "id": "8.5",
           "title": "Playing together with friends",
           "status": "planned",
-          "note": ""
+          "note": "Built on 7.7: play-together blocks where shared free time overlaps, team goals, side-by-side progress"
         },
         {
           "kind": "line",
