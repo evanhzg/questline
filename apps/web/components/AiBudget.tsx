@@ -155,7 +155,12 @@ export function AiRunner({ socketToken }: { socketToken: string }) {
               {b.running + b.queued > 0 && ` · ${b.running + b.queued} queued`}
             </p>
           )}
-          <h3 style={{ marginTop: 14 }}>Recent ledger</h3>
+          <div className="live-head" style={{ marginTop: 14 }}>
+            <h3>Recent ledger</h3>
+            <Link href="/ledger" className="quiet">
+              Full ledger
+            </Link>
+          </div>
           {b.recent.length === 0 ? (
             <p className="live-note">No AI runs yet.</p>
           ) : (

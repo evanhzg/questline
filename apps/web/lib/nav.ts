@@ -48,6 +48,7 @@ export const ENTRIES: NavEntry[] = [
     ],
   },
   { href: "/planner", label: "Planner", icon: "planner" },
+  { href: "/ledger", label: "Ledger", icon: "ledger" },
   { href: "/coach", label: "Coach", icon: "coach", preview: true },
   { href: "/progress", label: "Roadmap", icon: "roadmap" },
   { href: "/friends", label: "Friends", icon: "friends", preview: true },

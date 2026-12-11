@@ -9,6 +9,14 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.4.0
+
+Task 7.4: Ledger dashboard — acceptance per job and area, usage per accepted change, estimate accuracy, and overridden proposals with your reasons (owner confirmed all three choices via Pane; Gemini 4 Hydrogen Medium).
+
+- **Ledger aggregation (`apps/web/lib/ledger.ts`).** `loadLedger` and `summarizeLedger` read `AiRun`, `Proposal`, `Block`, `Task`, `Account.autonomy` and `MetricSnapshot` (`pace:*`) under `asAccount` (RLS) over a 7, 30 or 90-day window (default 30): acceptance rate and runs per job, acceptance and autonomy level per area, week % / USD / tokens per accepted change, estimate accuracy (within ±25% or ±10 min of completed task estimates plus `pace:*` snapshots), and overridden proposals (rejected, undone, edited or partial, with written reasons and edit/undo notes).
+- **Ledger page, API & navigation (`/ledger`, `/api/ai/ledger`).** Added **Ledger** to the main navigation rail (`apps/web/lib/nav.ts`, `Icon.tsx`), linked from the live rail's **Recent ledger** (`AiBudget.tsx`) and **Settings › AI autonomy** (`settings/page.tsx`). `LedgerDashboard` provides 7 / 30 / 90 day switching and a **With reason only** filter on overrides.
+- **Checks.** Unit tests (`ledger.test.ts`), `typecheck`, full `@questline/web` tests, `next build`, `roadmap:check`, and `prettier --check .` pass. Postgres DB tests (`ledger.test.ts` RLS check) run in CI; page not opened in a browser locally.
+
 ## 7.2.0
 
 Task 7.2: Evolution signals — plateau, acceleration, fatigue and drift, detected by rules and proposed with cited evidence (owner confirmed all four design choices via Pane; Gemini 4 Hydrogen High).

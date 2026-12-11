@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
@@ -81,6 +82,7 @@ export default async function Settings() {
           <h2>
             <em>AI autonomy</em>
           </h2>
+          <Link href="/ledger">Ledger dashboard →</Link>
         </div>
         <AutonomySettings initial={autonomy} />
       </section>
