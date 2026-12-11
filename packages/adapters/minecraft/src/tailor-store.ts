@@ -7,7 +7,6 @@ import { plain } from "./book";
 import {
   GAME_KEY,
   questOf,
-  questPrefix,
   type ChapterContent,
   type PackContent,
   type QuestCriteria,
@@ -54,10 +53,15 @@ export function bookChapters(content: Pick<PackContent, "groups" | "chapters">):
 /** The pack's quests as the pathfinder reads them. A pack never changes once loaded, so callers may cache this. */
 export async function readRouteQuests(db: Pick<Db, "node">, pack: RoutePack): Promise<RouteQuests> {
   const nodes = await db.node.findMany({
-    where: { packId: pack.id, packRef: { startsWith: questPrefix(pack.gameKey ?? GAME_KEY) } },
+    where: { packId: pack.id },
     select: { packRef: true, title: true, criteria: true },
   });
-  const nodeOf = new Map(nodes.map((n) => [questOf(n.packRef)!, n]));
+  const nodeOf = new Map(
+    nodes.flatMap((n) => {
+      const id = questOf(n.packRef);
+      return id ? ([[id, n]] as const) : [];
+    }),
+  );
   const quests: RouteQuest[] = [];
   const byId: RouteQuests["byId"] = new Map();
   for (const chapter of bookChapters(pack.content)) {
@@ -169,7 +173,7 @@ export async function accountProgress(
         where: {
           accountId,
           state: { in: ["done", "skipped"] },
-          node: { packId, packRef: { startsWith: questPrefix(gameKey) } },
+          node: { packId },
         },
         select: { state: true, updatedAt: true, node: { select: { packRef: true } } },
       }),
@@ -180,7 +184,8 @@ export async function accountProgress(
   const skipped = new Set<string>();
   const finished: AccountProgress["finished"] = [];
   for (const r of rows) {
-    const id = questOf(r.node.packRef)!;
+    const id = questOf(r.node.packRef);
+    if (!id) continue;
     if (r.state === "skipped") skipped.add(id);
     else {
       done.add(id);

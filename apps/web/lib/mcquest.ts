@@ -10,7 +10,6 @@ import {
   currentPack,
   GAME_KEY,
   questOf,
-  questPrefix,
   ref,
   type PackContent,
   type QuestCriteria,
@@ -87,20 +86,23 @@ async function loadPack(db: Db, gameKey: string): Promise<Pack | null> {
 }
 
 /** The account's done and set-aside quests in the pack. */
-async function questStates(db: Db, accountId: string, packId: string, gameKey = GAME_KEY) {
+async function questStates(db: Db, accountId: string, packId: string, _gameKey = GAME_KEY) {
   const rows = await asAccount(db, accountId, (tx) =>
     tx.progress.findMany({
       where: {
         accountId,
         state: { in: ["done", "skipped"] },
-        node: { packId, packRef: { startsWith: questPrefix(gameKey) } },
+        node: { packId },
       },
       select: { state: true, node: { select: { packRef: true } } },
     }),
   );
   const done = new Set<string>();
   const skipped = new Set<string>();
-  for (const r of rows) (r.state === "done" ? done : skipped).add(questOf(r.node.packRef)!);
+  for (const r of rows) {
+    const id = questOf(r.node.packRef);
+    if (id) (r.state === "done" ? done : skipped).add(id);
+  }
   return { done, skipped };
 }
 

@@ -9,7 +9,6 @@ import {
   currentPack,
   GAME_KEY,
   questOf,
-  questPrefix,
   ref,
   type ChapterContent,
   type ChapterGroup,
@@ -70,17 +69,22 @@ export async function atmonsBook(
 }
 
 /** The ids of the quests the account has done in a pack. */
-export const atmonsDone = (db: Db, accountId: string, packId: string, gameKey = GAME_KEY) =>
+export const atmonsDone = (db: Db, accountId: string, packId: string, _gameKey = GAME_KEY) =>
   asAccount(db, accountId, async (tx) => {
     const rows = await tx.progress.findMany({
       where: {
         accountId,
         state: "done",
-        node: { packId, packRef: { startsWith: questPrefix(gameKey) } },
+        node: { packId },
       },
       select: { node: { select: { packRef: true } } },
     });
-    return rows.map((r) => questOf(r.node.packRef)!).sort();
+    return rows
+      .flatMap((r) => {
+        const id = questOf(r.node.packRef);
+        return id ? [id] : [];
+      })
+      .sort();
   });
 
 /** One chapter's quests, with the names of the quests elsewhere they wait on. */
