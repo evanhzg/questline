@@ -14,6 +14,8 @@
     "build:exe": "node scripts/build-exe.mjs"
   },
   "dependencies": {
+    "@laihoe/demoparser2": "0.42.3",
+    "@questline/cs2": "workspace:*",
     "@questline/mw4": "workspace:*",
     "@questline/runner": "workspace:*",
     "tsx": "^4.20.0"

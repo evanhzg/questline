@@ -5338,6 +5338,15 @@ a.who:hover b {
 .cs2-matches .what small {
   display: block;
 }
+/* 6.2: a match whose demo the desktop agent read. */
+.cs2-demo {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  font: 500 11px/16px var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .leetify {
   margin: 8px 0 24px;
 }

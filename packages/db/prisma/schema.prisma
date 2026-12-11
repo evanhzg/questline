@@ -155,6 +155,7 @@ model Account {
   shareCards       ShareCard[]
   cs2Link          Cs2Link?
   cs2Matches       Cs2Match[]
+  cs2Demos         Cs2Demo[]
   linkCodes        LinkCode[]
   mcLinks          MinecraftLink[]
   mcSituations     MinecraftSituation[]
@@ -224,13 +225,14 @@ model Cs2Link {
   updatedAt      DateTime  @updatedAt
 }
 
-/// A CS2 match, read from FACEIT with the member's line (6.1); 6.2's demos add more sources.
+/// A CS2 match: from FACEIT with the member's line (6.1), or from a Premier or Competitive demo the
+/// desktop agent read (6.2, source "valve").
 model Cs2Match {
   id        String   @id @default(cuid())
   accountId String
   account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  source    String // "faceit"
-  sourceId  String // FACEIT match id
+  source    String // "faceit" | "valve"
+  sourceId  String // FACEIT match id, or the demo's name (match730_...)
   playedAt  DateTime
   map       String?
   mode      String? // "faceit" | "premier" | "competitive"
@@ -241,9 +243,34 @@ model Cs2Match {
   /// Links back to the source (FACEIT's match room).
   meta      Json?
   createdAt DateTime @default(now())
+  demo      Cs2Demo?
 
   @@unique([accountId, source, sourceId])
   @@index([accountId, playedAt])
+}
+
+/// A match's round events, read from its demo by the desktop agent (6.2). Never the demo itself.
+model Cs2Demo {
+  matchId   String   @id
+  match     Cs2Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// DEMO_FORMAT of @questline/cs2.
+  format    Int
+  map       String
+  rounds    Int
+  /// The member's number in doc.players.
+  player    Int
+  /// The member's line by the demo's rules (demoLine): KAST, openings, trades, clutches, utility...
+  line      Json
+  /// The DemoDoc: players, rounds, kills, damage, utility, blinds, positions.
+  doc       Json
+  fileName  String?
+  deviceId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([accountId])
 }
 
 model ShareCard {

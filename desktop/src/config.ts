@@ -16,6 +16,10 @@ export type Config = {
   folders: string[];
   /** Steam app ids to watch; empty watches every game's screenshots (other games are ignored). */
   steamApps: string[];
+  /** CS2 demos (6.2): read them at all. */
+  demos: boolean;
+  /** Demo folders to watch besides Downloads and CS2's replays folder. */
+  demoFolders: string[];
 };
 
 const list = (v: string | undefined) =>
@@ -34,5 +38,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     tesseract: env.QUESTLINE_TESSERACT || undefined,
     folders: list(env.QUESTLINE_SCREENSHOTS),
     steamApps: list(env.QUESTLINE_STEAM_APPS),
+    demos: !/^(0|off|false|no)$/i.test(env.QUESTLINE_CS2_DEMOS ?? ""),
+    demoFolders: list(env.QUESTLINE_DEMOS),
   };
 }

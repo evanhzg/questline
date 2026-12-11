@@ -1,4 +1,5 @@
-// The newest CS2 matches (6.1): one row each, the figures that matter at a glance.
+// The newest CS2 matches (6.1): one row each, the figures that matter at a glance. A match whose demo
+// the desktop agent read (6.2) adds KAST and opening duels, and a demo tag.
 import type { Cs2MatchView } from "@/lib/cs2/ingest";
 
 export const mapName = (m: string | null) =>
@@ -32,11 +33,18 @@ export function Cs2Matches({ matches }: { matches: Cs2MatchView[] }) {
           <>
             <b>{mapName(m.map)}</b>
             {m.score && <span className="mono">{m.score}</span>}
+            {m.demo && (
+              <span className="cs2-demo" title={`Read from the demo: ${m.demo.rounds} rounds`}>
+                demo
+              </span>
+            )}
           </>
         );
         return (
           <li key={m.id}>
-            <span className="when">{when(m.playedAt)} · FACEIT</span>
+            <span className="when">
+              {when(m.playedAt)} · {m.source === "faceit" ? "FACEIT" : "Matchmaking"}
+            </span>
             <span className="what">
               {m.url ? (
                 <a href={m.url} rel="noreferrer" target="_blank">
@@ -49,6 +57,8 @@ export function Cs2Matches({ matches }: { matches: Cs2MatchView[] }) {
                 <small className="mono">
                   {fmt(s.kills)}-{fmt(s.deaths)}-{fmt(s.assists)} · ADR {fmt(s.adr)} · HS{" "}
                   {fmt(s.hsPct)}%{s.eloAfter !== undefined && ` · Elo ${s.eloAfter}`}
+                  {m.demo &&
+                    ` · KAST ${m.demo.kast}% · Opening ${m.demo.openingKills}/${m.demo.openingDeaths}`}
                 </small>
               ) : (
                 <small>No figures for this match.</small>

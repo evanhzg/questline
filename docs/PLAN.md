@@ -242,9 +242,11 @@ The CS2 module reuses what your hub already collects, adds round-level detail fr
 | FACEIT Data API v4 | Match history, per-match stats, Elo and level | Server API key, polled after each match |
 | Leetify Public API | Aim, utility, positioning and clutch ratings, compared with your rank | Public API, within its developer guidelines |
 | Valve match history | Share codes for Premier and Competitive matches | `GetNextMatchSharingCode` with your match-history authentication code |
-| Demos | Round-by-round kills, deaths, positions, utility and trades | demoparser2, as in the Caster HUD, run by the desktop agent to keep the load off the VPS; fetched soon after each match, since official demos expire |
+| Demos | Round-by-round kills, deaths, positions, utility and trades | demoparser2, run by the desktop agent to keep the load off the VPS: FACEIT's from Downloads (or FACEIT's Downloads API), Premier's from CS2's replays folder (6.2) |
 | Game State Integration | Live map, mode, score and session length | The GSI config the hub and HUD already use |
 | RE5 plugin | Retakes, duels and practice stats from your servers | Its database, read-only |
+
+Built in 6.2, session 1 (2026-12-11): the desktop agent reads demos with demoparser2 (its Node binding) and sends the round events, never the demo: kills and deaths with positions and places, damage capped at the health left, grenades where they went off, flashes, the bomb and its site, trades (5 seconds), and every player's place every 5 seconds. FACEIT's demo links now need a separate Downloads API token that FACEIT gives on application, so the agent reads the demos the member downloads from the match room (Downloads), and the server hands out FACEIT's links itself once `FACEIT_DOWNLOADS_TOKEN` is set. Premier and Competitive demos come from CS2's replays folder after Download in the game's Watch tab. The server keeps one `Cs2Demo` per match with the member's line by rules (`@questline/cs2`: KAST, opening duels, trades, clutches, multi-kills, utility damage, enemies flashed); a Valve demo makes its own match. Session 2 builds the per-round tables and figures by map and side.
 
 Built in 6.1 (2026-12-11): the hub is not used; Questline calls FACEIT and Leetify itself, every hour per member. Steam's match codes were left out (owner's choice): Premier matches show through Leetify, live, until 6.2 reads demos. Leetify's developer rules allow an 8-hour cache at most and no history built from its data, so its figures are shown live and never kept; trends come from FACEIT and demos.
 

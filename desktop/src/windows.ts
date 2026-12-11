@@ -1,7 +1,8 @@
 // Runs the agent's PowerShell scripts. The agent is meant for Node on Windows; it also runs from WSL,
 // where Windows programs are reachable and paths are converted both ways with wslpath.
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { release } from "node:os";
+import { homedir, release } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const isWsl =
@@ -61,6 +62,22 @@ export function startScript(name: string, args: string[], onLine: (line: string)
   child.stderr.setEncoding("utf8");
   child.stderr.on("data", (chunk: string) => (errors += chunk));
   return { child, errors: () => errors.trim() };
+}
+
+/** The Windows user's Downloads folder, where a browser saves FACEIT's demos. */
+export function downloadsFolder(): string | undefined {
+  if (process.platform === "win32") return join(homedir(), "Downloads");
+  if (!isWsl) return undefined;
+  try {
+    const profile = execFileSync("cmd.exe", ["/c", "echo %USERPROFILE%"], {
+      encoding: "utf8",
+      windowsHide: true,
+      cwd: "/mnt/c",
+    }).trim();
+    return profile && !profile.includes("%") ? join(localPath(profile), "Downloads") : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Steam's install folder, from the registry. */

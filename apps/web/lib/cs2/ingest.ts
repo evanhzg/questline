@@ -143,6 +143,8 @@ export interface Cs2MatchView {
   score: string | null;
   stats: Record<string, number> | null;
   url: string | null;
+  /** The member's line from the match's demo (6.2), when the desktop agent read it. */
+  demo: { rounds: number; kast: number; openingKills: number; openingDeaths: number } | null;
 }
 
 export interface Cs2View {
@@ -162,7 +164,12 @@ export async function loadCs2(
   const [link, matches] = await asAccount(db, accountId, (tx) =>
     Promise.all([
       tx.cs2Link.findUnique({ where: { accountId } }),
-      tx.cs2Match.findMany({ where: { accountId }, orderBy: { playedAt: "desc" }, take }),
+      tx.cs2Match.findMany({
+        where: { accountId },
+        orderBy: { playedAt: "desc" },
+        take,
+        include: { demo: { select: { rounds: true, line: true } } },
+      }),
     ]),
   );
   return {
@@ -183,6 +190,17 @@ export async function loadCs2(
       score: m.score,
       stats: (m.stats as Record<string, number> | null) ?? null,
       url: ((m.meta as { url?: string } | null)?.url as string | undefined) ?? null,
+      demo: m.demo
+        ? (() => {
+            const l = m.demo.line as Record<string, number>;
+            return {
+              rounds: m.demo.rounds,
+              kast: l.kast ?? 0,
+              openingKills: l.openingKills ?? 0,
+              openingDeaths: l.openingDeaths ?? 0,
+            };
+          })()
+        : null,
     })),
   };
 }

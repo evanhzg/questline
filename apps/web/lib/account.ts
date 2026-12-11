@@ -113,6 +113,7 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       shareCards,
       cs2Link,
       cs2Matches,
+      cs2Demos,
     ] = await Promise.all([
       tx.device.findMany(by),
       tx.progress.findMany(by),
@@ -150,6 +151,8 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       tx.shareCard.findMany(by),
       tx.cs2Link.findUnique({ where: { accountId } }),
       tx.cs2Match.findMany(by),
+      // 6.2: the round events read from your demos (the demos themselves stay on your PC).
+      tx.cs2Demo.findMany(by),
     ]);
     return {
       exportedAt: now.toISOString(),
@@ -187,6 +190,7 @@ export async function exportAccount(db: Db, accountId: string, now = new Date())
       shareCards,
       cs2Link,
       cs2Matches,
+      cs2Demos,
     };
   });
 }

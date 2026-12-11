@@ -583,8 +583,8 @@
           "kind": "step",
           "id": "6.2",
           "title": "Demo pipeline",
-          "status": "planned",
-          "note": "",
+          "status": "doing",
+          "note": "Session 1 done (7.13.0): the desktop agent reads each demo (FACEIT's from Downloads, Premier's from CS2's replays folder) and sends the round events; the server keeps them with your line. Next: per-round tables and figures by map and side",
           "agent": "Claude",
           "model": "Opus 5.5",
           "effort": "high"
