@@ -10,7 +10,6 @@ import {
   currentPack,
   GAME_KEY,
   questOf,
-  QUEST_REF,
   ref,
   type PackContent,
   type QuestCriteria,
@@ -81,30 +80,35 @@ export { chapterOrder };
 
 async function loadPack(db: Db, gameKey: string): Promise<Pack | null> {
   const pack = await currentPack(db, gameKey);
-  return pack ? { id: pack.id, content: pack.content as unknown as PackContent } : null;
+  return pack
+    ? { id: pack.id, gameKey: pack.gameKey, content: pack.content as unknown as PackContent }
+    : null;
 }
 
 /** The account's done and set-aside quests in the pack. */
-async function questStates(db: Db, accountId: string, packId: string) {
+async function questStates(db: Db, accountId: string, packId: string, _gameKey = GAME_KEY) {
   const rows = await asAccount(db, accountId, (tx) =>
     tx.progress.findMany({
       where: {
         accountId,
         state: { in: ["done", "skipped"] },
-        node: { packId, packRef: { startsWith: QUEST_REF } },
+        node: { packId },
       },
       select: { state: true, node: { select: { packRef: true } } },
     }),
   );
   const done = new Set<string>();
   const skipped = new Set<string>();
-  for (const r of rows) (r.state === "done" ? done : skipped).add(questOf(r.node.packRef)!);
+  for (const r of rows) {
+    const id = questOf(r.node.packRef);
+    if (id) (r.state === "done" ? done : skipped).add(id);
+  }
   return { done, skipped };
 }
 
-async function questsOf(db: Db, packId: string, ids: string[]) {
+async function questsOf(db: Db, packId: string, ids: string[], gameKey = GAME_KEY) {
   const nodes = await db.node.findMany({
-    where: { packId, packRef: { in: ids.map(ref.quest) } },
+    where: { packId, packRef: { in: ids.map((id) => ref.quest(id, gameKey)) } },
     select: { packRef: true, title: true, criteria: true },
   });
   return new Map(
@@ -142,7 +146,7 @@ async function findNext(db: Db, accountId: string, pack: Pack, lang: Lang): Prom
 
 async function stepFor(db: Db, pack: Pack, id: string, lang: Lang): Promise<Step | null> {
   const chapter = pack.content.chapters.find((c) => c.quests.includes(id));
-  const q = (await questsOf(db, pack.id, [id])).get(id);
+  const q = (await questsOf(db, pack.id, [id], pack.gameKey ?? GAME_KEY)).get(id);
   if (!chapter || !q) return null;
   const t = await packTexts(db, pack.id, lang);
   return {
@@ -164,7 +168,7 @@ export async function nextStep(
   const pack = await loadPack(db, gameKey);
   if (!pack) return null;
   const [{ done }, effective] = await Promise.all([
-    questStates(db, accountId, pack.id),
+    questStates(db, accountId, pack.id, gameKey),
     accountLang(db, accountId, lang),
   ]);
   const t = tally(pack.content.chapters, done);
@@ -190,7 +194,7 @@ export async function markStep(
   const pack = await loadPack(db, gameKey);
   if (!pack) return null;
   const [before, effective] = await Promise.all([
-    questStates(db, accountId, pack.id),
+    questStates(db, accountId, pack.id, gameKey),
     accountLang(db, accountId, lang),
   ]);
   const target = quest
@@ -201,16 +205,22 @@ export async function markStep(
     if (how === "done") {
       nodeId = await setAtmons(db, accountId, { quest: target.quest, done: true }, gameKey);
     } else {
-      nodeId = await setAside(db, accountId, pack.id, target.quest);
+      nodeId = await setAside(db, accountId, pack.id, target.quest, gameKey);
     }
   }
   const after = await nextStep(db, accountId, gameKey, effective);
   return { changed: nodeId ? target : null, nodeId, step: after!.step, book: after!.book };
 }
 
-async function setAside(db: Db, accountId: string, packId: string, quest: string) {
+async function setAside(
+  db: Db,
+  accountId: string,
+  packId: string,
+  quest: string,
+  gameKey = GAME_KEY,
+) {
   const node = await db.node.findUnique({
-    where: { packId_packRef: { packId, packRef: ref.quest(quest) } },
+    where: { packId_packRef: { packId, packRef: ref.quest(quest, gameKey) } },
     select: { id: true },
   });
   if (!node) return null;
@@ -256,7 +266,7 @@ export async function whereItem(
       WHERE "packId" = ${pack.id}
         AND ("criteria"->'tasks' @> ${asTask}::jsonb OR "criteria"->'rewards' @> ${asReward}::jsonb)
       LIMIT 200`,
-    questStates(db, accountId, pack.id),
+    questStates(db, accountId, pack.id, gameKey),
     accountLang(db, accountId, lang),
   ]);
   const t = await packTexts(db, pack.id, effective);

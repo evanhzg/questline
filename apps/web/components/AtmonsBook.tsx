@@ -174,6 +174,8 @@ export function AtmonsBookView({
   missing,
   initialDone,
   socketToken,
+  packKey = "atmons",
+  baseHref = "/atmons",
 }: {
   book: AtmonsBook;
   /** The chapter open, or null for the list of chapters. */
@@ -186,7 +188,12 @@ export function AtmonsBookView({
   missing: boolean;
   initialDone: string[];
   socketToken: string;
+  /** Pack key for multi-pack API routes (5.17). */
+  packKey?: string;
+  /** Base route for chapter links (5.17), e.g. `/atmons` or `/mc/vanilla`. */
+  baseHref?: string;
 }) {
+  const qs = packKey !== "atmons" ? `?pack=${encodeURIComponent(packKey)}` : "";
   const [done, setDone] = useState(() => new Set(initialDone));
   const [filter, setFilter] = useState<Filter>("all");
   const [error, setError] = useState<string | null>(null);
@@ -196,14 +203,14 @@ export function AtmonsBookView({
 
   const reload = useCallback(async () => {
     try {
-      const res = await fetch("/api/atmons", { cache: "no-store" });
+      const res = await fetch(`/api/atmons${qs}`, { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { done: string[] };
       if (!pending.current) setDone(new Set(body.done));
     } catch {
       setError("Could not refresh your progress. Check your connection.");
     }
-  }, []);
+  }, [qs]);
 
   useEffect(() => {
     const { socket, release } = openSocket(socketToken);
@@ -226,7 +233,7 @@ export function AtmonsBookView({
     pending.current++;
     queue.current = queue.current.then(async () => {
       try {
-        const res = await fetch("/api/atmons", {
+        const res = await fetch(`/api/atmons${qs}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ quest, done: mark }),
@@ -276,7 +283,7 @@ export function AtmonsBookView({
     return (
       <>
         <p>
-          <Link href="/atmons">← All chapters</Link>
+          <Link href={baseHref}>← All chapters</Link>
         </p>
         <div className="section-head">
           <h2>{c.title}</h2>
@@ -356,8 +363,16 @@ export function AtmonsBookView({
           progress came along by quest.
         </p>
       )}
-      {translation && <TranslationProgress initial={translation} />}
-      {route && <AtmonsRoute initial={route} chapters={book.chapters} socketToken={socketToken} />}
+      {translation && <TranslationProgress initial={translation} packKey={packKey} />}
+      {route && (
+        <AtmonsRoute
+          initial={route}
+          chapters={book.chapters}
+          socketToken={socketToken}
+          packKey={packKey}
+          baseHref={baseHref}
+        />
+      )}
       {groups.map((g) => (
         <section key={g.id || "general"}>
           <div className="section-head">
@@ -376,7 +391,7 @@ export function AtmonsBookView({
                         kind={complete ? "done" : t.done + t.optionalDone > 0 ? "doing" : "todo"}
                       />
                     </span>
-                    <Link className="line-open" href={`/atmons?chapter=${c.id}`}>
+                    <Link className="line-open" href={`${baseHref}?chapter=${c.id}`}>
                       <span className="line-main">
                         <b>{c.title}</b>
                         <small>

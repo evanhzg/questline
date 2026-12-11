@@ -60,9 +60,9 @@ const WAITING = ["QUEUED", "AWAITING_APPROVAL", "RUNNING", "WAITING_FOR_USER"] a
 async function packOf(packDb: Db, packId: string): Promise<RoutePack | null> {
   const p = await packDb.knowledgePack.findUnique({
     where: { id: packId },
-    select: { id: true, content: true },
+    select: { id: true, gameKey: true, content: true },
   });
-  return p ? { id: p.id, content: p.content as unknown as PackContent } : null;
+  return p ? { id: p.id, gameKey: p.gameKey, content: p.content as unknown as PackContent } : null;
 }
 
 /** The item ids a run's added steps ask to bring. */
@@ -181,9 +181,10 @@ export async function tailorTick(
           queuedAt: { gte: new Date(now.getTime() - TAILOR_DUE.gapMs) },
         },
       }),
-      tx.aiRun.findFirst({
+      tx.aiRun.findMany({
         where: { accountId, job: TAILOR_JOB, outcome: "OK" },
         orderBy: { queuedAt: "desc" },
+        take: 20,
         select: { input: true },
       }),
       tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { prefs: true } }),
@@ -193,7 +194,11 @@ export async function tailorTick(
 
   const current = await currentPack(db, gameKey);
   if (!current) return null;
-  const pack: RoutePack = { id: current.id, content: current.content as unknown as PackContent };
+  const pack: RoutePack = {
+    id: current.id,
+    gameKey,
+    content: current.content as unknown as PackContent,
+  };
   const lang = readPrefs(account.prefs).language;
   const texts = lang !== "en" ? await loadTexts(packDb, pack.id, lang) : undefined;
   const state = await loadTailorState(db, accountId, pack, { shared: packDb, lang, texts });
@@ -211,8 +216,8 @@ export async function tailorTick(
     tags: state.tags,
   });
   const basis = tailorBasis(rulesOnly, state.done.size, state.situation?.dimension ?? null);
-  const prevInput = asInput(last?.input);
-  const why = tailorDue(prevInput?.packId === pack.id ? prevInput.basis : null, basis);
+  const prevInput = last.map((r) => asInput(r.input)).find((i) => i?.packId === pack.id);
+  const why = tailorDue(prevInput ? prevInput.basis : null, basis);
   if (!why) return null;
 
   const inv = state.situation?.inventory ?? null;

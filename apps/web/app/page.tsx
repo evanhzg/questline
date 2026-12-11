@@ -3,6 +3,7 @@ import { completion, earnedTrophies, LINES, TROPHIES } from "@questline/gta6";
 import { gta6State } from "@/lib/gta6";
 import { buildGraph, evaluate, GATES, ref, WEAPONS } from "@questline/mw4";
 import { camoState, packLoaded } from "@/lib/camos";
+import { MC_PACKS } from "@questline/minecraft";
 import { atmonsBook, atmonsDone, tally } from "@/lib/atmons";
 import { db } from "@/lib/db";
 import { signedIn } from "@/lib/page";
@@ -24,7 +25,7 @@ const MODULES = [
   { id: "", label: "All modules" },
   { id: "mw4", label: "COD MW4" },
   { id: "gta6", label: "GTA 6" },
-  { id: "atmons", label: "All the Mons" },
+  ...MC_PACKS.map((p) => ({ id: p.key, label: p.name })),
   { id: "projects", label: "Projects" },
 ] as const;
 const NEXT_UP = 5;
@@ -45,25 +46,28 @@ export default async function Home({
   searchParams: Promise<{ module?: string }>;
 }) {
   const { accountId, socketToken } = await signedIn();
-  const [tasks, proposals, camoPack, camos, gta, nowState, zone, { prefs }, mons] =
-    await Promise.all([
-      listTasks(db(), accountId),
-      pendingProposals(db(), accountId),
-      packLoaded(db()),
-      camoState(db(), accountId),
-      gta6State(db(), accountId),
-      asAccount(db(), accountId, (tx) => loadNow(tx, accountId, new Date())),
-      accountZone(db(), accountId),
-      loadPrefs(db(), accountId),
-      atmonsBook(db()),
-    ]);
+  const [tasks, proposals, camoPack, camos, gta, nowState, zone, { prefs }] = await Promise.all([
+    listTasks(db(), accountId),
+    pendingProposals(db(), accountId),
+    packLoaded(db()),
+    camoState(db(), accountId),
+    gta6State(db(), accountId),
+    asAccount(db(), accountId, (tx) => loadNow(tx, accountId, new Date())),
+    accountZone(db(), accountId),
+    loadPrefs(db(), accountId),
+  ]);
   const showMw4 = !prefs.hiddenGames.includes("mw4");
   const showGta6 = !prefs.hiddenGames.includes("gta6");
-  const showAtmons = !prefs.hiddenGames.includes("atmons");
-  const monsTally =
-    mons && showAtmons
-      ? tally(mons.chapters, await atmonsDone(db(), accountId, mons.pack.id))
-      : null;
+  const visibleMc = MC_PACKS.filter((p) => !prefs.hiddenGames.includes(p.key));
+  const mcSummaries = await Promise.all(
+    visibleMc.map(async (pack) => {
+      const book = await atmonsBook(db(), pack.key);
+      const count = book
+        ? tally(book.chapters, await atmonsDone(db(), accountId, book.pack.id, pack.key))
+        : null;
+      return { pack, book, count };
+    }),
+  );
   const gtaResult = completion(gta.counters);
   const gtaLines = gtaResult.lines.filter((l) => l.done).length;
   const trophies = earnedTrophies(gta.counters, gta.trophies).size;
@@ -110,14 +114,14 @@ export default async function Home({
       </PageHead>
       <NowCard initial={nowState} tz={zone.tz} socketToken={socketToken} />
       <nav className="tabs" aria-label="Modules">
-        {MODULES.filter(
-          (m) =>
-            !(
-              (m.id === "mw4" && !showMw4) ||
-              (m.id === "gta6" && !showGta6) ||
-              (m.id === "atmons" && !showAtmons)
-            ),
-        ).map((m) => (
+        {MODULES.filter((m) => {
+          if (m.id === "mw4") return showMw4;
+          if (m.id === "gta6") return showGta6;
+          if (MC_PACKS.some((p) => p.key === m.id)) {
+            return !(prefs.hiddenGames as readonly string[]).includes(m.id);
+          }
+          return true;
+        }).map((m) => (
           <Link
             key={m.id}
             href={m.id ? `/?module=${m.id}` : "/"}
@@ -200,20 +204,24 @@ export default async function Home({
             </p>
           </Link>
         )}
-        {showAtmons && (
-          <Link href="/atmons">
+        {mcSummaries.map(({ pack, book, count }) => (
+          <Link key={pack.key} href={pack.href}>
             <span className="eyebrow">
-              {monsTally ? `${monsTally.done} / ${monsTally.required} quests` : "Not loaded"}
+              {count
+                ? `${count.done} / ${count.required} ${pack.kind === "vanilla" ? "advancements" : "quests"}`
+                : "Not loaded"}
             </span>
-            <h3>All the Mons</h3>
-            <Meter n={monsTally?.done ?? 0} of={monsTally?.required ?? 0} />
+            <h3>{pack.name}</h3>
+            <Meter n={count?.done ?? 0} of={count?.required ?? 0} />
             <p>
-              {mons
-                ? `${mons.chapters.length} chapters in the quest book, pack ${mons.pack.version}.`
-                : "The quest book is not loaded on this server yet."}
+              {book
+                ? `${book.chapters.length} chapters, pack ${book.pack.version}.`
+                : pack.kind === "vanilla"
+                  ? "Vanilla advancements are not loaded on this server yet."
+                  : "The quest book is not loaded on this server yet."}
             </p>
           </Link>
-        )}
+        ))}
         <Link href="/todo">
           <span className="eyebrow">
             {projectsDone} / {projects.length} quests

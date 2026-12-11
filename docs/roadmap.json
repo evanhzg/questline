@@ -540,6 +540,15 @@
           "note": "Each step that needs a build shows it in 3D in your tailored walkthrough, with a button that gives you its ghost in game"
         },
         {
+          "kind": "step",
+          "id": "5.17",
+          "title": "Multi-pack Minecraft & nested nav",
+          "status": "done",
+          "model": "Opus 5.5",
+          "effort": "high",
+          "note": "Vanilla (built-in 1.21.1 advancements), ATM10 TTS, Homestead and All of Create alongside All the Mons — each with its own book/advancements, pathfinder goal, walkthrough, 3D builds and Settings toggle; nested nav with sub-groups (max one open at a time) and icons on every sub and sub-sub item"
+        },
+        {
           "kind": "line",
           "level": "major",
           "label": "the quest book is imported, the mod is connected, and the HUD shows the next 5 steps",

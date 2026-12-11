@@ -89,6 +89,8 @@ model Account {
   prefs          Json     @default("{}")
   /// The goal the All the Mons pathfinder routes toward (5.4): "all", "chapter:<id>" or "quest:<id>".
   atmonsGoal     String   @default("all")
+  /// Per-pack Minecraft pathfinder goals (5.17): gameKey -> "all" | "chapter:<id>" | "quest:<id>".
+  mcGoals        Json     @default("{}")
   /// AI management (4.2): providers on or off, and a model, effort or off per job over the routing
   /// table. Written by the owner on /settings; read through @questline/ai (readAiSettings).
   ai             Json     @default("{}")

@@ -3,73 +3,118 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Icon, type IconName } from "./Icon";
+import {
+  activeSubGroup,
+  allPages,
+  inGroup,
+  isCurrentPage,
+  isGroup,
+  shownEntries,
+  toggleAccordion,
+  type NavGroup,
+  type NavPage,
+} from "@/lib/nav";
+import { Icon } from "./Icon";
 
-/** `preview`: a screen with example data, ahead of the roadmap phase that builds it. */
-type Page = { href: string; label: string; icon: IconName; preview?: boolean };
-/** A dropdown of pages under one heading, its pages set in on a line. */
-type Group = { group: string; label: string; icon: IconName; pages: Page[] };
-type Entry = Page | Group;
-
-const ENTRIES: Entry[] = [
-  { href: "/", label: "Home", icon: "home" },
-  { href: "/todo", label: "Quests", icon: "quests" },
-  { href: "/gta6", label: "GTA 6", icon: "gta6" },
-  { href: "/camos", label: "Camos", icon: "camos" },
-  {
-    group: "minecraft",
-    label: "Minecraft",
-    icon: "atmons",
-    pages: [
-      { href: "/atmons", label: "ATMons", icon: "atmons" },
-      { href: "/atmons/walkthrough", label: "Walkthrough", icon: "roadmap" },
-      { href: "/atmons/builds", label: "Builds", icon: "builds" },
-      { href: "/atmons/download", label: "Mod", icon: "download" },
-    ],
-  },
-  { href: "/planner", label: "Planner", icon: "planner" },
-  { href: "/coach", label: "Coach", icon: "coach", preview: true },
-  { href: "/progress", label: "Roadmap", icon: "roadmap" },
-  { href: "/friends", label: "Friends", icon: "friends", preview: true },
-  { href: "/settings", label: "Settings", icon: "settings", preview: true },
-];
 /** A phone's bar holds four pages; the rest open from More. */
 const ON_BAR = 4;
 
-const isGroup = (e: Entry): e is Group => "group" in e;
+type BadgeCount = (p: NavPage) => { n: number; title: string } | null;
 
-/** The entries left once hidden pages are taken out; a group with no page left goes too. */
-function shownEntries(hidden: string[]): Entry[] {
-  return ENTRIES.flatMap((e): Entry[] => {
-    if (!isGroup(e)) return hidden.includes(e.href) ? [] : [e];
-    const pages = e.pages.filter((p) => !hidden.includes(p.href));
-    return pages.length ? [{ ...e, pages }] : [];
-  });
+function sumBadges(g: NavGroup, badgeOf: BadgeCount): { n: number; title: string } | null {
+  let total = 0;
+  for (const p of allPages(g)) total += badgeOf(p)?.n ?? 0;
+  if (!total) return null;
+  return { n: total, title: `${total} builds or 3D models waiting for review` };
 }
 
-/** A group's own pages, and the pages under them (a build's page is under Builds). */
-const inGroup = (g: Group, path: string) =>
-  g.pages.some((p) => path === p.href || path.startsWith(`${p.href}/`));
+function CountChip({ badge }: { badge: { n: number; title: string } | null }) {
+  if (!badge) return null;
+  return (
+    <span className="count" title={badge.title}>
+      {badge.n}
+    </span>
+  );
+}
+
+function SubGroup({
+  g,
+  path,
+  open,
+  onToggle,
+  badgeOf,
+  mobile = false,
+}: {
+  g: NavGroup;
+  path: string;
+  open: boolean;
+  onToggle: () => void;
+  badgeOf?: BadgeCount;
+  mobile?: boolean;
+}) {
+  const here = inGroup(g, path);
+  const id = `nav-${mobile ? "m-" : ""}${g.group}`;
+  const closedBadge = !open && badgeOf ? sumBadges(g, badgeOf) : null;
+  return (
+    <div className="nav-subgroup">
+      <button
+        type="button"
+        className={here ? "nav-subgroup-head current" : "nav-subgroup-head"}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+      >
+        <Icon name={g.icon} />
+        <span>{g.label}</span>
+        <CountChip badge={closedBadge} />
+        <span className="nav-caret" aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="nav-subgroup-pages" id={id}>
+          {g.items.map((item) =>
+            isGroup(item) ? null : (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isCurrentPage(item, path) ? "page" : undefined}
+              >
+                <Icon name={item.icon} />
+                <span>{item.label}</span>
+                {item.preview && <span className={mobile ? "tag" : "soon"}>Preview</span>}
+                {badgeOf && <CountChip badge={badgeOf(item)} />}
+              </Link>
+            ),
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function RailGroup({
   g,
   path,
-  badge,
+  open,
+  onToggle,
+  badgeOf,
 }: {
-  g: Group;
+  g: NavGroup;
   path: string;
-  badge: (p: Page) => React.ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  badgeOf: BadgeCount;
 }) {
   const here = inGroup(g, path);
-  // Open on its own pages; the heading opens and closes it anywhere.
-  const [open, setOpen] = useState(here);
-  // Coming to one of its pages from elsewhere opens it again.
-  const [wasHere, setWasHere] = useState(here);
-  if (here !== wasHere) {
-    setWasHere(here);
-    if (here) setOpen(true);
+  const activeSub = activeSubGroup(g, path);
+  // At most one sub-group is open at a time (5.17).
+  const [openSub, setOpenSub] = useState<string | null>(activeSub);
+  const [lastSub, setLastSub] = useState<string | null>(activeSub);
+  if (activeSub !== lastSub) {
+    setLastSub(activeSub);
+    if (activeSub) setOpenSub(activeSub);
   }
   const id = `nav-${g.group}`;
+  const closedBadge = !open ? sumBadges(g, badgeOf) : null;
   return (
     <div className="nav-group">
       <button
@@ -77,22 +122,38 @@ function RailGroup({
         className={here ? "nav-group-head current" : "nav-group-head"}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
+        onClick={onToggle}
       >
         <Icon name={g.icon} />
-        {g.label}
-        {!open && g.pages.map((p) => badge(p))}
+        <span>{g.label}</span>
+        <CountChip badge={closedBadge} />
         <span className="nav-caret" aria-hidden="true" />
       </button>
       {open && (
         <div className="nav-group-pages" id={id}>
-          {g.pages.map((p) => (
-            <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined}>
-              {p.label}
-              {p.preview && <span className="soon">Preview</span>}
-              {badge(p)}
-            </Link>
-          ))}
+          {g.items.map((item) =>
+            isGroup(item) ? (
+              <SubGroup
+                key={item.group}
+                g={item}
+                path={path}
+                open={openSub === item.group}
+                onToggle={() => setOpenSub((cur) => toggleAccordion(cur, item.group))}
+                badgeOf={badgeOf}
+              />
+            ) : (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isCurrentPage(item, path) ? "page" : undefined}
+              >
+                <Icon name={item.icon} />
+                <span>{item.label}</span>
+                {item.preview && <span className="soon">Preview</span>}
+                <CountChip badge={badgeOf(item)} />
+              </Link>
+            ),
+          )}
         </div>
       )}
     </div>
@@ -101,40 +162,55 @@ function RailGroup({
 
 export function RailNav({
   waiting,
-  buildsWaiting = 0,
+  buildsWaitingByHref = {},
   hidden = [],
 }: {
   waiting: number;
-  /** Build drafts (5.8) and AI 3D models (5.12) waiting for review on /atmons/builds. */
-  buildsWaiting?: number;
+  /** Build drafts (5.8) and AI 3D models (5.12) waiting for review, keyed by pack builds href. */
+  buildsWaitingByHref?: Record<string, number>;
   hidden?: string[];
 }) {
   const path = usePathname();
-  const badge = (p: Page) =>
-    p.href === "/todo" && waiting > 0 ? (
-      <span key={p.href} className="count" title={`${waiting} AI proposals waiting`}>
-        {waiting}
-      </span>
-    ) : p.href === "/atmons/builds" && buildsWaiting > 0 ? (
-      <span
-        key={p.href}
-        className="count"
-        title={`${buildsWaiting} builds or 3D models waiting for review`}
-      >
-        {buildsWaiting}
-      </span>
-    ) : null;
+  const shown = shownEntries(hidden);
+  const activeTop = shown.find((e): e is NavGroup => isGroup(e) && inGroup(e, path))?.group ?? null;
+  const [openGroup, setOpenGroup] = useState<string | null>(activeTop);
+  const [lastTop, setLastTop] = useState<string | null>(activeTop);
+  if (activeTop !== lastTop) {
+    setLastTop(activeTop);
+    if (activeTop) setOpenGroup(activeTop);
+  }
+
+  const badgeOf: BadgeCount = (p) => {
+    if (p.href === "/todo" && waiting > 0) {
+      return { n: waiting, title: `${waiting} AI proposals waiting` };
+    }
+    const n = buildsWaitingByHref[p.href] ?? 0;
+    if (n > 0) return { n, title: `${n} builds or 3D models waiting for review` };
+    return null;
+  };
+
   return (
     <nav className="rail-nav" aria-label="Pages">
-      {shownEntries(hidden).map((e) =>
+      {shown.map((e) =>
         isGroup(e) ? (
-          <RailGroup key={e.group} g={e} path={path} badge={badge} />
+          <RailGroup
+            key={e.group}
+            g={e}
+            path={path}
+            open={openGroup === e.group}
+            onToggle={() => setOpenGroup((cur) => toggleAccordion(cur, e.group))}
+            badgeOf={badgeOf}
+          />
         ) : (
-          <Link key={e.href} href={e.href} aria-current={path === e.href ? "page" : undefined}>
+          <Link
+            key={e.href}
+            href={e.href}
+            aria-current={isCurrentPage(e, path) ? "page" : undefined}
+          >
             <Icon name={e.icon} />
-            {e.label}
+            <span>{e.label}</span>
             {e.preview && <span className="soon">Preview</span>}
-            {badge(e)}
+            <CountChip badge={badgeOf(e)} />
           </Link>
         ),
       )}
@@ -142,26 +218,59 @@ export function RailNav({
   );
 }
 
+function MoreGroup({ g, path }: { g: NavGroup; path: string }) {
+  const activeSub = activeSubGroup(g, path);
+  const [openSub, setOpenSub] = useState<string | null>(activeSub);
+  const [lastSub, setLastSub] = useState<string | null>(activeSub);
+  if (activeSub !== lastSub) {
+    setLastSub(activeSub);
+    if (activeSub) setOpenSub(activeSub);
+  }
+  return (
+    <div className="more-group" role="group" aria-label={g.label}>
+      <span className="more-group-head">
+        <Icon name={g.icon} />
+        <span>{g.label}</span>
+      </span>
+      <div className="nav-group-pages">
+        {g.items.map((item) =>
+          isGroup(item) ? (
+            <SubGroup
+              key={item.group}
+              g={item}
+              path={path}
+              open={openSub === item.group}
+              onToggle={() => setOpenSub((cur) => toggleAccordion(cur, item.group))}
+              mobile
+            />
+          ) : (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isCurrentPage(item, path) ? "page" : undefined}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+              {item.preview && <span className="tag">Preview</span>}
+            </Link>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function BottomNav({ hidden = [] }: { hidden?: string[] }) {
   const path = usePathname();
   const shown = shownEntries(hidden);
   // The bar holds single pages only; groups and the rest open from More.
-  const bar = shown.filter((e): e is Page => !isGroup(e)).slice(0, ON_BAR);
+  const bar = shown.filter((e): e is NavPage => !isGroup(e)).slice(0, ON_BAR);
   const rest = shown.filter((e) => isGroup(e) || !bar.includes(e));
-  const restHere = rest.some((e) =>
-    isGroup(e) ? e.pages.some((p) => p.href === path) : e.href === path,
-  );
-  const link = (p: Page, icon = true) => (
-    <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined}>
-      {icon && <Icon name={p.icon} />}
-      {p.label}
-      {p.preview && <span className="tag">Preview</span>}
-    </Link>
-  );
+  const restHere = rest.some((e) => (isGroup(e) ? inGroup(e, path) : isCurrentPage(e, path)));
   return (
     <nav className="bottom-nav" aria-label="Pages">
       {bar.map((p) => (
-        <Link key={p.href} href={p.href} aria-current={path === p.href ? "page" : undefined}>
+        <Link key={p.href} href={p.href} aria-current={isCurrentPage(p, path) ? "page" : undefined}>
           <Icon name={p.icon} />
           {p.label}
         </Link>
@@ -175,15 +284,17 @@ export function BottomNav({ hidden = [] }: { hidden?: string[] }) {
         <div className="more-sheet">
           {rest.map((e) =>
             isGroup(e) ? (
-              <div key={e.group} className="more-group" role="group" aria-label={e.label}>
-                <span className="more-group-head">
-                  <Icon name={e.icon} />
-                  {e.label}
-                </span>
-                <div className="nav-group-pages">{e.pages.map((p) => link(p, false))}</div>
-              </div>
+              <MoreGroup key={e.group} g={e} path={path} />
             ) : (
-              link(e)
+              <Link
+                key={e.href}
+                href={e.href}
+                aria-current={isCurrentPage(e, path) ? "page" : undefined}
+              >
+                <Icon name={e.icon} />
+                <span>{e.label}</span>
+                {e.preview && <span className="tag">Preview</span>}
+              </Link>
             ),
           )}
         </div>

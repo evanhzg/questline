@@ -1,19 +1,18 @@
 // Imports a pack's quest book. From the repository root:
-//   pnpm --filter @questline/minecraft quests:import --dir <pack or quests folder> [--pack-version 1.2.3] [--dry-run] [--no-items]
+//   pnpm --filter @questline/minecraft quests:import [--pack atmons|vanilla|atm10tts|homestead|allofcreate]
+//     [--dir <pack or quests folder>] [--pack-version 1.2.3] [--dry-run] [--no-items]
 //     [--assets <client jar or resource pack>]... [--no-blocks]
-// --dir is the pack's (or server's) folder, or its config/ftbquests/quests folder. The version is read
-// from config/bcc-common.toml when the pack has one; --pack-version sets it otherwise. --dry-run reads
-// and reports without touching the database. When the pack's mods/ folder is there (a server or
-// instance folder), its items and recipes are read too (5.8); --no-items skips that. How its blocks look
-// and their textures are read from the same jars for the 3D builds (5.11): --assets <client jar or
-// resource pack> (any number of times) adds vanilla's own textures, which a server does not have;
-// --no-blocks skips that. Reads files only.
+// `--pack` defaults to `atmons` (5.17). For `vanilla`, the built-in 1.21.1 advancements book is used
+// without needing `--dir`. For FTB Quests packs, `--dir` is the pack's (or server's) folder, or its
+// config/ftbquests/quests folder. The version is read from config/bcc-common.toml when the pack has
+// one; --pack-version sets it otherwise. --dry-run reads and reports without touching the database.
 import { describeReport, parseQuestBook } from "./book";
-import { PACK_NAME } from "./graph";
 import { checkVersion, importQuestBook } from "./load";
+import { mcPack, MC_PACK_KEYS } from "./packs";
 import { resolve } from "node:path";
 import { packVersionNear, questsDir, readLangFiles, readQuestBookFiles } from "./read";
 import { bookFallbackTexts, importTexts, readTexts } from "./texts";
+import { VANILLA_VERSION, vanillaBook, vanillaTexts } from "./vanilla";
 import { buildWalkthrough } from "./walkthrough";
 
 function arg(name: string): string | undefined {
@@ -23,25 +22,35 @@ function arg(name: string): string | undefined {
   return args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 }
 
+const packKey = arg("pack") ?? "atmons";
+const packDef = mcPack(packKey);
+if (!packDef) {
+  console.error(`Unknown --pack "${packKey}". Choose one of: ${MC_PACK_KEYS.join(", ")}`);
+  process.exit(2);
+}
+
 const dirArg = arg("dir");
-if (!dirArg) {
+if (!dirArg && packDef.kind !== "vanilla") {
   console.error("Give the pack's folder: --dir <path>");
   process.exit(2);
 }
 // pnpm runs this in the package's folder; a relative path is the caller's.
-const dir = resolve(process.env.INIT_CWD ?? process.cwd(), dirArg);
-const root = questsDir(dir);
+const dir = dirArg ? resolve(process.env.INIT_CWD ?? process.cwd(), dirArg) : undefined;
+const root = dir && packDef.kind !== "vanilla" ? questsDir(dir) : undefined;
 const given = arg("pack-version");
-const found = given ? undefined : (packVersionNear(dir) ?? packVersionNear(root));
-if (!given && !found) {
+const found =
+  given || packDef.kind === "vanilla"
+    ? undefined
+    : ((dir ? packVersionNear(dir) : undefined) ?? (root ? packVersionNear(root) : undefined));
+if (!given && !found && packDef.kind !== "vanilla") {
   console.error(
     "The pack's version is not in config/bcc-common.toml: give it with --pack-version.",
   );
   process.exit(2);
 }
-const version = checkVersion((given ?? found)!);
-const book = parseQuestBook(readQuestBookFiles(root));
-console.log(`${PACK_NAME}@${version}${found ? " (version from bcc-common.toml)" : ""}`);
+const version = checkVersion(given ?? found ?? VANILLA_VERSION);
+const book = packDef.kind === "vanilla" ? vanillaBook() : parseQuestBook(readQuestBookFiles(root!));
+console.log(`${packDef.packName}@${version}${found ? " (version from bcc-common.toml)" : ""}`);
 for (const line of describeReport(book.report)) console.log(`  ${line}`);
 
 if (process.argv.includes("--dry-run")) process.exit(0);
@@ -51,18 +60,26 @@ const { importWalkthrough } = await import("./walkthrough-store");
 // The owner connection: the app role may only read game data, and progress moves across accounts.
 const db = createDb(process.env.DATABASE_URL);
 try {
-  const r = await importQuestBook(db, book, version);
+  const r = await importQuestBook(db, book, version, {
+    key: packDef.key,
+    name: packDef.name,
+    packName: packDef.packName,
+  });
   console.log(
     `${r.created ? "Loaded" : "Updated"}: ${r.nodes} quests, ${r.edges} edges, ${r.written} written.` +
       (r.stale ? ` ${r.stale} older quests kept for existing progress.` : ""),
   );
   // The quest text in English (lang file plus any inline text from chapter files), and the pack's
-  // own French where it has some (5.5, 5.13).
-  const enTexts = readTexts(readLangFiles(root, "en_us"));
-  for (const [k, v] of bookFallbackTexts(book, new Set(enTexts.keys()))) enTexts.set(k, v);
-  const texts = await importTexts(db, r.packId, enTexts, {
-    fr: readTexts(readLangFiles(root, "fr_fr")),
-  });
+  // own French where it has some (5.5, 5.13, 5.17).
+  const { en: enTexts, fr: frTexts } =
+    packDef.kind === "vanilla"
+      ? vanillaTexts()
+      : (() => {
+          const en = readTexts(readLangFiles(root!, "en_us"));
+          for (const [k, v] of bookFallbackTexts(book, new Set(en.keys()))) en.set(k, v);
+          return { en, fr: readTexts(readLangFiles(root!, "fr_fr")) };
+        })();
+  const texts = await importTexts(db, r.packId, enTexts, { fr: frTexts });
   console.log(
     `Texts: ${texts.entries} in English, ${texts.fromPack.fr ?? 0} in French from the pack, ` +
       `${texts.carried} translations carried over.`,
@@ -78,7 +95,7 @@ try {
   const { carryBuilds, importItems } = await import("./builds-store");
   if (process.argv.includes("--no-items")) {
     console.log("Items: not read (--no-items).");
-  } else if (hasMods(dir)) {
+  } else if (dir && hasMods(dir)) {
     const ix = readPackItems(dir);
     const n = await importItems(db, r.packId, ix);
     const c = ix.counts;
@@ -103,8 +120,8 @@ try {
     .map((a) => resolve(a));
   if (process.argv.includes("--no-blocks")) {
     console.log("Blocks: not read (--no-blocks).");
-  } else if (hasMods(dir) || assets.length) {
-    const bx = readBlockLooks(assetSources(dir, assets));
+  } else if ((dir && hasMods(dir)) || assets.length) {
+    const bx = readBlockLooks(assetSources(dir ?? ".", assets));
     const n = await importBlocks(db, r.packId, bx);
     const vanilla = [...bx.textures.keys()].some((t) => t.startsWith("minecraft:"));
     console.log(

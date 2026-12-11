@@ -4,7 +4,16 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function StructureUpload({ build, replace }: { build: string; replace: boolean }) {
+export function StructureUpload({
+  build,
+  replace,
+  packKey = "atmons",
+}: {
+  build: string;
+  replace: boolean;
+  packKey?: string;
+}) {
+  const qs = packKey !== "atmons" ? `?pack=${encodeURIComponent(packKey)}` : "";
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,7 +28,7 @@ export function StructureUpload({ build, replace }: { build: string; replace: bo
     form.set("build", build);
     form.set("file", file);
     try {
-      const res = await fetch("/api/atmons/structures", { method: "POST", body: form });
+      const res = await fetch(`/api/atmons/structures${qs}`, { method: "POST", body: form });
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
         blocks?: number;

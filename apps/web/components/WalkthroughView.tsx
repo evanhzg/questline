@@ -163,6 +163,8 @@ function StepRow({
   onTailor,
   isNext,
   lang,
+  packKey,
+  baseHref,
 }: {
   step: AnyStep;
   chapterId: string;
@@ -175,6 +177,8 @@ function StepRow({
   onTailor?: OnTailor;
   isNext: boolean;
   lang: WtLang;
+  packKey: string;
+  baseHref: string;
 }) {
   const fr = lang === "fr";
   const t = "tailor" in step ? step.tailor : undefined;
@@ -357,7 +361,7 @@ function StepRow({
                   <ul className="wt-quests">
                     {step.quests.map((q) => (
                       <li key={q} className={done.has(q) ? "done" : undefined}>
-                        <Link href={questHref(chapterId, q)}>
+                        <Link href={questHref(chapterId, q, baseHref)}>
                           {done.has(q) ? "✓ " : ""}
                           {questLabel(step, q)}
                         </Link>
@@ -378,7 +382,13 @@ function StepRow({
                 {builds && builds.length > 0 && (
                   <section>
                     <h4>{fr ? "Constructions" : "Builds"}</h4>
-                    <StepBuilds builds={builds} players={players} lang={lang} />
+                    <StepBuilds
+                      builds={builds}
+                      players={players}
+                      lang={lang}
+                      packKey={packKey}
+                      baseHref={baseHref}
+                    />
                   </section>
                 )}
               </aside>
@@ -401,6 +411,7 @@ function UpNextPanel({
   onTailor,
   show,
   lang,
+  packKey,
 }: {
   next: NonNullable<ReturnType<typeof upNext<AnyStep>>>;
   chapterTitle: string;
@@ -411,6 +422,7 @@ function UpNextPanel({
   onTailor?: OnTailor;
   show: (chapterId: string, stepId: string) => void;
   lang: WtLang;
+  packKey: string;
 }) {
   const fr = lang === "fr";
   const { step } = next;
@@ -477,7 +489,9 @@ function UpNextPanel({
               : `Mark ${left.length > 1 ? `the ${left.length} quests` : "the quest"} done`}
           </button>
         ) : null}
-        {firstModel && <GhostButton build={firstModel.key} players={players} lang={lang} />}
+        {firstModel && (
+          <GhostButton build={firstModel.key} players={players} lang={lang} packKey={packKey} />
+        )}
       </div>
       {next.after && (
         <p className="hint">
@@ -497,6 +511,8 @@ export function WalkthroughView({
   initialStep,
   tailored,
   lang = "en",
+  packKey = "atmons",
+  baseHref = "/atmons",
 }: {
   walkthrough: Walkthrough;
   initialDone: string[];
@@ -511,8 +527,13 @@ export function WalkthroughView({
   tailored?: TailoredExtras;
   /** The account's language setting (5.13). */
   lang?: WtLang;
+  /** Pack key for multi-pack API routes (5.17). */
+  packKey?: string;
+  /** Base route for quest and build links (5.17). */
+  baseHref?: string;
 }) {
   const fr = lang === "fr";
+  const qs = packKey !== "atmons" ? `?pack=${encodeURIComponent(packKey)}` : "";
   const router = useRouter();
   const chapterOf = (stepId: string) =>
     walkthrough.chapters.find((c) => c.steps.some((s) => s.id === stepId))?.id;
@@ -577,7 +598,7 @@ export function WalkthroughView({
 
   const reload = useCallback(async () => {
     try {
-      const res = await fetch("/api/atmons", { cache: "no-store" });
+      const res = await fetch(`/api/atmons${qs}`, { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { done: string[] };
       if (!pending.current) setDone(new Set(body.done));
@@ -588,7 +609,7 @@ export function WalkthroughView({
           : "Could not refresh your progress. Check your connection.",
       );
     }
-  }, [fr]);
+  }, [fr, qs]);
 
   useEffect(() => {
     const { socket, release } = openSocket(socketToken);
@@ -609,7 +630,7 @@ export function WalkthroughView({
       pending.current++;
       queue.current = queue.current.then(async () => {
         try {
-          const res = await fetch("/api/atmons", {
+          const res = await fetch(`/api/atmons${qs}`, {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ quest, done: true }),
@@ -747,6 +768,7 @@ export function WalkthroughView({
       onTailor={onTailorHere}
       show={show}
       lang={lang}
+      packKey={packKey}
     />
   ) : (
     <section className="wt-upnext done">
@@ -817,6 +839,8 @@ export function WalkthroughView({
             onTailor={onTailorHere}
             nextStep={next?.step.id}
             lang={lang}
+            packKey={packKey}
+            baseHref={baseHref}
           />
         ))}
       </ul>
@@ -964,6 +988,8 @@ function ChapterRow({
   onTailor,
   nextStep,
   lang,
+  packKey,
+  baseHref,
 }: {
   onTailor?: OnTailor;
   builds: Record<string, StepBuild[]>;
@@ -980,6 +1006,8 @@ function ChapterRow({
   check: (quests: string[]) => void;
   nextStep?: string;
   lang: WtLang;
+  packKey: string;
+  baseHref: string;
 }) {
   const fr = lang === "fr";
   const p = chapterProgress(chapter, done);
@@ -1067,6 +1095,8 @@ function ChapterRow({
                   onTailor={onTailor}
                   isNext={s.id === nextStep}
                   lang={lang}
+                  packKey={packKey}
+                  baseHref={baseHref}
                 />
               ))}
             </ul>

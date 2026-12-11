@@ -66,8 +66,8 @@ export function checkVersion(version: string): string {
 }
 
 /** The game a book belongs to: All the Mons unless told otherwise (tests use their own). */
-export type BookGame = { key: string; name: string };
-export const ATMONS: BookGame = { key: GAME_KEY, name: GAME_NAME };
+export type BookGame = { key: string; name: string; packName?: string };
+export const ATMONS: BookGame = { key: GAME_KEY, name: GAME_NAME, packName: PACK_NAME };
 
 export async function importQuestBook(
   db: Db,
@@ -77,7 +77,8 @@ export async function importQuestBook(
 ): Promise<ImportResult> {
   const version = checkVersion(packVersion);
   const gameKey = game.key;
-  const graph = buildGraph(book);
+  const packName = game.packName ?? `${gameKey}-quests`;
+  const graph = buildGraph(book, gameKey);
   return db.$transaction(
     async (tx) => {
       // Two imports at once would both make the game and the pack: they take turns.
@@ -123,10 +124,13 @@ export async function importQuestBook(
         diff = diffQuests(before, signatures, previous.version);
       }
 
-      const content = JSON.parse(JSON.stringify(packContent(book, version, diff)));
+      const content = JSON.parse(JSON.stringify(packContent(book, version, diff, packName)));
       const sources = [
         {
-          what: `The pack's quest book, config/ftbquests/quests (FTB Quests), version ${version}`,
+          what:
+            gameKey === "vanilla"
+              ? `Built-in Minecraft Vanilla advancements, version ${version}`
+              : `The pack's quest book, config/ftbquests/quests (FTB Quests), version ${version}`,
           read: new Date().toISOString().slice(0, 10),
         },
       ];
@@ -247,7 +251,7 @@ export async function importQuestBook(
               author: "SYSTEM",
               body:
                 `The quest this task follows, "${old.title}" (${questOf(old.packRef) ?? old.packRef}), ` +
-                `is not in ${PACK_NAME}@${version}. The task still points at it in ${previous.version}.`,
+                `is not in ${packName}@${version}. The task still points at it in ${previous.version}.`,
             },
           });
           tasksFlagged++;
@@ -270,5 +274,5 @@ export const currentPack = (db: Pick<Db, "knowledgePack">, gameKey = GAME_KEY) =
   db.knowledgePack.findFirst({
     where: { gameKey },
     orderBy: { createdAt: "desc" },
-    select: { id: true, version: true, content: true },
+    select: { id: true, gameKey: true, version: true, content: true },
   });

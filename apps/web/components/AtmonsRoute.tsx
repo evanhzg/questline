@@ -15,25 +15,33 @@ export function AtmonsRoute({
   initial,
   chapters,
   socketToken,
+  packKey = "atmons",
+  baseHref = "/atmons",
 }: {
   initial: RouteView;
   chapters: Chapter[];
   socketToken: string;
+  packKey?: string;
+  baseHref?: string;
 }) {
+  const qs = packKey !== "atmons" ? `?pack=${encodeURIComponent(packKey)}` : "";
   const [route, setRoute] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const call = useCallback(async (init?: RequestInit) => {
-    try {
-      const res = await fetch("/api/atmons/pathfinder", { cache: "no-store", ...init });
-      if (!res.ok) throw new Error(String(res.status));
-      setRoute((await res.json()) as RouteView);
-      setError(null);
-    } catch {
-      setError("Could not update the route. Check your connection and try again.");
-    }
-  }, []);
+  const call = useCallback(
+    async (init?: RequestInit) => {
+      try {
+        const res = await fetch(`/api/atmons/pathfinder${qs}`, { cache: "no-store", ...init });
+        if (!res.ok) throw new Error(String(res.status));
+        setRoute((await res.json()) as RouteView);
+        setError(null);
+      } catch {
+        setError("Could not update the route. Check your connection and try again.");
+      }
+    },
+    [qs],
+  );
 
   useEffect(() => {
     const { socket, release } = openSocket(socketToken);
@@ -101,7 +109,7 @@ export function AtmonsRoute({
               <span className="line-main">
                 <b>{s.title}</b>
                 <small>
-                  <Link href={`/atmons?chapter=${s.chapter.id}`}>{s.chapter.title}</Link>
+                  <Link href={`${baseHref}?chapter=${s.chapter.id}`}>{s.chapter.title}</Link>
                   {s.tasks.length > 0 && ` · ${s.tasks.join(", ")}`}
                 </small>
                 {s.blocked && <small className="error">Waits on a quest outside this goal.</small>}

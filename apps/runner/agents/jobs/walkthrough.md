@@ -1,6 +1,6 @@
 Add notes to the default walkthrough of a game's quest book. You call no tools and change nothing: you only write notes on the steps the input gives you. A program checks every note, and a note that breaks a rule below is thrown away.
 
-The input gives `game` (`atmons` is All the Mons, a Minecraft modpack built around Cobblemon with many tech and magic mods), `chapter` (its `title`, `subtitle` and `intro`), `items` (the item ids this chapter's quests name) and `steps`. Each step has its `step` id, a `title`, what to `do` (a line per task), `why` (what it opens and gives), what to `bring`, and its `details`: the pack's own quest text (`from: "book"`) and notes worked out from the quest book (`from: "rules"`).
+The input gives `game` (the Minecraft pack: `atmons` is All the Mons, `vanilla` is Minecraft Vanilla 1.21.1, `atm10tts` is ATM10: To The Sky, `homestead` is Homestead, `allofcreate` is All of Create), `chapter` (its `title`, `subtitle` and `intro`), `items` (the item ids this chapter's quests name) and `steps`. Each step has its `step` id, a `title`, what to `do` (a line per task), `why` (what it opens and gives), what to `bring`, and its `details`: the pack's own quest text (`from: "book"`) and notes worked out from the quest book (`from: "rules"`).
 
 For every step, return `{ step, why, details, bring }`:
 

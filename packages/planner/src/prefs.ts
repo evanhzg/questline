@@ -14,6 +14,10 @@ export const START_PAGES = [
   { href: "/gta6", label: "GTA 6" },
   { href: "/camos", label: "Camos" },
   { href: "/atmons", label: "All the Mons" },
+  { href: "/mc/vanilla", label: "Minecraft Vanilla" },
+  { href: "/mc/atm10tts", label: "ATM10: To The Sky" },
+  { href: "/mc/homestead", label: "Homestead" },
+  { href: "/mc/allofcreate", label: "All of Create" },
   { href: "/progress", label: "Roadmap" },
 ] as const;
 
@@ -22,6 +26,10 @@ export const GAMES = [
   { key: "mw4", label: "COD MW4", href: "/camos" },
   { key: "gta6", label: "GTA 6", href: "/gta6" },
   { key: "atmons", label: "All the Mons", href: "/atmons" },
+  { key: "vanilla", label: "Minecraft Vanilla", href: "/mc/vanilla" },
+  { key: "atm10tts", label: "ATM10: To The Sky", href: "/mc/atm10tts" },
+  { key: "homestead", label: "Homestead", href: "/mc/homestead" },
+  { key: "allofcreate", label: "All of Create", href: "/mc/allofcreate" },
 ] as const;
 export type GameKey = (typeof GAMES)[number]["key"];
 

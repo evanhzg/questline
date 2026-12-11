@@ -5,7 +5,7 @@
 import { asAccount, type Db } from "@questline/db";
 import { plain } from "./book";
 import {
-  QUEST_REF,
+  GAME_KEY,
   questOf,
   type ChapterContent,
   type PackContent,
@@ -33,7 +33,7 @@ import {
 import type { Walkthrough } from "./walkthrough";
 import { loadWalkthrough } from "./walkthrough-store";
 
-export type RoutePack = { id: string; content: PackContent };
+export type RoutePack = { id: string; gameKey?: string; content: PackContent };
 
 export type RouteQuests = {
   /** Every quest, in the book's order (chapter by chapter, as the book shows them). */
@@ -53,10 +53,15 @@ export function bookChapters(content: Pick<PackContent, "groups" | "chapters">):
 /** The pack's quests as the pathfinder reads them. A pack never changes once loaded, so callers may cache this. */
 export async function readRouteQuests(db: Pick<Db, "node">, pack: RoutePack): Promise<RouteQuests> {
   const nodes = await db.node.findMany({
-    where: { packId: pack.id, packRef: { startsWith: QUEST_REF } },
+    where: { packId: pack.id },
     select: { packRef: true, title: true, criteria: true },
   });
-  const nodeOf = new Map(nodes.map((n) => [questOf(n.packRef)!, n]));
+  const nodeOf = new Map(
+    nodes.flatMap((n) => {
+      const id = questOf(n.packRef);
+      return id ? ([[id, n]] as const) : [];
+    }),
+  );
   const quests: RouteQuest[] = [];
   const byId: RouteQuests["byId"] = new Map();
   for (const chapter of bookChapters(pack.content)) {
@@ -136,24 +141,39 @@ export type AccountProgress = {
   prefs: unknown;
 };
 
+/** Reads the account's goal for a Minecraft pack from `mcGoals`, falling back to `atmonsGoal` for ATMons. */
+export function readMcGoal(
+  account: { atmonsGoal: string; mcGoals?: unknown },
+  gameKey = GAME_KEY,
+): string {
+  const map =
+    account.mcGoals && typeof account.mcGoals === "object" && !Array.isArray(account.mcGoals)
+      ? (account.mcGoals as Record<string, unknown>)
+      : {};
+  const specific = map[gameKey];
+  if (typeof specific === "string" && specific.trim()) return specific;
+  return gameKey === GAME_KEY ? account.atmonsGoal : "all";
+}
+
 /** The account's quest progress in a pack, and its goal. */
 export async function accountProgress(
   db: Db,
   accountId: string,
   packId: string,
   quests: Pick<RouteQuests, "quests">,
+  gameKey = GAME_KEY,
 ): Promise<AccountProgress> {
   const [account, rows] = await asAccount(db, accountId, (tx) =>
     Promise.all([
       tx.account.findUniqueOrThrow({
         where: { id: accountId },
-        select: { atmonsGoal: true, prefs: true },
+        select: { atmonsGoal: true, mcGoals: true, prefs: true },
       }),
       tx.progress.findMany({
         where: {
           accountId,
           state: { in: ["done", "skipped"] },
-          node: { packId, packRef: { startsWith: QUEST_REF } },
+          node: { packId },
         },
         select: { state: true, updatedAt: true, node: { select: { packRef: true } } },
       }),
@@ -164,7 +184,8 @@ export async function accountProgress(
   const skipped = new Set<string>();
   const finished: AccountProgress["finished"] = [];
   for (const r of rows) {
-    const id = questOf(r.node.packRef)!;
+    const id = questOf(r.node.packRef);
+    if (!id) continue;
     if (r.state === "skipped") skipped.add(id);
     else {
       done.add(id);
@@ -172,7 +193,13 @@ export async function accountProgress(
       if (chapter) finished.push({ id, chapter, at: r.updatedAt.getTime() });
     }
   }
-  return { done, skipped, finished, goal: account.atmonsGoal, prefs: account.prefs };
+  return {
+    done,
+    skipped,
+    finished,
+    goal: readMcGoal(account, gameKey),
+    prefs: account.prefs,
+  };
 }
 
 /** The player's pace, from their finished quests. */
@@ -242,7 +269,7 @@ export async function loadTailorState(
       for (const b of s.bring) for (const t of filterTags(b.item)) tagNames.add(t);
 
   const [progress, row, proposals, tagRows] = await Promise.all([
-    accountProgress(db, accountId, pack.id, quests),
+    accountProgress(db, accountId, pack.id, quests, pack.gameKey ?? GAME_KEY),
     asAccount(db, accountId, (tx) =>
       tx.minecraftSituation.findFirst({ where: { accountId }, orderBy: { updatedAt: "desc" } }),
     ),

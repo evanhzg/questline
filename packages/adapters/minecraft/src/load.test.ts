@@ -40,7 +40,7 @@ describe.skipIf(!ready)("importing a quest book", () => {
   let b: string;
   const node = (packId: string, quest: string) =>
     db.node.findUniqueOrThrow({
-      where: { packId_packRef: { packId, packRef: ref.quest(quest) } },
+      where: { packId_packRef: { packId, packRef: ref.quest(quest, game.key) } },
       select: { id: true },
     });
 
@@ -76,7 +76,7 @@ describe.skipIf(!ready)("importing a quest book", () => {
     expect(await db.edge.count({ where: { from: { packId: first.packId } } })).toBe(13);
     const pack = await currentPack(db, game.key);
     expect(pack).toMatchObject({ id: first.packId, version: "1.0.0" });
-    expect((pack!.content as { id: string }).id).toBe("atmons-quests@1.0.0");
+    expect((pack!.content as { id: string }).id).toBe(`${game.key}-quests@1.0.0`);
     v1 = first.packId;
   }, 60_000);
 
@@ -121,8 +121,8 @@ describe.skipIf(!ready)("importing a quest book", () => {
     });
     expect(rows.map((p) => [p.accountId, p.node.packRef, p.state, p.counter]).sort()).toEqual(
       [
-        [a, ref.quest("270BEFADE842144B"), "done", 0],
-        [b, ref.quest("3677156DC4D715D0"), "open", 4],
+        [a, ref.quest("270BEFADE842144B", game.key), "done", 0],
+        [b, ref.quest("3677156DC4D715D0", game.key), "open", 4],
       ].sort(),
     );
     // The old version keeps what it had.

@@ -4,7 +4,21 @@ const PATHS = {
   camos: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0-1.5v4m0 7v4M1.5 10h4m9 0h4",
   gta6: "M10 17.5s5.5-4.8 5.5-9a5.5 5.5 0 0 0-11 0c0 4.2 5.5 9 5.5 9Zm0-11a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
   // A grass block: top face and the two sides.
-  atmons: "M10 2.5 17 6.25v7.5L10 17.5 3 13.75v-7.5Zm-7 3.75L10 10l7-3.75M10 10v7.5",
+  minecraft: "M10 2.5 17 6.25v7.5L10 17.5 3 13.75v-7.5Zm-7 3.75L10 10l7-3.75M10 10v7.5",
+  // A Pokéball: All the Mons (5.17).
+  atmons:
+    "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm-7 7h4.5m5 0H17M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z",
+  // A pickaxe: Vanilla Minecraft (5.17).
+  vanilla: "M4 16l7.5-7.5M8 4.5c3.5 0 6.5 1.8 7.5 5.5m-4-1.5 2.5-2.5",
+  // A sky star: ATM10 To The Sky (5.17).
+  atm10tts: "M10 2.5 11.7 6.8 16.5 7.5 13 10.6 14 15.2 10 12.8 6 15.2 7 10.6 3.5 7.5 8.3 6.8Z",
+  // A cozy house: Homestead (5.17).
+  homestead: "M3 9.5 10 3.5l7 6M5 8v8.5h10V8M8.5 16.5v-4.5h3v4.5",
+  // A spoked flywheel: All of Create (5.17).
+  allofcreate:
+    "M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0-4.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0 0v4.5m0 5V17M3.9 6.5l3.9 2.25m4.4 2.5 3.9 2.25M16.1 6.5l-3.9 2.25m-4.4 2.5-3.9 2.25",
+  // An open book: quest book or advancements (5.17).
+  book: "M3 4.5h4.5a2.5 2.5 0 0 1 2.5 2.5v9.5a2 2 0 0 0-2-2H3Zm14 0h-4.5A2.5 2.5 0 0 0 10 7v9.5a2 2 0 0 1 2-2H17Z",
   // A gear: the builds and automation library.
   builds:
     "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-4.5v2.5m0 10v2.5M2.5 10H5m10 0h2.5M4.7 4.7l1.8 1.8m7 7 1.8 1.8m0-10.6-1.8 1.8m-7 7-1.8 1.8",

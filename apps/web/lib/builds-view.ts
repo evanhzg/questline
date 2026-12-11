@@ -27,13 +27,16 @@ export const KINDS = Object.keys(KIND_LABEL) as BuildKind[];
 export type StepRef = { chapter: string; step: string; title: string };
 
 /** The walkthrough opened at a step. */
-export const stepHref = (step: string) => `/atmons/walkthrough?step=${encodeURIComponent(step)}`;
+export const stepHref = (step: string, baseHref = "/atmons") =>
+  `${baseHref}/walkthrough?step=${encodeURIComponent(step)}`;
 
 /** A build in the library, from the walkthrough. */
-export const buildHref = (key: string) => `/atmons/builds#${encodeURIComponent(key)}`;
+export const buildHref = (key: string, baseHref = "/atmons") =>
+  `${baseHref}/builds#${encodeURIComponent(key)}`;
 
 /** A build's page, with its 3D model (5.11). */
-export const modelHref = (key: string) => `/atmons/builds/${encodeURIComponent(key)}`;
+export const modelHref = (key: string, baseHref = "/atmons") =>
+  `${baseHref}/builds/${encodeURIComponent(key)}`;
 
 /** Every word of the search is in the build's title, summary, steps or part names. */
 export function buildMatches(

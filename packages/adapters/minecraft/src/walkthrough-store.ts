@@ -2,7 +2,7 @@
 // writes what the rules built; the runner's `walkthrough` job adds the AI's notes after `checkNotes`.
 // Shared game data, written with the owner connection only (the app role may read it).
 import { Prisma, type Db } from "@questline/db";
-import { QUEST_REF, ref, type PackContent, type QuestCriteria } from "./graph";
+import { questPrefix, ref, type PackContent, type QuestCriteria } from "./graph";
 import { loadTexts, syncWalkthroughTexts, type WalkthroughTextSync } from "./texts";
 import {
   addNotes,
@@ -140,7 +140,7 @@ export async function loadWalkthrough(
   const [pack, rows] = await Promise.all([
     db.knowledgePack.findUnique({
       where: { id: packId },
-      select: { version: true, content: true },
+      select: { gameKey: true, version: true, content: true },
     }),
     db.packWalkthrough.findMany({
       where: { packId },
@@ -158,7 +158,7 @@ export async function loadWalkthrough(
   const [texts, nodes] = await Promise.all([
     opts.texts ? Promise.resolve(opts.texts) : loadTexts(db as Db, packId, lang),
     db.node.findMany({
-      where: { packId, packRef: { startsWith: QUEST_REF } },
+      where: { packId, packRef: { startsWith: questPrefix(pack.gameKey) } },
       select: { packRef: true, title: true, criteria: true },
     }),
   ]);
@@ -236,13 +236,13 @@ export async function loadWalkthroughTip(
   }
   const pack = await db.knowledgePack.findUnique({
     where: { id: packId },
-    select: { content: true },
+    select: { gameKey: true, content: true },
   });
   const packContent = pack?.content as unknown as PackContent | null;
   const chapterMeta = packContent?.chapters?.find((c) => c.id === chapterId);
-  if (packContent && chapterMeta) {
+  if (pack && packContent && chapterMeta) {
     const nodes = await db.node.findMany({
-      where: { packId, packRef: { in: chapterMeta.quests.map(ref.quest) } },
+      where: { packId, packRef: { in: chapterMeta.quests.map((q) => ref.quest(q, pack.gameKey)) } },
       select: { packRef: true, title: true, criteria: true },
     });
     if (nodes.length) {
