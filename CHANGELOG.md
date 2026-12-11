@@ -9,6 +9,16 @@ The release version only goes up: a task finished after a later one (for example
 
 The release version is the newest entry below. It lives in the root `package.json`, and the site shows it. Each new entry bumps it; a web test fails if they differ.
 
+## 7.9.0
+
+Task 7.6, finished late: Questline in the Claude app. The MCP server is a custom connector with OAuth sign-in, so you (and each friend, in their own Claude) can talk to your quests from the Claude app on your phone or PC.
+
+- **Add it in Claude** under Customize, Connectors, with `https://<Questline>/mcp`. Claude finds the sign-in by itself: Steam, then a consent screen that names the app, what it may do and where it returns to, with Allow and Deny. Settings, Account lists connected apps, with Disconnect.
+- **An OAuth 2.1 server in the web app**, as the MCP authorization spec asks: protected resource metadata (RFC 9728) and the 401 challenge that points to it, server metadata (RFC 8414), PKCE S256 only, tokens only for this MCP server (`resource`, RFC 8707), Client ID Metadata Documents (fetched from public addresses only, no redirects, small and quick) and dynamic registration (RFC 7591, a signed client id, nothing stored), `iss` on the callback (RFC 9207), and revocation (RFC 7009). Access tokens last an hour; refresh tokens 30 days, renewed on each use, and a refresh token used twice ends the connection. Only hashes are kept (`OAuthGrant`, migration 0028, scoped by account with row-level security).
+- **The MCP server** takes these tokens beside device tokens: the account comes from the token, an expired, revoked or foreign token gets 401 with the challenge, and a connected app has no AI run to claim. Changes it suggests go through your autonomy levels like any AI change. A read-only scope leaves out the tools that change anything.
+- **Sign-in comes back** to the consent screen after Steam (only an `/oauth/authorize` address).
+- **Checks.** Unit tests for discovery, clients, callbacks, address checks and the consent ticket; database tests for codes, PKCE, rotation, reuse, expiry, revocation and connected apps per account; MCP tests for OAuth tokens (account, expiry, resource, read only, run header). The official MCP SDK client ran the whole flow against local servers: discovery, registration, consent, code, tokens, tools, refresh. Not yet tried from the Claude app itself.
+
 ## 7.7.0
 
 Task 7.4, finished late: ledger dashboard — acceptance per job and area, usage per accepted change, estimate accuracy, and overridden proposals with your reasons (owner confirmed all three choices via Pane; Gemini 4 Hydrogen Medium).

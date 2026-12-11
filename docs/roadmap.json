@@ -666,8 +666,9 @@
           "kind": "step",
           "id": "7.6",
           "title": "Questline in the Claude app: MCP connector with OAuth sign-in",
-          "status": "planned",
-          "note": "Moved from P0 by the Phase 0 review. Claude, Opus 5.5 high, 1 session, after 7.1, with a Gemini 4 Carbon research note first",
+          "status": "done",
+          "release": "7.9.0",
+          "note": "MCP server as a custom connector in the Claude app: OAuth 2.1 (PKCE, resource metadata, CIMD and DCR, rotating refresh tokens) with the Steam sign-in and a consent screen; Connected apps with Disconnect",
           "agent": "Claude",
           "model": "Opus 5.5",
           "effort": "high"

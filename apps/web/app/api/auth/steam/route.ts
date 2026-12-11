@@ -5,11 +5,15 @@ import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-/** Starts the Steam sign-in. An invite code from the link is kept in a short-lived cookie. */
+/**
+ * Starts the Steam sign-in. An invite code from the link is kept in a short-lived cookie, and so is the
+ * consent screen to come back to (7.6): only an /oauth/authorize address, never another site.
+ */
 export async function GET(req: Request) {
   const appUrl = env("APP_URL");
   const state = randomBytes(16).toString("hex");
   const invite = new URL(req.url).searchParams.get("invite");
+  const next = new URL(req.url).searchParams.get("next");
   const res = NextResponse.redirect(
     steamLoginUrl({ returnTo: `${appUrl}/api/auth/steam/callback?state=${state}`, realm: appUrl }),
   );
@@ -22,5 +26,6 @@ export async function GET(req: Request) {
   };
   res.cookies.set("ql_state", state, opts);
   if (invite) res.cookies.set("ql_invite", invite, opts);
+  if (next && next.startsWith("/oauth/authorize?")) res.cookies.set("ql_next", next, opts);
   return res;
 }

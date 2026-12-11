@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { createDb, type Db } from "@questline/db";
-import { hashToken, newToken } from "./auth";
+import { hashToken, newToken, resourceUrl } from "./auth";
 import { createMcpListener } from "./server";
 import { MAX_GOAL_SETS_PER_DAY } from "@questline/planner/goals";
 import { MAX_AI_COMMENTS_PER_HOUR, MAX_PENDING_PROPOSALS, MAX_TASKS_PER_PROPOSAL } from "./tools";
@@ -95,6 +95,7 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
       await admin.aiRun.deleteMany({ where: { accountId } });
       await admin.task.deleteMany({ where: { accountId } });
       await admin.device.deleteMany({ where: { accountId } });
+      await admin.oAuthGrant.deleteMany({ where: { accountId } });
       await admin.account.deleteMany({ where: { id: accountId } });
       await db.$disconnect();
       await admin.$disconnect();
@@ -383,5 +384,59 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     expect(l0.data).toMatchObject({ applied: 0, waiting: 0 });
     expect(l0.data.refused[0].why).toContain("Observe");
     await c.close();
+  });
+
+  it("takes a connected app's OAuth token for its account only, and points others to sign-in (7.6)", async () => {
+    const grant = async (scope: string, o: { expired?: boolean; resource?: string } = {}) => {
+      const token = `qla_${newToken().slice(4)}`;
+      await admin.oAuthGrant.create({
+        data: {
+          accountId: ids.a,
+          clientId: "https://claude.test/client.json",
+          clientName: "Claude",
+          redirectUri: "https://claude.test/cb",
+          scope,
+          resource: o.resource ?? resourceUrl(),
+          accessHash: hashToken(token),
+          accessExpiresAt: new Date(Date.now() + (o.expired ? -1 : 1) * 3_600_000),
+        },
+      });
+      return token;
+    };
+
+    // No token: the challenge names the protected resource metadata and the scope.
+    const none = await post();
+    expect(none.status).toBe(401);
+    expect(none.headers.get("www-authenticate")).toMatch(
+      /^Bearer resource_metadata=".*\/\.well-known\/oauth-protected-resource\/mcp", scope="questline"$/,
+    );
+    const stale = await post({
+      authorization: `Bearer ${await grant("questline", { expired: true })}`,
+    });
+    expect(stale.status).toBe(401);
+    expect(stale.headers.get("www-authenticate")).toContain('error="invalid_token"');
+    const elsewhere = await grant("questline", { resource: "https://other.test/mcp" });
+    expect((await post({ authorization: `Bearer ${elsewhere}` })).status).toBe(401);
+
+    const full = await connect(await grant("questline"));
+    const tasks = await call(full, "list_tasks");
+    expect(JSON.stringify(tasks.data)).toContain("Mirage smokes");
+    expect(JSON.stringify(tasks.data)).not.toContain("Secret B task");
+    expect((await full.listTools()).tools.map((t) => t.name)).toContain("propose_changes");
+    await full.close();
+
+    // Read only: the tools that change anything are not there.
+    const reader = await connect(await grant("questline:read"));
+    const names = (await reader.listTools()).tools.map((t) => t.name);
+    expect(names).toContain("list_tasks");
+    expect(names).not.toContain("propose_changes");
+    expect(names).not.toContain("comment");
+    await reader.close();
+
+    // A connected app has no AI run to claim.
+    const app = await grant("questline");
+    expect(
+      (await post({ authorization: `Bearer ${app}`, "x-questline-run": ids.runA })).status,
+    ).toBe(400);
   });
 });

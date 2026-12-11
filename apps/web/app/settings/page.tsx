@@ -17,6 +17,8 @@ import { AiSettings } from "@/components/AiSettings";
 import { AiUsageSettings } from "@/components/AiUsageSettings";
 import { AutonomySettings } from "@/components/AutonomySettings";
 import { OwnAiSettings } from "@/components/OwnAiSettings";
+import { ConnectedApps } from "@/components/ConnectedApps";
+import { listConnections, resourceUrl } from "@/lib/oauth";
 import { MinecraftLinks } from "@/components/MinecraftLinks";
 import { PageHead } from "@/components/PageHead";
 import { NotifySettings } from "@/components/NotifySettings";
@@ -28,7 +30,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Settings() {
   const { accountId, socketToken } = await signedIn();
-  const [view, ai, plans, account, links, autonomy, own, me, h] = await Promise.all([
+  const [view, ai, plans, account, links, autonomy, own, me, connections, h] = await Promise.all([
     loadPrefs(db(), accountId),
     loadAi(db(), accountId),
     loadAiPlans(db(), accountId),
@@ -39,6 +41,7 @@ export default async function Settings() {
     asAccount(db(), accountId, (tx) =>
       tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { isOwner: true } }),
     ),
+    listConnections(db(), accountId),
     headers(),
   ]);
   const lang = langFrom(h.get("accept-language"));
@@ -118,6 +121,14 @@ export default async function Settings() {
         <MinecraftLinks initial={links} lang={lang} />
       </section>
       <section id="account">
+        <ConnectedApps
+          initial={connections.map((c) => ({
+            ...c,
+            createdAt: c.createdAt.toISOString(),
+            lastUsedAt: c.lastUsedAt?.toISOString() ?? null,
+          }))}
+          mcpUrl={resourceUrl()}
+        />
         <AccountSettings initial={account} />
       </section>
     </Shell>

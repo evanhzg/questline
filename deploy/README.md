@@ -162,6 +162,12 @@ Nothing to do by hand: once `questline-ai` exists, `deploy.sh` runs `deploy/key-
 
 A friend tests their key on `/settings` (Test my key). To see their runs as root: `journalctl -u questline-key-runner`. Any member can invite a friend from `/friends` (a link for one person, valid 7 days).
 
+## Questline in the Claude app
+
+Anyone with an account adds Questline to their own Claude app (web, desktop, phone) as a custom connector: Customize, Connectors, Add custom connector, with the address `https://<your Questline address>/mcp`. Claude finds how to sign in by itself, sends them to Questline's Steam sign-in and a consent screen, and from then on calls Questline's tools on their account only. Settings, Account lists connected apps, with Disconnect.
+
+Nothing to set up on the server: the web app is the OAuth server (`/.well-known/oauth-authorization-server`, `/oauth/authorize`, `/oauth/token`), and nginx already sends those addresses to it and `/mcp` to the MCP server. Tokens last an hour and renew for 30 days while used; only their hashes are stored (`OAuthGrant`). Claude connects from Anthropic's addresses `160.79.104.0/21` and `153.61.208.0/20`: a firewall in front of nginx must let them through.
+
 ## Notifications
 
 Block reminders (3.5) reach you three ways: a toast on any open page, Web Push, and ntfy. The toast and ntfy need nothing here. Web Push needs a pair of keys, made once:

@@ -113,6 +113,8 @@ model Account {
   createdAt      DateTime @default(now())
 
   devices          Device[]
+
+  oauthGrants OAuthGrant[]
   tasks            Task[]
   progress         Progress[]
   events           Event[]
@@ -163,6 +165,35 @@ model Share {
   createdAt DateTime @default(now())
 
   @@unique([ownerId, friendId, scope])
+}
+
+/// An MCP client, such as the Claude app, connected to one account with OAuth (7.6). Only hashes of its
+/// authorization code, access token and refresh token are kept. Revoked: every token stops at once.
+model OAuthGrant {
+  id               String    @id @default(cuid())
+  accountId        String
+  account          Account   @relation(fields: [accountId], references: [id])
+  /// A URL (Client ID Metadata Document) or a signed id from /oauth/register.
+  clientId         String
+  clientName       String
+  redirectUri      String
+  scope            String
+  /// The MCP server the tokens are for (RFC 8707): `${APP_URL}/mcp`.
+  resource         String
+  codeHash         String?   @unique
+  codeChallenge    String?
+  codeExpiresAt    DateTime?
+  accessHash       String?   @unique
+  accessExpiresAt  DateTime?
+  refreshHash      String?   @unique
+  refreshExpiresAt DateTime?
+  /// The refresh token replaced last. Presented again, it means a stolen token: the grant is revoked.
+  oldRefreshHash   String?   @unique
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime?
+  revokedAt        DateTime?
+
+  @@index([accountId])
 }
 
 model Device {
