@@ -24,6 +24,8 @@
     "./pack": "./src/pack.ts",
     "./store": "./src/store.ts",
     "./goals": "./src/goals.ts",
+    "./autonomy": "./src/autonomy.ts",
+    "./levels": "./src/levels.ts",
     "./settings": "./src/settings.ts",
     "./notify": "./src/notify.ts",
     "./prefs": "./src/prefs.ts",

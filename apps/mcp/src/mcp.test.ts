@@ -126,6 +126,7 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
         "get_profile",
         "get_progress",
         "list_tasks",
+        "propose_changes",
         "propose_tasks",
         "get_schedule",
         "set_block_goals",
@@ -183,8 +184,10 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     });
     expect(r.data).toMatchObject({ created: true, tasks: 1, skipped: 1, status: "PENDING" });
     const p = await admin.proposal.findFirstOrThrow({ where: { accountId: ids.a } });
+    // A new task is not low-risk: at the planner's default level (L2) it waits, as a suggestion (L1).
     expect(p.status).toBe("PENDING");
-    expect(p.autonomy).toBe(0);
+    expect(p.autonomy).toBe(1);
+    expect(p.area).toBe("planner");
     expect(p.aiRunId).toBe(ids.runA);
     expect(await admin.task.count({ where: { accountId: ids.a } })).toBe(1);
     const dup = await call(c, "propose_tasks", {
@@ -312,5 +315,73 @@ describe.skipIf(!process.env.DATABASE_URL)("MCP server against Postgres", () => 
     expect(
       (await post({ authorization: `Bearer ${tokens.b}`, "x-questline-run": ids.runA })).status,
     ).toBe(400);
+  });
+  it("routes changes through each area's autonomy level", async () => {
+    const c = await connect(tokens.b);
+    const level = (areas: Record<string, number>, budget?: number) =>
+      admin.account.update({
+        where: { id: ids.b },
+        data: {
+          autonomy: {
+            areas: Object.fromEntries(
+              Object.entries(areas).map(([a, l]) => [
+                a,
+                { level: l, since: new Date().toISOString() },
+              ]),
+            ),
+            ...(budget ? { budget } : {}),
+          },
+        },
+      });
+    // The planner starts at L2: an estimate and a subtask apply, an edit waits, another account's task is refused.
+    const r = await call(c, "propose_changes", {
+      reason: "Measured pace",
+      changes: [
+        { op: "set_estimate", taskId: ids.taskB, estimateMin: 45 },
+        { op: "add_subtask", parentId: ids.taskB, task: { title: "Smoke lineups" } },
+        { op: "update_task", taskId: ids.taskB, fields: { priority: 5 } },
+        { op: "set_estimate", taskId: ids.taskA, estimateMin: 10 },
+      ],
+    });
+    expect(r.data).toMatchObject({ applied: 2, waiting: 1 });
+    expect(r.data.refused).toEqual([{ index: 3, why: "no task with that id" }]);
+    const b = await admin.task.findUniqueOrThrow({ where: { id: ids.taskB } });
+    expect(b.estimateMin).toBe(45);
+    expect(b.priority).toBe(0);
+    expect(await admin.task.count({ where: { parentId: ids.taskB } })).toBe(1);
+    expect(
+      (await admin.task.findUniqueOrThrow({ where: { id: ids.taskA } })).estimateMin,
+    ).toBeNull();
+
+    // A locked task's changes wait, even low-risk ones.
+    await admin.task.update({ where: { id: ids.taskB }, data: { locked: true } });
+    const locked = await call(c, "propose_changes", {
+      reason: "r",
+      changes: [{ op: "set_estimate", taskId: ids.taskB, estimateMin: 50 }],
+    });
+    expect(locked.data).toMatchObject({ applied: 0, waiting: 1 });
+    await admin.task.update({ where: { id: ids.taskB }, data: { locked: false } });
+
+    // L3 applies everything up to the budget; over it, changes wait.
+    await level({ planner: 3 }, 3);
+    const l3 = await call(c, "propose_changes", {
+      reason: "r",
+      changes: [
+        { op: "update_task", taskId: ids.taskB, fields: { priority: 7 } },
+        { op: "update_task", taskId: ids.taskB, fields: { title: "Mirage executes" } },
+      ],
+    });
+    // Two applied today already: one more fits.
+    expect(l3.data).toMatchObject({ applied: 1, waiting: 1 });
+
+    // L0 writes nothing.
+    await level({ planner: 0 });
+    const l0 = await call(c, "propose_changes", {
+      reason: "r",
+      changes: [{ op: "set_estimate", taskId: ids.taskB, estimateMin: 5 }],
+    });
+    expect(l0.data).toMatchObject({ applied: 0, waiting: 0 });
+    expect(l0.data.refused[0].why).toContain("Observe");
+    await c.close();
   });
 });

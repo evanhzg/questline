@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@questline/db";
+import { loadAutonomy, saveAutonomy } from "./autonomy";
 import { acceptProposal, decisionInput, pendingProposals, rejectProposal } from "./proposals";
 import { createTask, listHistory, listTasks } from "./tasks";
 
@@ -152,5 +153,63 @@ describe.skipIf(!process.env.DATABASE_URL)("proposals against Postgres", () => {
     expect((await pendingProposals(db, a)).some((p) => p.id === id)).toBe(false);
     expect(await acceptProposal(db, a, id, [{ index: 0 }])).toBeNull();
     expect(await rejectProposal(db, a, id)).toBe(false);
+  });
+
+  it("reviews subtasks and estimates beside new tasks (7.1)", async () => {
+    const parent = await createTask(db, a, {
+      title: "Main story",
+      gameKey: "gta6",
+      estimateMin: 60,
+    });
+    const id = (
+      await admin.proposal.create({
+        data: {
+          accountId: a,
+          area: "game:gta6",
+          ops: {
+            kind: "changes",
+            reason: "Your pace",
+            changes: [
+              { op: "set_estimate", taskId: parent.id, estimateMin: 120 },
+              { op: "add_subtask", parentId: parent.id, task: { title: "Chapter 2" } },
+              { op: "set_estimate", taskId: parent.id, estimateMin: 5 },
+            ],
+          },
+        },
+      })
+    ).id;
+    const pending = (await pendingProposals(db, a)).find((p) => p.id === id)!;
+    expect(pending.areaLabel).toBe("GTA 6");
+    expect(pending.tasks).toMatchObject([{ index: 1, title: "Chapter 2", parent: "Main story" }]);
+    expect(pending.lines).toEqual([
+      { index: 0, text: "Main story: estimate 2 h" },
+      { index: 2, text: "Main story: estimate 5 min" },
+    ]);
+    // Only new tasks take edits.
+    expect(await acceptProposal(db, a, id, [{ index: 0, title: "x" }])).toBe("invalid");
+    const added = await acceptProposal(db, a, id, [
+      { index: 0 },
+      { index: 1, title: "Chapter two" },
+    ]);
+    expect(added).toHaveLength(1);
+    const tasks = await listTasks(db, a);
+    expect(tasks.find((t) => t.id === parent.id)!.estimateMin).toBe(120);
+    expect(tasks.find((t) => t.title === "Chapter two")).toMatchObject({
+      parentId: parent.id,
+      gameKey: "gta6",
+      createdBy: "AI",
+    });
+    expect((await stored(id)).ops).toMatchObject({ applied: [0, 1] });
+  });
+
+  it("keeps a level per area, with two weeks of acceptance", async () => {
+    let view = await loadAutonomy(db, a);
+    expect(view.areas[0]).toMatchObject({ area: "planner", level: 2, set: false });
+    const gta = view.areas.find((x) => x.area === "game:gta6")!;
+    // The mixed proposal above: two kept, one left unticked.
+    expect(gta).toMatchObject({ level: 1, accepted: 2, rejected: 1, promote: false });
+    view = await saveAutonomy(db, a, { area: "game:gta6", level: 3 });
+    expect(view.areas.find((x) => x.area === "game:gta6")).toMatchObject({ level: 3, set: true });
+    await expect(saveAutonomy(db, a, { budget: 0 })).rejects.toThrow();
   });
 });

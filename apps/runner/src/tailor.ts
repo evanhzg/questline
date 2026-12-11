@@ -2,8 +2,10 @@
 // job when the owner's game moved since the last one (5 quests done, a new chapter or dimension, or what
 // they hold of what the next steps ask for), at most once every 2 hours (owner's choice). A finished
 // run's changes are checked against the walkthrough as it is then (`checkTailor`), and the ones that pass
-// are applied at once, as one applied proposal at autonomy L2 (owner's choice): each can be undone on
-// /atmons/walkthrough. That part runs whether RUNNER_TAILOR is on or not, so a finished run is never lost.
+// are applied at once, as one applied proposal at the pack's autonomy level (7.1; L2 by default, the owner's
+// choice in 5.10): each can be undone on the walkthrough page. That part runs whether RUNNER_TAILOR is on or
+// not, so a finished run is never lost. Tailoring needs the pack's area at L2 or up: below it, no run is
+// queued and a run that finishes after the level went down is not applied (it has no review screen).
 //
 // Two connections, as for the builds: `db` is the runner's own (the restricted app role once it is set
 // up), for the account's runs, progress and proposals; `packDb` reads the shared pack data.
@@ -25,6 +27,7 @@ import {
   type TailorBasis,
   type TailorOps,
 } from "@questline/minecraft";
+import { levelOf, readAutonomy } from "@questline/planner/autonomy";
 import { readPrefs } from "@questline/planner/prefs";
 import { itemCount, itemFacts, itemNames } from "@questline/minecraft/builds-store";
 import {
@@ -76,26 +79,41 @@ const askedItems = (result: unknown): string[] => {
   });
 };
 
+/** The level of a game's area (7.1). Tailoring applies from L2. */
+export async function gameLevel(db: Db, accountId: string, gameKey: string) {
+  const a = await asAccount(db, accountId, (tx) =>
+    tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { autonomy: true } }),
+  );
+  return levelOf(readAutonomy(a.autonomy), `game:${gameKey}`).level;
+}
+
 /**
  * Applies what finished runs returned, after `checkTailor` against the walkthrough as it is now: what
- * passes becomes one applied proposal (L2) per run. Returns how many changes were kept and turned down.
+ * passes becomes one applied proposal per run, at the pack's level when it is L2 or up. Returns how many
+ * changes were kept and turned down.
  */
 export async function applyFinishedTailor(db: Db, packDb: Db, accountId: string, now: Date) {
-  const runs = await asAccount(db, accountId, (tx) =>
-    tx.aiRun.findMany({
-      where: { accountId, job: TAILOR_JOB, outcome: "OK" },
-      orderBy: { finishedAt: "asc" },
-      take: 20,
-      select: { id: true, input: true, result: true },
-    }),
+  const [runs, account] = await asAccount(db, accountId, (tx) =>
+    Promise.all([
+      tx.aiRun.findMany({
+        where: { accountId, job: TAILOR_JOB, outcome: "OK" },
+        orderBy: { finishedAt: "asc" },
+        take: 20,
+        select: { id: true, input: true, result: true },
+      }),
+      tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { autonomy: true } }),
+    ]),
   );
+  const autonomy = readAutonomy(account.autonomy);
   let kept = 0;
   let rejected = 0;
   for (const run of runs) {
     const input = asInput(run.input);
     if (!input || input.applied) continue;
     const pack = await packOf(packDb, input.packId);
-    const state = pack ? await loadTailorState(db, accountId, pack, { shared: packDb }) : null;
+    const level = pack ? levelOf(autonomy, `game:${pack.gameKey}`).level : 0;
+    const state =
+      pack && level >= 2 ? await loadTailorState(db, accountId, pack, { shared: packDb }) : null;
     let mine = { kept: 0, rejected: 0 };
     if (state) {
       // Without the pack's items (its mods were not read), only the quest book's items are known.
@@ -133,7 +151,8 @@ export async function applyFinishedTailor(db: Db, packDb: Db, accountId: string,
               aiRunId: run.id,
               ops: json(ops),
               status: "APPLIED",
-              autonomy: 2,
+              autonomy: level,
+              area: `game:${pack!.gameKey}`,
               decidedAt: now,
             },
           }),
@@ -145,7 +164,14 @@ export async function applyFinishedTailor(db: Db, packDb: Db, accountId: string,
     await asAccount(db, accountId, (tx) =>
       tx.aiRun.update({
         where: { id: run.id },
-        data: { input: json({ ...input, applied: true, ...mine }) },
+        data: {
+          input: json({
+            ...input,
+            applied: true,
+            ...mine,
+            ...(pack && level < 2 ? { held: `the area is at L${level}` } : {}),
+          }),
+        },
       }),
     );
   }
@@ -169,6 +195,7 @@ export async function tailorTick(
   if (kept || rejected)
     log(`tailored walkthrough: ${kept} changes applied, ${rejected} turned down`);
   if (!enabled) return null;
+  if ((await gameLevel(db, accountId, gameKey)) < 2) return null;
 
   const [waiting, recent, last, account] = await asAccount(db, accountId, (tx) =>
     Promise.all([

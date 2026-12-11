@@ -18,6 +18,8 @@ export const taskFields = z.object({
     .refine((d) => new Set(d).size === d.length, "a weekday is given twice"),
   planFromMin: z.number().int().min(0).max(1410).multipleOf(30).nullable(),
   planToMin: z.number().int().min(30).max(1440).multipleOf(30).nullable(),
+  /** Locked (7.1): the AI's changes to it always wait for review. */
+  locked: z.boolean(),
 });
 
 const pinsInOrder = (t: { planFromMin?: number | null; planToMin?: number | null }) =>

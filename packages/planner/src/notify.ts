@@ -72,7 +72,12 @@ export interface NoticeBlock {
   checkedAt?: Date | null;
 }
 
-export type NoticeKind = "lead" | "start" | "end";
+/** A block's heads-up, start and check-in, and the AI's daily digest (7.1, no block). */
+export type NoticeKind = "lead" | "start" | "end" | "digest";
+
+/** Where a notice opens. */
+export const noticeHref = (kind: string) =>
+  kind === "end" ? "/planner" : kind === "digest" ? "/todo#ai-changes" : "/now";
 
 /** How long after a block ends its check-in notice is still sent. */
 export const END_WINDOW_MS = 60 * 60_000;

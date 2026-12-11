@@ -68,6 +68,14 @@ describe.skipIf(!process.env.DATABASE_URL)("tailored walkthrough in the runner",
         dimension: "minecraft:overworld",
       },
     });
+    // A test game is not a Minecraft pack: its area starts at L1, where tailoring does not run (7.1).
+    expect(await tick(true)).toBeNull();
+    await admin.account.update({
+      where: { id: accountId },
+      data: {
+        autonomy: { areas: { [`game:${game.key}`]: { level: 2, since: now.toISOString() } } },
+      },
+    });
     const id = await tick(true);
     expect(id).toBeTruthy();
     // One at a time.
@@ -120,7 +128,7 @@ describe.skipIf(!process.env.DATABASE_URL)("tailored walkthrough in the runner",
     await tick(false, now, (m) => log.push(m));
     expect(log).toEqual(["tailored walkthrough: 2 changes applied, 1 turned down"]);
     const proposal = await admin.proposal.findFirstOrThrow({ where: { accountId, aiRunId: id! } });
-    expect(proposal).toMatchObject({ status: "APPLIED", autonomy: 2 });
+    expect(proposal).toMatchObject({ status: "APPLIED", autonomy: 2, area: `game:${game.key}` });
     const ops = asTailorOps(proposal.ops)!;
     expect(ops.player?.name).toBe("Steve");
     expect(ops.changes.map((c) => c.op)).toEqual(["note", "skip"]);

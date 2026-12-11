@@ -58,14 +58,19 @@ export async function notifyTick(deps: NotifyDeps, now: Date): Promise<DueNotice
     if (!(await deps.record(n))) continue;
     done.push(n);
     deps.log?.(`notice ${n.kind} for block ${n.blockId}: ${n.title}`);
-    await Promise.all([
-      settings.push && deps.sendPush ? pushAll(deps, n) : undefined,
-      settings.ntfy && deps.sendNtfy
-        ? deps.sendNtfy(settings.ntfy, n).catch((e) => deps.log?.(`ntfy failed: ${msg(e)}`))
-        : undefined,
-    ]);
+    await sendNotice(deps, settings, n);
   }
   return done;
+}
+
+/** Sends a recorded notice through Web Push and ntfy, as the settings allow. */
+export async function sendNotice(deps: NotifyDeps, settings: NotifySettings, n: DueNotice) {
+  await Promise.all([
+    settings.push && deps.sendPush ? pushAll(deps, n) : undefined,
+    settings.ntfy && deps.sendNtfy
+      ? deps.sendNtfy(settings.ntfy, n).catch((e) => deps.log?.(`ntfy failed: ${msg(e)}`))
+      : undefined,
+  ]);
 }
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));

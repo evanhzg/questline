@@ -48,27 +48,34 @@ function Card({
 }) {
   const { stamp } = useFormat();
   const [drafts, setDrafts] = useState(() => proposal.tasks.map(draftOf));
+  const [lineTicks, setLineTicks] = useState(() => proposal.lines.map(() => true));
   const [why, setWhy] = useState("");
   const set = (i: number, change: Partial<Draft>) =>
     setDrafts((all) => all.map((d, j) => (j === i ? { ...d, ...change } : d)));
   const ticked = drafts.filter((d) => d.ticked);
+  const tickedLines = lineTicks.filter(Boolean).length;
+  const count = ticked.length + tickedLines;
 
   const accept = () =>
     onDecide({
       action: "accept",
-      tasks: drafts.flatMap((d, index) =>
-        d.ticked
-          ? [
-              {
-                index,
-                title: d.title.trim(),
-                detail: d.detail.trim() ? d.detail : null,
-                estimateMin: d.estimateMin === "" ? null : Number(d.estimateMin),
-                priority: Number(d.priority || 0),
-              },
-            ]
-          : [],
-      ),
+      tasks: [
+        ...drafts.flatMap((d, i) =>
+          d.ticked
+            ? [
+                {
+                  // The change's place in the proposal, not in this list.
+                  index: proposal.tasks[i]!.index,
+                  title: d.title.trim(),
+                  detail: d.detail.trim() ? d.detail : null,
+                  estimateMin: d.estimateMin === "" ? null : Number(d.estimateMin),
+                  priority: Number(d.priority || 0),
+                },
+              ]
+            : [],
+        ),
+        ...proposal.lines.flatMap((l, i) => (lineTicks[i] ? [{ index: l.index }] : [])),
+      ],
     });
 
   return (
@@ -79,6 +86,8 @@ function Card({
         <time dateTime={proposal.createdAt} suppressHydrationWarning>
           {stamp(proposal.createdAt)}
         </time>
+        {" · "}
+        {proposal.areaLabel}
       </p>
       <ul>
         {proposal.tasks.map((t, i) => {
@@ -101,6 +110,7 @@ function Card({
                   />
                   <span>
                     <b>{d.title || "No title"}</b>
+                    {t.parent && <small>Subtask of {t.parent}</small>}
                     {t.duplicate && <em>Already on your list</em>}
                     {facts.length > 0 && <small>{facts.join(" · ")}</small>}
                     {!d.editing && d.detail && <small className="notes">{d.detail}</small>}
@@ -159,14 +169,34 @@ function Card({
             </li>
           );
         })}
+        {proposal.lines.map((l, i) => (
+          <li key={`l${l.index}`}>
+            <div className="line">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={lineTicks[i]}
+                  onChange={(e) =>
+                    setLineTicks((all) => all.map((v, j) => (j === i ? e.target.checked : v)))
+                  }
+                />
+                <span>
+                  <b>{l.text}</b>
+                </span>
+              </label>
+            </div>
+          </li>
+        ))}
       </ul>
       <div className="actions">
         <button
           className="btn"
-          disabled={busy || ticked.length === 0 || !ticked.every(valid)}
+          disabled={busy || count === 0 || !ticked.every(valid)}
           onClick={accept}
         >
-          Add {ticked.length} {ticked.length === 1 ? "quest" : "quests"}
+          {tickedLines
+            ? `Accept ${count}`
+            : `Add ${ticked.length} ${ticked.length === 1 ? "quest" : "quests"}`}
         </button>
         <input
           type="text"

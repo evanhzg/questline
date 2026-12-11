@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { asAccount, type Db, type Prisma } from "@questline/db";
 import { isEvolutionProposal } from "@questline/planner/evolution-store";
+import {
+  applyChange,
+  areaLabel,
+  describe,
+  readOps,
+  titlesFor,
+  type Change,
+} from "@questline/planner/autonomy";
 import { isBuildsProposal } from "./builds";
 import { json, taskFields } from "./tasks";
 
@@ -19,10 +27,19 @@ const proposed = taskFields
   .required({ title: true })
   .strict();
 
-const storedOps = z.object({
-  reason: z.string(),
-  changes: z.array(z.object({ op: z.literal("create_task"), task: proposed })),
-});
+/**
+ * The stored changes, read again: a proposal's tasks must pass `proposed`, and only the kinds the gate
+ * writes are read (7.1: new tasks and subtasks, estimates, edits, block goals). Null: it cannot be read.
+ */
+function storedOps(raw: unknown) {
+  const ops = readOps(raw);
+  if (!ops) return null;
+  for (const c of ops.changes) {
+    if ((c.op === "create_task" || c.op === "add_subtask") && !proposed.safeParse(c.task).success)
+      return null;
+  }
+  return ops;
+}
 
 /** The fields a person can change before adding a task. The rest comes from the stored proposal. */
 const picked = taskFields
@@ -43,8 +60,16 @@ export interface PendingProposal {
   id: string;
   createdAt: Date;
   reason: string;
-  /** Empty when the stored changes cannot be read; such a proposal can only be rejected. */
-  tasks: (ProposedTask & { duplicate: boolean })[];
+  /** The area the changes belong to (7.1), and its name. */
+  area: string;
+  areaLabel: string;
+  /**
+   * New tasks and subtasks, which can be edited before they are added; `index` is the change's place in
+   * the proposal. Empty, with `lines`, when the stored changes cannot be read: then it can only be rejected.
+   */
+  tasks: (ProposedTask & { index: number; duplicate: boolean; parent: string | null })[];
+  /** Every other change, as one line each: estimates, edits, block goals. */
+  lines: { index: number; text: string }[];
 }
 
 const sameTitle = (title: string) => title.trim().toLowerCase();
@@ -63,18 +88,34 @@ export const pendingProposals = (db: Db, accountId: string): Promise<PendingProp
       select: { title: true },
     });
     const have = new Set(open.map((t) => sameTitle(t.title)));
-    return rows.map((row) => {
-      const ops = storedOps.safeParse(row.ops);
+    const read = rows.map((row) => ({ row, ops: storedOps(row.ops) }));
+    const titles = await titlesFor(
+      tx,
+      accountId,
+      read.flatMap((r) => r.ops?.changes ?? []),
+    );
+    return read.map(({ row, ops }) => {
+      const area = row.area ?? "planner";
+      const tasks: PendingProposal["tasks"] = [];
+      const lines: PendingProposal["lines"] = [];
+      ops?.changes.forEach((c, index) => {
+        if (c.op === "create_task" || c.op === "add_subtask") {
+          tasks.push({
+            ...(c.task as ProposedTask),
+            index,
+            duplicate: have.has(sameTitle(c.task.title)),
+            parent: c.op === "add_subtask" ? (titles.get(c.parentId) ?? "a task") : null,
+          });
+        } else lines.push({ index, text: describe(c, titles) });
+      });
       return {
         id: row.id,
         createdAt: row.createdAt,
-        reason: ops.success ? ops.data.reason : "This proposal cannot be read.",
-        tasks: ops.success
-          ? ops.data.changes.map(({ task }) => ({
-              ...task,
-              duplicate: have.has(sameTitle(task.title)),
-            }))
-          : [],
+        reason: ops ? ops.reason : "This proposal cannot be read.",
+        area,
+        areaLabel: areaLabel(area),
+        tasks,
+        lines,
       };
     });
   });
@@ -102,8 +143,8 @@ async function claim(
 }
 
 /**
- * Adds the ticked tasks, with the person's edits. Null when the proposal is not waiting for this account;
- * "invalid" when the ticks do not match its tasks. Unticked tasks are turned down with the proposal.
+ * Applies the ticked changes, new tasks with the person's edits. Null when the proposal is not waiting
+ * for this account; "invalid" when the ticks do not match its changes. Unticked ones are turned down.
  */
 export async function acceptProposal(
   db: Db,
@@ -114,19 +155,26 @@ export async function acceptProposal(
   return asAccount(db, accountId, async (tx) => {
     const row = await tx.proposal.findFirst({ where: { id, accountId, status: "PENDING" } });
     if (!row || isBuildsProposal(row.ops) || isEvolutionProposal(row.ops)) return null;
-    const ops = storedOps.safeParse(row.ops);
-    if (!ops.success) return "invalid";
-    const { changes } = ops.data;
+    const ops = storedOps(row.ops);
+    if (!ops) return "invalid";
+    const { changes } = ops;
     const indexes = picks.map((p) => p.index);
     if (new Set(indexes).size !== indexes.length || indexes.some((i) => i >= changes.length)) {
       return "invalid";
     }
+    const isTask = (c: Change) => c.op === "create_task" || c.op === "add_subtask";
+    // Only new tasks take edits.
+    if (picks.some(({ index, ...edits }) => !isTask(changes[index]!) && Object.keys(edits).length))
+      return "invalid";
     const rows = picks.map(({ index, ...edits }) => {
-      const original = changes[index]!.task;
+      const change = changes[index]!;
+      const original = (
+        isTask(change) ? (change as { task: ProposedTask }).task : {}
+      ) as ProposedTask;
       const changed = (Object.keys(edits) as (keyof typeof edits)[]).filter(
         (k) => edits[k] !== undefined && edits[k] !== (original[k] ?? defaults[k]),
       );
-      return { index, original, edits, changed };
+      return { index, change, original, edits, changed };
     });
     const claimed = await claim(tx, accountId, id, "APPLIED", {
       accepted: indexes,
@@ -137,14 +185,40 @@ export async function acceptProposal(
     if (!claimed) return null;
 
     const ids: string[] = [];
+    const applied: number[] = [];
     const now = Date.now();
-    for (const { original, edits, changed } of rows) {
+    for (const { index, change, original, edits, changed } of rows) {
+      if (!isTask(change)) {
+        // Estimates, edits and block goals apply as the AI wrote them.
+        if (await applyChange(tx, accountId, change, row.aiRunId, new Date(now)))
+          applied.push(index);
+        continue;
+      }
+      let parent: { id: string; gameKey: string | null; project: string | null } | null = null;
+      if (change.op === "add_subtask") {
+        parent = await tx.task.findFirst({
+          where: { id: change.parentId, accountId },
+          select: { id: true, gameKey: true, project: true },
+        });
+        if (!parent) continue; // its parent is gone
+      }
       const { dueAt, ...fields } = original;
-      const proposedData = { ...fields, dueAt: dueAt ? new Date(dueAt) : null };
+      const proposedData = {
+        ...fields,
+        dueAt: dueAt ? new Date(dueAt) : null,
+        ...(parent
+          ? {
+              parentId: parent.id,
+              gameKey: fields.gameKey ?? parent.gameKey,
+              project: fields.project ?? parent.project,
+            }
+          : {}),
+      };
       const task = await tx.task.create({
         data: { accountId, createdBy: "AI", ...proposedData, ...edits },
       });
       ids.push(task.id);
+      applied.push(index);
       // The history reads as it happened: the AI's task, then the person's changes to it.
       await tx.revision.create({
         data: {
@@ -172,6 +246,12 @@ export async function acceptProposal(
         });
       }
     }
+    // What really applied: a change whose task is gone is left out.
+    const after = await tx.proposal.findUniqueOrThrow({ where: { id }, select: { ops: true } });
+    await tx.proposal.update({
+      where: { id },
+      data: { ops: json({ ...(after.ops as object), applied }) },
+    });
     return ids;
   });
 }

@@ -614,8 +614,8 @@
           "kind": "step",
           "id": "7.1",
           "title": "Autonomy levels L2 and L3",
-          "status": "planned",
-          "note": "Claude, Opus 5.5 high, 1 session; first, since the gate needs an area at L2 for two weeks",
+          "status": "done",
+          "note": "A level L0 to L3 per area on /settings (the planner, each game, each project); estimates, block goals and subtasks apply at once at L2 with an Undo, everything within a daily budget at L3, never a locked quest; an 08:00 digest and the promotion suggestion after two weeks at 80%",
           "agent": "Claude",
           "model": "Opus 5.5",
           "effort": "high"
